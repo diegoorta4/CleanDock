@@ -48,14 +48,16 @@ internal sealed class DockMenu : Window
     /// <summary>Raised when the last open menu closes.</summary>
     public static event Action? AllClosed;
 
-    /// <summary>Shows a menu centered above <paramref name="anchor"/> (screen rectangle in DIPs).</summary>
-    public static void Show(IReadOnlyList<MenuEntry> entries, Rect anchor)
+    /// <summary>Shows a menu centered above (or below) <paramref name="anchor"/> (screen rectangle in DIPs).</summary>
+    public static void Show(IReadOnlyList<MenuEntry> entries, Rect anchor, bool below = false)
     {
         CloseAll();
         var menu = new DockMenu(entries);
         var area = SystemParameters.WorkArea;
         menu.Left = Math.Clamp(anchor.Left + (anchor.Width - menu.Width) / 2, area.Left + 4, area.Right - menu.Width - 4);
-        menu.Top = Math.Max(area.Top + 4, anchor.Top - menu.Height - 8);
+        menu.Top = below
+            ? Math.Min(area.Bottom - menu.Height - 4, anchor.Bottom + 4)
+            : Math.Max(area.Top + 4, anchor.Top - menu.Height - 8);
         menu.Open();
         InstallHooks();
     }

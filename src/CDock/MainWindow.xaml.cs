@@ -51,7 +51,9 @@ public partial class MainWindow : Window
     // Window previews: which icon the mouse rests on, since when, and how long to keep an open preview.
     private IconView? _previewCandidate;
     private DateTime _candidateSince;
-    private DateTime _previewKeepUntil;
+    private Rect _previewAnchor;
+    private bool _previewEntered;
+    private string? _previewSuppressedFor;
 
     public MainWindow()
     {
@@ -89,6 +91,7 @@ public partial class MainWindow : Window
         };
 
         DockMenu.AllClosed += StartAnimating;
+        WinKey.Tapped += OpenLaunchpad;
         _refreshTimer.Tick += (_, _) => Refresh();
         _tickTimer.Tick += (_, _) => OnTick();
 
@@ -116,10 +119,24 @@ public partial class MainWindow : Window
 
         if (_config.HideTaskbar) Taskbar.Hide();
         else Taskbar.Restore();
+        ApplyWinKeySetting();
 
         _icons.Clear();
         Refresh(force: true);
         PositionAtBottom();
+    }
+
+    private void ApplyWinKeySetting()
+    {
+        if (_config.LaunchpadOnWinKey) WinKey.Install();
+        else WinKey.Uninstall();
+    }
+
+    private void OpenLaunchpad()
+    {
+        WindowPreview.CloseCurrent();
+        DockMenu.CloseAll();
+        Launchpad.Toggle(_config, () => Refresh(force: true));
     }
 
     // ---------------------------------------------------------------- Items
@@ -327,7 +344,15 @@ public partial class MainWindow : Window
             else Taskbar.Restore();
         }) { IsChecked = _config.HideTaskbar },
 
+        new("La tecla Windows abre el Launchpad", () =>
+        {
+            _config.LaunchpadOnWinKey = !_config.LaunchpadOnWinKey;
+            _config.Save();
+            ApplyWinKeySetting();
+        }) { IsChecked = _config.LaunchpadOnWinKey },
+
         MenuEntry.Separator(),
+        new("Abrir el Launchpad", OpenLaunchpad),
         new("Editar apps fijadas…", EditConfig),
         new("Recargar", LoadConfig),
         MenuEntry.Separator(),
@@ -500,7 +525,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Resting on an app with several windows shows a live picture of each to pick from.
-    /// The previews stay while the mouse is on them or on the icon, and close shortly after it leaves.
+    /// They close the moment the mouse is no longer on them. Before the mouse first reaches them,
+    /// the icon and the small gap between icon and previews count too, so it can travel up.
     /// </summary>
     private void UpdatePreview(Point mouse, bool overDock)
     {
@@ -514,33 +540,33 @@ public partial class MainWindow : Window
             _candidateSince = DateTime.Now;
         }
 
+        // After previews close, resting on the same icon doesn't reopen them until the mouse leaves it.
+        if (hovered?.Item.Key != _previewSuppressedFor) _previewSuppressedFor = null;
+
         var openFor = WindowPreview.OpenFor;
-        var wantsPreview = hovered is { Item.Windows.Count: >= 2 };
-        if (wantsPreview && openFor != hovered!.Item.Key && DateTime.Now - _candidateSince > TimeSpan.FromMilliseconds(350))
+        if (hovered is { Item.Windows.Count: >= 2 } && openFor != hovered.Item.Key && hovered.Item.Key != _previewSuppressedFor
+            && DateTime.Now - _candidateSince > TimeSpan.FromMilliseconds(350))
         {
-            var anchor = ScreenRect(hovered.Button, extraTop: _config.IconSize * (hovered.Current - 1));
-            WindowPreview.Show(hovered.Item, IconFor(hovered.Item.Target), anchor);
-            _previewKeepUntil = DateTime.Now.AddMilliseconds(300);
+            _previewAnchor = ScreenRect(hovered.Button, extraTop: _config.IconSize * (hovered.Current - 1));
+            WindowPreview.Show(hovered.Item, IconFor(hovered.Item.Target), _previewAnchor);
+            _previewEntered = false;
             return;
         }
 
         if (openFor is null) return;
 
-        var onPreview = WindowPreview.Bounds is { IsEmpty: false } bounds && bounds.Contains(mouse);
-        var onItsIcon = hovered?.Item.Key == openFor;
-        // The gap between the icon and the previews counts too, so the mouse can travel up to them.
-        var inGap = WindowPreview.Bounds is { IsEmpty: false } b && mouse.X >= b.Left && mouse.X <= b.Right && mouse.Y >= b.Bottom - 2 && overDock;
-        if (onPreview || onItsIcon || inGap || DockMenu.IsOpen)
-        {
-            _previewKeepUntil = DateTime.Now.AddMilliseconds(300);
-        }
-        else if (DateTime.Now > _previewKeepUntil || (hovered is not null && hovered.Item.Key != openFor))
-        {
-            WindowPreview.CloseCurrent();
-            StartAnimating();
-        }
-    }
+        var bounds = WindowPreview.Bounds;
+        var onPreview = bounds.Contains(mouse);
+        if (onPreview) _previewEntered = true;
 
+        var gap = new Rect(bounds.Left, bounds.Bottom, bounds.Width, Math.Max(0, _previewAnchor.Top - bounds.Bottom + 4));
+        var travellingUp = !_previewEntered && (hovered?.Item.Key == openFor || gap.Contains(mouse));
+        if (onPreview || travellingUp || DockMenu.IsOpen) return;
+
+        WindowPreview.CloseCurrent();
+        if (hovered?.Item.Key == openFor) _previewSuppressedFor = openFor;
+        StartAnimating();
+    }
     /// <summary>An element's rectangle on screen, in DIPs, optionally stretched upward (for magnified icons).</summary>
     private Rect ScreenRect(FrameworkElement element, double extraTop = 0)
     {

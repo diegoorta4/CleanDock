@@ -64,6 +64,60 @@ internal static class Shell
         }
     }
 
+    /// <summary>
+    /// Every app in the Start menu's list (the "Applications" shell folder): its name and its id,
+    /// which opens it as <c>shell:AppsFolder\&lt;id&gt;</c>. Covers Store apps and classic programs alike.
+    /// </summary>
+    public static List<(string Name, string Id)> ListApps()
+    {
+        var apps = new List<(string, string)>();
+        var folderId = FOLDERID_AppsFolder;
+        var itemIid = typeof(IShellItem).GUID;
+        IShellItem? folder = null;
+        IEnumShellItems? items = null;
+        try
+        {
+            SHGetKnownFolderItem(ref folderId, 0, IntPtr.Zero, ref itemIid, out folder);
+            var bhid = BHID_EnumItems;
+            var enumIid = typeof(IEnumShellItems).GUID;
+            folder.BindToHandler(IntPtr.Zero, ref bhid, ref enumIid, out var enumPtr);
+            items = (IEnumShellItems)Marshal.GetObjectForIUnknown(enumPtr);
+            Marshal.Release(enumPtr);
+
+            while (items.Next(1, out var item, out var fetched) == 0 && fetched == 1)
+            {
+                try
+                {
+                    var name = Name(item, SIGDN_NORMALDISPLAY);
+                    var id = Name(item, SIGDN_PARENTRELATIVEPARSING);
+                    if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(id)) apps.Add((name, id));
+                }
+                finally
+                {
+                    Marshal.ReleaseComObject(item);
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // An empty list is better than no Launchpad.
+        }
+        finally
+        {
+            if (items is not null) Marshal.ReleaseComObject(items);
+            if (folder is not null) Marshal.ReleaseComObject(folder);
+        }
+
+        return apps;
+
+        static string? Name(IShellItem item, uint kind)
+        {
+            if (item.GetDisplayName(kind, out var ptr) != 0) return null;
+            try { return Marshal.PtrToStringUni(ptr); }
+            finally { Marshal.FreeCoTaskMem(ptr); }
+        }
+    }
+
     /// <summary>The file a .lnk shortcut points to, or null if it has none (some point to Store apps).</summary>
     public static string? ResolveShortcut(string lnkPath)
     {
@@ -132,6 +186,19 @@ internal static class Shell
     }
 
     private const uint SIGDN_NORMALDISPLAY = 0;
+    private const uint SIGDN_PARENTRELATIVEPARSING = 0x80018001;
+    private static readonly Guid FOLDERID_AppsFolder = new("1e87508d-89c2-42f0-8a7e-645a0f50ca58");
+    private static readonly Guid BHID_EnumItems = new("94f60519-2850-4924-aa5a-d15e84868039");
+
+    [ComImport, Guid("70629033-e363-4a28-a567-0db78006e6d7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IEnumShellItems
+    {
+        [PreserveSig]
+        int Next(uint celt, out IShellItem item, out uint fetched);
+    }
+
+    [DllImport("shell32.dll", PreserveSig = false)]
+    private static extern void SHGetKnownFolderItem(ref Guid folderId, uint flags, IntPtr token, ref Guid riid, out IShellItem item);
 
     [Flags]
     private enum SIIGBF

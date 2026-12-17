@@ -31,6 +31,12 @@ public sealed class DockConfig
     /// <summary>Hide the Windows taskbar while CDock runs. It comes back when CDock quits.</summary>
     public bool HideTaskbar { get; set; } = true;
 
+    /// <summary>The Windows key opens CDock's Launchpad instead of the Start menu.</summary>
+    public bool LaunchpadOnWinKey { get; set; } = true;
+
+    /// <summary>Ids of apps the user hid from the Launchpad.</summary>
+    public HashSet<string> HiddenApps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     public List<PinnedApp> Apps { get; set; } = [];
 
     public static string FolderPath =>
@@ -55,6 +61,7 @@ public sealed class DockConfig
             var config = JsonSerializer.Deserialize<DockConfig>(File.ReadAllText(FilePath), JsonOptions) ?? new DockConfig();
             config.IconSize = Math.Clamp(config.IconSize, 24, 128);
             config.Magnification = Math.Clamp(config.Magnification, 1, 2.5);
+            config.HiddenApps = new HashSet<string>(config.HiddenApps, StringComparer.OrdinalIgnoreCase);
             return config;
         }
 

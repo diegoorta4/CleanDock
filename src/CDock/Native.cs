@@ -19,6 +19,31 @@ internal static class Native
         SetWindowLong(hwnd, GWL_EXSTYLE, style);
     }
 
+    /// <summary>Keeps a window out of Alt+Tab but, unlike <see cref="MakeToolWindow"/>, lets it take the keyboard.</summary>
+    public static void HideFromAltTab(IntPtr hwnd) =>
+        SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) | WS_EX_TOOLWINDOW);
+
+    /// <summary>
+    /// Brings a window to the front with keyboard focus even when CDock isn't the active app
+    /// (Windows normally refuses that), by briefly sharing input with the app that is.
+    /// </summary>
+    public static void ForceForeground(IntPtr hwnd)
+    {
+        var foreground = GetForegroundWindow();
+        var theirThread = GetWindowThreadProcessId(foreground, IntPtr.Zero);
+        var ourThread = GetCurrentThreadId();
+        var attached = theirThread != ourThread && AttachThreadInput(ourThread, theirThread, true);
+        try
+        {
+            BringWindowToTop(hwnd);
+            SetForegroundWindow(hwnd);
+        }
+        finally
+        {
+            if (attached) AttachThreadInput(ourThread, theirThread, false);
+        }
+    }
+
     /// <summary>
     /// Frosted glass with rounded corners for a normal (non-layered) WPF window.
     /// What works, found by testing on Windows 11:
@@ -27,7 +52,7 @@ internal static class Native
     /// - The accent ignores clip regions, so the rounded corners come from Windows 11's own corner rounding,
     ///   which only offers one radius (8 px at 100 % scale) and needs a non-layered window.
     /// </summary>
-    public static void MakeFrostedGlass(IntPtr hwnd)
+    public static void MakeFrostedGlass(IntPtr hwnd, bool roundCorners = true)
     {
         // Let the blur show through wherever WPF draws nothing.
         HwndSource.FromHwnd(hwnd).CompositionTarget.BackgroundColor = Colors.Transparent;
@@ -46,7 +71,7 @@ internal static class Native
             Marshal.FreeHGlobal(ptr);
         }
 
-        var round = DwmwcpRound;
+        var round = roundCorners ? DwmwcpRound : DwmwcpDoNotRound;
         DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref round, sizeof(int));
         var noBorder = DwmwaColorNone; // CDock draws its own light border instead of Windows' dark one
         DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref noBorder, sizeof(int));
@@ -59,6 +84,7 @@ internal static class Native
     private const int AccentEnableBlurBehind = 3;
     private const int DwmwaWindowCornerPreference = 33;
     private const int DwmwaBorderColor = 34;
+    private const int DwmwcpDoNotRound = 1;
     private const int DwmwcpRound = 2;
     private const int DwmwaColorNone = unchecked((int)0xFFFFFFFE);
 
@@ -84,6 +110,24 @@ internal static class Native
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
     private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool BringWindowToTop(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, IntPtr processId);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll")]
+    private static extern bool AttachThreadInput(uint attach, uint attachTo, bool doAttach);
 
     [DllImport("user32.dll")]
     private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
