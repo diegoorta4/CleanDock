@@ -83,7 +83,10 @@ internal static class AppWindows
 
     public static bool IsMinimized(IntPtr hwnd) => IsIconic(hwnd);
 
+    public static bool Exists(IntPtr hwnd) => IsWindow(hwnd);
+
     public static void Minimize(IntPtr hwnd) => ShowWindow(hwnd, SW_MINIMIZE);
+
 
     /// <summary>Restores a minimized window without bringing it to the front.</summary>
     public static void ShowWithoutActivating(IntPtr hwnd)
@@ -263,6 +266,10 @@ internal static class AppWindows
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindow(IntPtr hWnd);
+
 
     [DllImport("user32.dll")]
     private static extern bool IsIconic(IntPtr hWnd);

@@ -54,6 +54,9 @@ internal static class AppCatalog
         return _apps.Where(a => !hiddenIds.Contains(a.Id)).ToList();
     }
 
+    /// <summary>Reads the list again next time (after installing or uninstalling something).</summary>
+    public static void Forget() => _loadedAt = DateTime.MinValue;
+
     public static ImageSource? Icon(LaunchApp app)
     {
         if (!Icons.TryGetValue(app.Id, out var icon)) Icons[app.Id] = icon = Shell.GetIcon(app.Target);

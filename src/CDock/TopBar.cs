@@ -129,7 +129,7 @@ internal sealed class TopBar : Window
         var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 6, 0) };
         foreach (var item in new[] { _batteryItem, wifiItem, volumeItem, searchItem, clockItem }) right.Children.Add(item);
 
-        var grid = new Grid { Background = new SolidColorBrush(Color.FromArgb(0x47, 0x12, 0x12, 0x16)) };
+        var grid = new Grid { Background = new SolidColorBrush(Color.FromArgb(0x1A, 0x12, 0x12, 0x16)) };
         grid.Children.Add(left);
         grid.Children.Add(right);
         TextOptions.SetTextFormattingMode(grid, TextFormattingMode.Display);

@@ -41,8 +41,12 @@ internal sealed class Launchpad : Window
     private int _pageCount;
     private DateTime _lastWheel;
     private bool _closing;
+    private bool _confirming; // a question of ours is showing: losing the focus to it doesn't close the Launchpad
 
     public static bool IsOpen => _current is not null;
+
+    private static IntPtr _returnTo;
+    private static bool _returnToWasMinimized;
 
     /// <summary>Opens the Launchpad, or closes it if it's already open.</summary>
     public static void Toggle(DockConfig config, Action onConfigChanged)
@@ -52,6 +56,12 @@ internal sealed class Launchpad : Window
             _current.FadeOutAndClose();
             return;
         }
+
+        // The window in front now gets the focus back when the Launchpad closes. Otherwise Windows picks
+        // whichever window it likes (another app came forward, or the one in front got minimized).
+        var front = AppWindows.Foreground();
+        _returnTo = front != IntPtr.Zero && !AppWindows.IsOwn(front) && !AppWindows.IsDesktop(front) ? front : IntPtr.Zero;
+        _returnToWasMinimized = _returnTo != IntPtr.Zero && AppWindows.IsMinimized(_returnTo);
 
         _current = new Launchpad(config, onConfigChanged);
         _current.Show();
@@ -172,7 +182,7 @@ internal sealed class Launchpad : Window
         Deactivated += (_, _) =>
         {
             // Another app took over (Alt+Tab, a click elsewhere): get out of the way. Not for our own menus.
-            if (!DockMenu.IsOpen) FadeOutAndClose();
+            if (!DockMenu.IsOpen && !_confirming) FadeOutAndClose(giveFocusBack: false);
         };
 
         SourceInitialized += (_, _) =>
@@ -406,6 +416,7 @@ internal sealed class Launchpad : Window
                 _config.Save();
                 ShowApps();
             }),
+            new("Desinstalar…", () => Uninstall(app)),
         };
 
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
@@ -414,6 +425,50 @@ internal sealed class Launchpad : Window
         // Below the icon looks more natural here than above.
         var anchor = new Rect(origin.X / scale, origin.Y / scale + size.Height * 0.75, size.Width * cell.RenderTransform.Value.M11, 0);
         DockMenu.Show(entries, anchor, below: true);
+    }
+
+    /// <summary>Asks first; then removes a Store app, or runs a program's own uninstaller.</summary>
+    private void Uninstall(LaunchApp app)
+    {
+        var (kind, command) = Uninstaller.Find(app);
+        if (kind == Uninstaller.Kind.Unknown)
+        {
+            _confirming = true;
+            var openSettings = MessageBox.Show(this,
+                $"No he encontrado el desinstalador de «{app.Name}».\n\n¿Quieres abrir la lista de apps instaladas de Windows para desinstalarla desde ahí?",
+                "Desinstalar", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes;
+            _confirming = false;
+            if (!openSettings) return;
+            FadeOutAndClose(giveFocusBack: false);
+            Process.Start(new ProcessStartInfo("ms-settings:appsfeatures") { UseShellExecute = true });
+            return;
+        }
+
+        var question = kind == Uninstaller.Kind.Store
+            ? $"¿Quieres desinstalar «{app.Name}»?\n\nSe borrará del equipo con sus datos."
+            : $"¿Quieres desinstalar «{app.Name}»?\n\nSe abrirá su desinstalador.";
+        _confirming = true;
+        var yes = MessageBox.Show(this, question, "Desinstalar", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        _confirming = false;
+        if (!yes) return;
+
+        FadeOutAndClose(giveFocusBack: false);
+        AppCatalog.Forget(); // the list is read again next time
+        if (kind == Uninstaller.Kind.Program)
+        {
+            try { Uninstaller.RunUninstaller(command!); }
+            catch (Exception ex) { MessageBox.Show($"No se pudo abrir el desinstalador de «{app.Name}».\n\n{ex.Message}", "CDock", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            return;
+        }
+
+        var dispatcher = Dispatcher;
+        Task.Run(() =>
+        {
+            var error = Uninstaller.RemoveStoreApp(app);
+            AppCatalog.Forget();
+            if (error is not null)
+                dispatcher.BeginInvoke(() => MessageBox.Show($"No se pudo desinstalar «{app.Name}».\n\n{error}", "CDock", MessageBoxButton.OK, MessageBoxImage.Warning));
+        });
     }
 
     private void Open(LaunchApp app)
@@ -426,7 +481,7 @@ internal sealed class Launchpad : Window
         {
             MessageBox.Show($"No se pudo abrir «{app.Name}».\n\n{ex.Message}", "CDock", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
-        FadeOutAndClose();
+        FadeOutAndClose(giveFocusBack: false);
     }
 
     // ---------------------------------------------------------------- Pages and keys
@@ -498,12 +553,21 @@ internal sealed class Launchpad : Window
         }
     }
 
-    private void FadeOutAndClose()
+    /// <summary>Closes it; giveFocusBack: the window that was in front before comes back to the front.</summary>
+    private void FadeOutAndClose(bool giveFocusBack = true)
     {
         if (_closing) return;
         _closing = true;
         DockMenu.CloseAll();
         _current = null;
+
+        var back = _returnTo;
+        _returnTo = IntPtr.Zero;
+        if (giveFocusBack && back != IntPtr.Zero && AppWindows.Exists(back))
+        {
+            if (AppWindows.IsMinimized(back) && !_returnToWasMinimized) AppWindows.Activate(back);
+            Native.ForceForeground(back);
+        }
 
         var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(130));
         fade.Completed += (_, _) => Close();

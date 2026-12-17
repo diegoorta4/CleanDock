@@ -17,8 +17,16 @@ public partial class App : Application
         }
 
         // Whatever happens, never leave the user without the Windows taskbar, or with a window left invisible mid-genie.
-        DispatcherUnhandledException += (_, _) => RestoreDesktop();
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => RestoreDesktop();
+        DispatcherUnhandledException += (_, args) =>
+        {
+            LogError(args.Exception);
+            RestoreDesktop();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            LogError(args.ExceptionObject as Exception);
+            RestoreDesktop();
+        };
         AppDomain.CurrentDomain.ProcessExit += (_, _) => RestoreDesktop();
         SessionEnding += (_, _) => RestoreDesktop();
 
@@ -28,6 +36,21 @@ public partial class App : Application
 
         // Read the installed apps and their icons in spare moments, so the Launchpad opens at once.
         AppCatalog.WarmUp(Dispatcher);
+    }
+
+    /// <summary>Notes what went wrong in %AppData%\CDock\error.log, so a crash can be looked into.</summary>
+    private static void LogError(Exception? error)
+    {
+        try
+        {
+            var folder = System.IO.Path.GetDirectoryName(DockConfig.FilePath)!;
+            System.IO.Directory.CreateDirectory(folder);
+            System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "error.log"), $"--- {DateTime.Now:yyyy-MM-dd HH:mm:ss}\n{error}\n\n");
+        }
+        catch (Exception)
+        {
+            // Nothing more can be done.
+        }
     }
 
     private static void RestoreDesktop()
