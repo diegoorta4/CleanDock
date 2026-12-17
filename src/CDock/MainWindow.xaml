@@ -1,0 +1,75 @@
+<Window x:Class="CDock.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CDock"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True">
+
+    <Window.Resources>
+        <!-- One app button: just the icon, slightly enlarged on hover and pressed down on click. -->
+        <Style x:Key="DockButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Margin" Value="3,0" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,1" />
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="1" ScaleY="1" />
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <EventTrigger RoutedEvent="MouseEnter">
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1.15" Duration="0:0:0.12" />
+                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1.15" Duration="0:0:0.12" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+                <EventTrigger RoutedEvent="MouseLeave">
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1" Duration="0:0:0.15" />
+                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1" Duration="0:0:0.15" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Opacity" Value="0.7" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <!-- Extra room above lets icons grow on hover; the frosted glass is a separate window (GlassWindow) behind this one. -->
+    <Grid Margin="0,24,0,0">
+        <!-- Right-click anywhere on the dock. -->
+        <Grid.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="Editar apps fijadas…" Click="EditConfig_Click" />
+                <MenuItem Header="Recargar" Click="Reload_Click" />
+                <MenuItem x:Name="TaskbarMenuItem" Header="Ocultar la barra de Windows" IsCheckable="True" Click="Taskbar_Click" />
+                <Separator />
+                <MenuItem Header="Salir de CDock" Click="Exit_Click" />
+            </ContextMenu>
+        </Grid.ContextMenu>
+
+        <!-- Nearly invisible, but it catches clicks in the gaps so they don't fall through to what's behind. -->
+        <Border x:Name="Panel" Background="#01FFFFFF" Padding="8,7">
+            <StackPanel x:Name="AppsPanel" Orientation="Horizontal" />
+        </Border>
+    </Grid>
+</Window>
