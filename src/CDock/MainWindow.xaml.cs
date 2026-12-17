@@ -63,6 +63,11 @@ public partial class MainWindow : Window
         // WPF only accepts an owner that has already been shown.
         _glass.Show();
         Owner = _glass;
+        // The genie plays just under the dock, so windows pour in behind the icons.
+        Genie.Below = _glass.Handle;
+        Genie.WatchMinimizes();
+        Genie.Prepare();
+        WindowPreview.ActivateWindow = ActivateWindow;
 
         SourceInitialized += (_, _) => Native.MakeToolWindow(new WindowInteropHelper(this).Handle);
         SizeChanged += (_, _) => PositionAtBottom();
@@ -115,7 +120,7 @@ public partial class MainWindow : Window
 
         // Room for the dock plus the magnified icons above it.
         var panelHeight = Panel.Padding.Top + _config.IconSize + DotRow + Panel.Padding.Bottom;
-        Root.Height = Math.Ceiling(panelHeight + _config.IconSize * (_config.Magnification - 1) + 12);
+        Root.Height = Math.Ceiling(panelHeight + _config.IconSize * (_config.Magnification - 1 + BounceHeight) + 12);
 
         if (_config.HideTaskbar) Taskbar.Hide();
         else Taskbar.Restore();
@@ -171,6 +176,10 @@ public partial class MainWindow : Window
     {
         var size = _config.IconSize;
         var scale = new ScaleTransform(1, 1);
+        var bounce = new TranslateTransform();
+        var transforms = new TransformGroup();
+        transforms.Children.Add(scale);
+        transforms.Children.Add(bounce);
 
         var image = new Image
         {
@@ -178,7 +187,7 @@ public partial class MainWindow : Window
             Height = size,
             Source = IconFor(item.Target),
             RenderTransformOrigin = new Point(0.5, 1),
-            RenderTransform = scale,
+            RenderTransform = transforms,
         };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
 
@@ -205,7 +214,7 @@ public partial class MainWindow : Window
             VerticalAlignment = VerticalAlignment.Bottom,
         };
 
-        var view = new IconView(item, button, scale);
+        var view = new IconView(item, button, scale, bounce);
         button.Click += (_, _) =>
         {
             WindowPreview.CloseCurrent();
@@ -240,7 +249,14 @@ public partial class MainWindow : Window
         var foreground = AppWindows.Foreground();
         if (item.Windows.Contains(foreground) && !AppWindows.IsMinimized(foreground))
         {
-            foreach (var hwnd in item.Windows) AppWindows.Minimize(hwnd);
+            // Into the icon, genie style.
+            var icon = IconRect(item);
+            foreach (var hwnd in item.Windows) Genie.Minimize(hwnd, icon);
+        }
+        else if (item.Windows.All(AppWindows.IsMinimized))
+        {
+            // All minimized: the front one pours back out of the icon.
+            Genie.Restore(item.Windows[0], IconRect(item), IconFor(item.Target));
         }
         else
         {
@@ -249,8 +265,36 @@ public partial class MainWindow : Window
         }
     }
 
-    private static void Launch(DockItem item)
+    /// <summary>Brings one window forward; a minimized one comes out of its dock icon.</summary>
+    private void ActivateWindow(IntPtr hwnd)
     {
+        var view = _views.FirstOrDefault(v => v.Item.Windows.Contains(hwnd));
+        if (view is not null && AppWindows.IsMinimized(hwnd)) Genie.Restore(hwnd, IconRect(view.Item), IconFor(view.Item.Target));
+        else AppWindows.Activate(hwnd);
+    }
+
+    /// <summary>Where an item's icon is on screen, in pixels (as currently magnified).</summary>
+    private Int32Rect IconRect(DockItem item)
+    {
+        var view = _views.FirstOrDefault(v => v.Item.Key == item.Key);
+        if (view is null) return default;
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var button = ScreenRect(view.Button);
+        var side = _config.IconSize * view.Current;
+        var top = button.Bottom - DotRow - side;
+        return new Int32Rect((int)Math.Round(button.X * scale), (int)Math.Round(top * scale),
+            (int)Math.Round(button.Width * scale), (int)Math.Round(side * scale));
+    }
+
+    private void Launch(DockItem item)
+    {
+        // Like the Mac, the icon bounces until the app has opened.
+        if (!item.IsRunning)
+        {
+            _bounces[item.Key] = new Bounce(DateTime.Now);
+            StartAnimating();
+        }
+
         try
         {
             Process.Start(new ProcessStartInfo(item.Target)
@@ -289,7 +333,7 @@ public partial class MainWindow : Window
             foreach (var hwnd in item.Windows)
             {
                 var title = AppWindows.Title(hwnd);
-                entries.Add(new MenuEntry(string.IsNullOrWhiteSpace(title) ? item.Name : title, () => AppWindows.Activate(hwnd))
+                entries.Add(new MenuEntry(string.IsNullOrWhiteSpace(title) ? item.Name : title, () => ActivateWindow(hwnd))
                 {
                     IsChecked = hwnd == foreground,
                 });
@@ -448,7 +492,12 @@ public partial class MainWindow : Window
 
             view.Button.Width = size * view.Current;
             view.Scale.ScaleX = view.Scale.ScaleY = view.Current;
+
+            view.Lift.Y = -BounceLift(view.Item) * size;
+            if (view.Lift.Y != 0 || _bounces.ContainsKey(view.Item.Key)) busy = true;
         }
+        // Bounces of icons that left the dock.
+        foreach (var key in _bounces.Keys.Where(k => _views.All(v => v.Item.Key != k)).ToList()) _bounces.Remove(key);
 
         // The slide runs on the clock with a gentle start and stop, so it looks the same at any frame rate.
         var progress = Math.Min(1, (DateTime.Now - _slideStart).TotalMilliseconds / _slideDuration);
@@ -478,6 +527,38 @@ public partial class MainWindow : Window
         var center = (index + 0.5) * slot - _views.Count * slot / 2.0;
         var closeness = Math.Max(0, 1 - Math.Abs(_mouseX - center) / (_config.IconSize * MagnifyReach));
         return 1 + (_config.Magnification - 1) * (1 - Math.Cos(Math.PI * closeness)) / 2;
+    }
+
+    /// <summary>
+    /// How high (in icon heights) a launching icon is right now. Each hop rises fast and falls back like
+    /// something thrown; it keeps hopping until the app shows a window (finishing the hop it's in),
+    /// or gives up after a while.
+    /// </summary>
+    private double BounceLift(DockItem item)
+    {
+        if (!_bounces.TryGetValue(item.Key, out var bounce)) return 0;
+
+        var elapsed = (DateTime.Now - bounce.Start).TotalMilliseconds;
+        if (bounce.StopAt is null && ((item.IsRunning && elapsed > BouncePeriod) || elapsed > 8000))
+            bounce.StopAt = Math.Ceiling(elapsed / BouncePeriod) * BouncePeriod;
+        if (elapsed >= bounce.StopAt)
+        {
+            _bounces.Remove(item.Key);
+            return 0;
+        }
+
+        var phase = elapsed % BouncePeriod / BouncePeriod;
+        return BounceHeight * 4 * phase * (1 - phase);
+    }
+
+    private const double BounceHeight = 0.5;
+    private const double BouncePeriod = 650;
+    private readonly Dictionary<string, Bounce> _bounces = new(StringComparer.OrdinalIgnoreCase);
+
+    private sealed class Bounce(DateTime start)
+    {
+        public DateTime Start { get; } = start;
+        public double? StopAt { get; set; }
     }
 
     /// <summary>
@@ -575,11 +656,12 @@ public partial class MainWindow : Window
         var origin = element.PointToScreen(new Point(0, 0));
         return new Rect(origin.X / scale, origin.Y / scale - extraTop, element.ActualWidth, element.ActualHeight + extraTop);
     }
-    private sealed class IconView(DockItem item, Button button, ScaleTransform scale)
+    private sealed class IconView(DockItem item, Button button, ScaleTransform scale, TranslateTransform lift)
     {
         public DockItem Item { get; set; } = item;
         public Button Button { get; } = button;
         public ScaleTransform Scale { get; } = scale;
+        public TranslateTransform Lift { get; } = lift;
         public double Current { get; set; } = 1;
         public double Target { get; set; } = 1;
     }

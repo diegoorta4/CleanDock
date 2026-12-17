@@ -16,11 +16,11 @@ public partial class App : Application
             return;
         }
 
-        // Whatever happens, never leave the user without the Windows taskbar.
-        DispatcherUnhandledException += (_, _) => Taskbar.Restore();
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => Taskbar.Restore();
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => Taskbar.Restore();
-        SessionEnding += (_, _) => Taskbar.Restore();
+        // Whatever happens, never leave the user without the Windows taskbar, or with a window left invisible mid-genie.
+        DispatcherUnhandledException += (_, _) => RestoreDesktop();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => RestoreDesktop();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => RestoreDesktop();
+        SessionEnding += (_, _) => RestoreDesktop();
 
         base.OnStartup(e);
         MainWindow = new MainWindow();
@@ -30,10 +30,17 @@ public partial class App : Application
         AppCatalog.WarmUp(Dispatcher);
     }
 
+    private static void RestoreDesktop()
+    {
+        Genie.RevealAll();
+        Taskbar.Restore();
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         WinKey.Uninstall();
-        Taskbar.Restore();
+        Genie.StopWatching();
+        RestoreDesktop();
         _singleInstance?.Dispose();
         base.OnExit(e);
     }

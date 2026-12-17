@@ -83,6 +83,9 @@ internal sealed class WindowPreview : Window
         preview.Show();
     }
 
+    /// <summary>What clicking a tile does; the dock sets it so minimized windows come out of their icon.</summary>
+    public static Action<IntPtr> ActivateWindow { get; set; } = AppWindows.Activate;
+
     public static void CloseCurrent()
     {
         _current?.Close();
@@ -130,7 +133,7 @@ internal sealed class WindowPreview : Window
         tile.MouseLeftButtonUp += (_, _) =>
         {
             CloseCurrent();
-            AppWindows.Activate(hwnd);
+            ActivateWindow(hwnd);
         };
 
         _tiles.Add((hwnd, box));
