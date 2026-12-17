@@ -22,8 +22,15 @@ public sealed class DockConfig
 {
     public int IconSize { get; set; } = 48;
 
+    /// <summary>How big the icon under the mouse grows (1 = no magnification).</summary>
+    public double Magnification { get; set; } = 1.6;
+
+    /// <summary>Slide the dock away until the mouse touches the bottom of the screen.</summary>
+    public bool AutoHide { get; set; }
+
     /// <summary>Hide the Windows taskbar while CDock runs. It comes back when CDock quits.</summary>
     public bool HideTaskbar { get; set; } = true;
+
     public List<PinnedApp> Apps { get; set; } = [];
 
     public static string FolderPath =>
@@ -47,6 +54,7 @@ public sealed class DockConfig
         {
             var config = JsonSerializer.Deserialize<DockConfig>(File.ReadAllText(FilePath), JsonOptions) ?? new DockConfig();
             config.IconSize = Math.Clamp(config.IconSize, 24, 128);
+            config.Magnification = Math.Clamp(config.Magnification, 1, 2.5);
             return config;
         }
 
@@ -67,12 +75,13 @@ public sealed class DockConfig
         {
             new PinnedApp { Name = "Explorador de archivos", Path = @"%WINDIR%\explorer.exe" },
             new PinnedApp { Name = "Microsoft Edge", Path = @"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" },
-            new PinnedApp { Name = "Bloc de notas", Path = @"%WINDIR%\System32\notepad.exe" },
+            // Windows 11's Notepad is a Store app; pin it by its app id so the open one matches.
+            new PinnedApp { Name = "Bloc de notas", Path = CDock.Shell.AppsFolderPrefix + "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App" },
         };
 
         return new DockConfig
         {
-            Apps = candidates.Where(a => File.Exists(Environment.ExpandEnvironmentVariables(a.Path))).ToList(),
+            Apps = candidates.Where(a => CDock.Shell.Exists(Environment.ExpandEnvironmentVariables(a.Path))).ToList(),
         };
     }
 }

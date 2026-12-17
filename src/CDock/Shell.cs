@@ -1,21 +1,56 @@
 using System.Runtime.InteropServices;
-using System.Windows;
+using System.Runtime.InteropServices.ComTypes;
+using System.Text;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace CDock;
 
-/// <summary>Gets large, sharp icons for files, shortcuts and folders from the Windows shell.</summary>
-internal static class ShellIcons
+/// <summary>
+/// Windows shell helpers: icons, display names and shortcut targets for files, folders,
+/// shortcuts and Store apps ("shell:AppsFolder\&lt;app id&gt;").
+/// </summary>
+internal static class Shell
 {
-    public static BitmapSource? Get(string path, int pixelSize)
+    public const string AppsFolderPrefix = @"shell:AppsFolder\";
+
+    /// <summary>True if the shell can find this path or app.</summary>
+    public static bool Exists(string path)
     {
+        var item = CreateItem(path);
+        if (item is null) return false;
+        Marshal.ReleaseComObject(item);
+        return true;
+    }
+
+    /// <summary>The name the shell shows for this item (e.g. a Store app's name).</summary>
+    public static string? GetDisplayName(string path)
+    {
+        var item = CreateItem(path);
+        if (item is null) return null;
+        try
+        {
+            if (item.GetDisplayName(SIGDN_NORMALDISPLAY, out var ptr) != 0) return null;
+            try { return Marshal.PtrToStringUni(ptr); }
+            finally { Marshal.FreeCoTaskMem(ptr); }
+        }
+        finally
+        {
+            Marshal.ReleaseComObject(item);
+        }
+    }
+
+    /// <summary>Large icon for the item. Ask for 256 px: smaller sizes come out with rough edges.</summary>
+    public static BitmapSource? GetIcon(string path, int pixelSize = 256)
+    {
+        var item = CreateItem(path);
+        if (item is null) return null;
+
         IntPtr hBitmap = IntPtr.Zero;
         try
         {
-            SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItemImageFactory).GUID, out var factory);
+            var factory = (IShellItemImageFactory)item;
             var hr = factory.GetImage(new NativeSize(pixelSize, pixelSize), SIIGBF.BiggerSizeOk | SIIGBF.IconOnly, out hBitmap);
-            Marshal.ReleaseComObject(factory);
             return hr == 0 ? ToBitmapSource(hBitmap) : null;
         }
         catch (Exception)
@@ -25,6 +60,42 @@ internal static class ShellIcons
         finally
         {
             if (hBitmap != IntPtr.Zero) DeleteObject(hBitmap);
+            Marshal.ReleaseComObject(item);
+        }
+    }
+
+    /// <summary>The file a .lnk shortcut points to, or null if it has none (some point to Store apps).</summary>
+    public static string? ResolveShortcut(string lnkPath)
+    {
+        object? link = null;
+        try
+        {
+            link = new ShellLink();
+            ((IPersistFile)link).Load(lnkPath, 0);
+            var target = new StringBuilder(1024);
+            ((IShellLinkW)link).GetPath(target, target.Capacity, IntPtr.Zero, 0);
+            return target.Length > 0 ? target.ToString() : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+        finally
+        {
+            if (link is not null) Marshal.ReleaseComObject(link);
+        }
+    }
+
+    private static IShellItem? CreateItem(string path)
+    {
+        try
+        {
+            SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItem).GUID, out var item);
+            return item;
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 
@@ -60,6 +131,8 @@ internal static class ShellIcons
         return source;
     }
 
+    private const uint SIGDN_NORMALDISPLAY = 0;
+
     [Flags]
     private enum SIIGBF
     {
@@ -74,11 +147,30 @@ internal static class ShellIcons
         public readonly int Cy = cy;
     }
 
+    [ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellItem
+    {
+        void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv);
+        void GetParent(out IShellItem ppsi);
+
+        [PreserveSig]
+        int GetDisplayName(uint sigdnName, out IntPtr ppszName);
+    }
+
     [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IShellItemImageFactory
     {
         [PreserveSig]
         int GetImage(NativeSize size, SIIGBF flags, out IntPtr phbm);
+    }
+
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+    private class ShellLink { }
+
+    [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellLinkW
+    {
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -99,7 +191,7 @@ internal static class ShellIcons
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
     private static extern void SHCreateItemFromParsingName(
-        string path, IntPtr pbc, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, out IShellItemImageFactory ppv);
+        string path, IntPtr pbc, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, out IShellItem ppv);
 
     [DllImport("gdi32.dll")]
     private static extern int GetObject(IntPtr hgdiobj, int cbBuffer, out BITMAP lpvObject);

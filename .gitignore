@@ -480,6 +480,3 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
-
-# Reference screenshots (third-party images, kept local only)
-referencias/

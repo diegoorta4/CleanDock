@@ -58,14 +58,8 @@ internal sealed class GlassWindow : Window
         };
     }
 
-    /// <summary>Moves and sizes the glass, in DIPs.</summary>
-    public void Place(Rect rect)
-    {
-        Left = rect.Left;
-        Top = rect.Top;
-        Width = rect.Width;
-        Height = rect.Height;
-    }
+    /// <summary>The native window, once shown. MainWindow moves and sizes it directly.</summary>
+    public IntPtr Handle => new WindowInteropHelper(this).Handle;
 
     private static void EnableBlur(IntPtr hwnd)
     {
