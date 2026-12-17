@@ -22,7 +22,7 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
 - **Menu bar** at the top: the app in front, Wi-Fi, a volume slider, battery, search, the date and time, and a system menu (sleep, restart, shut down, lock). It can stay on the desktop only, under your windows.
 - **Menus** in a Mac-like style: right-click an app to pick one of its windows, keep it in the dock, show it in Explorer, open a new window or quit it.
 - **Launchpad** with the Windows key: every installed app in pages, with a search box (it ignores accents) and a right-click menu to keep an app in the dock, hide it or uninstall it. Windows shortcuts such as Win+E still work.
-- **Settings window**: size, magnification, position, light, dark or automatic theme, transparency and blur.
+- **Settings window**: size, magnification, position, light, dark or automatic theme, transparency and blur, and opening CleanDock when Windows starts.
 - **Hides the Windows taskbar** (optional), and always gives it back, even if CleanDock is closed from Task Manager.
 
 The app's menus are in Spanish for now.
@@ -64,7 +64,7 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
 - **Barra de menú** arriba: la app de delante, el wifi, un deslizador de volumen, la batería, el buscador, la fecha y la hora, y un menú del sistema (suspender, reiniciar, apagar, bloquear). Puede quedarse solo en el escritorio, bajo las ventanas.
 - **Menús** al estilo del Mac: clic derecho en una app para elegir una de sus ventanas, mantenerla en el Dock, mostrarla en el Explorador, abrir otra ventana o salir.
 - **Launchpad** con la tecla Windows: todas las apps instaladas por páginas, con buscador (no distingue acentos) y un menú con clic derecho para mantener una app en el Dock, ocultarla o desinstalarla. Los atajos de Windows, como Win+E, siguen funcionando.
-- **Ventana de configuración**: tamaño, lupa, posición, tema claro, oscuro o automático, transparencia y difuminado.
+- **Ventana de configuración**: tamaño, lupa, posición, tema claro, oscuro o automático, transparencia y difuminado, y abrir CleanDock al iniciar Windows.
 - **Oculta la barra de tareas de Windows** (opcional) y siempre la devuelve, aunque CleanDock se cierre desde el Administrador de tareas.
 
 ## Compilar y abrir

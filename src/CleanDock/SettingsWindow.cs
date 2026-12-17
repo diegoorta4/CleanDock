@@ -339,6 +339,8 @@ internal sealed class SettingsWindow : Window
 
             case "General":
                 yield return GroupOf(
+                    Row("Abrir CleanDock al iniciar Windows", Toggle(AutoStart.IsOn, AutoStart.Set),
+                        "Se abre esta copia de CleanDock al encender el ordenador o iniciar sesión."),
                     Row("Ocultar la barra de tareas de Windows", Toggle(_config.HideTaskbar, on =>
                     {
                         _config.HideTaskbar = on;

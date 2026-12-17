@@ -125,96 +125,22 @@ h1 .grad {
 
 .fine { color: var(--muted); font-size: 14px; margin-top: 16px; }
 
-/* ---- The desktop drawn in the hero */
+/* ---- The real screenshot in the hero */
 
-.screen {
-  position: relative;
+.hero-shot {
   margin: 56px auto 0;
-  width: min(1000px, 100%);
-  aspect-ratio: 16 / 9.5;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
-  background:
-    radial-gradient(60% 80% at 20% 15%, #5b6cf0 0%, transparent 60%),
-    radial-gradient(60% 80% at 85% 25%, #c0508f 0%, transparent 60%),
-    radial-gradient(80% 80% at 50% 110%, #f39a5a 0%, transparent 60%),
-    #2a2350;
-  text-align: left;
+  width: min(1120px, 100%);
 }
 
-.menubar {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 0 14px;
-  font-size: 13px;
-  background: rgba(30, 26, 60, 0.35);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+.hero-shot img {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 
-.menubar .logo { width: 15px; height: 14px; border: 1.6px solid #fff; border-radius: 4px; position: relative; }
-.menubar .logo::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 2px; height: 2.6px; border-radius: 2px; background: #fff; }
-.menubar b { font-weight: 650; }
-.menubar .right { margin-left: auto; display: flex; gap: 16px; align-items: center; }
-.menubar svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
-
-.window {
-  position: absolute;
-  left: 14%;
-  top: 15%;
-  width: 52%;
-  height: 56%;
-  border-radius: 10px;
-  background: rgba(250, 250, 252, 0.92);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-  overflow: hidden;
-}
-
-.window .title { height: 30px; background: #eceef3; border-bottom: 1px solid #dfe2ea; }
-.window .lines { padding: 18px 22px; }
-.window .lines span { display: block; height: 9px; border-radius: 5px; background: #dde1ea; margin-bottom: 12px; }
-
-.window.two { left: 48%; top: 24%; width: 38%; height: 44%; background: #20222e; }
-.window.two .title { background: #2a2d3c; border-color: #343849; }
-.window.two .lines span { background: #3a3f55; }
-
-.dock {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 8px 10px 10px;
-  border-radius: 18px;
-  background: rgba(40, 36, 70, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-}
-
-.dock .app {
-  --size: clamp(30px, 5vw, 52px);
-  position: relative;
-  width: var(--size);
-  height: var(--size);
-  border-radius: 24%;
-  display: grid;
-  place-items: center;
-  transform-origin: bottom center;
-  transition: transform 0.12s ease-out;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
-}
-
-.dock .app svg { width: 56%; height: 56%; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.dock .app.open::after { content: ""; position: absolute; bottom: -7px; width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); }
+/* Colors of the feature icons */
 
 .c1 { background: linear-gradient(160deg, #6fb6ff, #2563eb); }
 .c2 { background: linear-gradient(160deg, #5eead4, #0d9488); }
@@ -266,7 +192,10 @@ h2 {
 @media (max-width: 720px) { .shots .row { grid-template-columns: 1fr; } }
 
 figure { margin: 0; }
-figure img { border-radius: 14px; border: 1px solid var(--card-border); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4); }
+figure img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--card-border); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4); }
+figure.native { max-width: 840px; margin: 0 auto 20px; }
+figure.native img { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); }
+
 figcaption { color: var(--muted); font-size: 15px; text-align: center; margin-top: 10px; }
 
 .steps { counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; }

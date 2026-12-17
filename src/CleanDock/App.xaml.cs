@@ -26,6 +26,8 @@ public partial class App : Application
             return;
         }
 
+        AutoStart.FollowMove();
+
         // Whatever happens, never leave the user without the Windows taskbar, or with a window left invisible mid-genie.
         DispatcherUnhandledException += (_, args) =>
         {
