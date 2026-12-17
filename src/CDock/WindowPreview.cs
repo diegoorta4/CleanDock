@@ -44,8 +44,8 @@ internal sealed class WindowPreview : Window
         var content = new Border
         {
             CornerRadius = new CornerRadius(Native.WindowCornerRadius),
-            Background = new SolidColorBrush(Color.FromArgb(0xB8, 0x1E, 0x1E, 0x20)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)),
+            Background = Theme.Brush(Theme.PanelFill),
+            BorderBrush = Theme.Brush(Theme.PanelBorder),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(6),
             Child = row,
@@ -71,14 +71,26 @@ internal sealed class WindowPreview : Window
         };
     }
 
-    /// <summary>Shows the previews centered above <paramref name="anchor"/> (screen rectangle in DIPs).</summary>
-    public static void Show(DockItem item, ImageSource? icon, Rect anchor)
+    /// <summary>
+    /// Shows the previews next to <paramref name="anchor"/> (screen rectangle in DIPs): centered above it for
+    /// a dock at the bottom, beside it for a dock on the left or right.
+    /// </summary>
+    public static void Show(DockItem item, ImageSource? icon, Rect anchor, DockEdge edge = DockEdge.Bottom)
     {
         CloseCurrent();
         var preview = new WindowPreview(item, icon);
         var area = SystemParameters.WorkArea;
-        preview.Left = Math.Clamp(anchor.Left + (anchor.Width - preview.Width) / 2, area.Left + 4, area.Right - preview.Width - 4);
-        preview.Top = Math.Max(area.Top + 4, anchor.Top - preview.Height - 8);
+        if (edge == DockEdge.Bottom)
+        {
+            preview.Left = Math.Clamp(anchor.Left + (anchor.Width - preview.Width) / 2, area.Left + 4, area.Right - preview.Width - 4);
+            preview.Top = Math.Max(area.Top + 4, anchor.Top - preview.Height - 8);
+        }
+        else
+        {
+            var left = edge == DockEdge.Left ? anchor.Right + 8 : anchor.Left - preview.Width - 8;
+            preview.Left = Math.Clamp(left, area.Left + 4, area.Right - preview.Width - 4);
+            preview.Top = Math.Clamp(anchor.Top + (anchor.Height - preview.Height) / 2, area.Top + 4, area.Bottom - preview.Height - 4);
+        }
         _current = preview;
         preview.Show();
     }
@@ -111,7 +123,7 @@ internal sealed class WindowPreview : Window
         stack.Children.Add(new TextBlock
         {
             Text = string.IsNullOrWhiteSpace(title) ? appName : title,
-            Foreground = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF)),
+            Foreground = Theme.Brush(Theme.TextColor),
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"),
             FontSize = 12,
             MaxWidth = BoxWidth,
@@ -128,7 +140,7 @@ internal sealed class WindowPreview : Window
             Child = stack,
             Cursor = Cursors.Hand,
         };
-        tile.MouseEnter += (_, _) => tile.Background = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF));
+        tile.MouseEnter += (_, _) => tile.Background = Theme.Brush(Theme.HoverFill);
         tile.MouseLeave += (_, _) => tile.Background = Brushes.Transparent;
         tile.MouseLeftButtonUp += (_, _) =>
         {

@@ -8,6 +8,14 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // The watchdog copy: no window, it only waits for the dock to end.
+        if (e.Args.Length > 0 && e.Args[0] == Watchdog.Argument)
+        {
+            Watchdog.Run(e.Args);
+            Shutdown();
+            return;
+        }
+
         // Only one dock at a time.
         _singleInstance = new Mutex(true, @"Local\CDock.SingleInstance", out var isFirst);
         if (!isFirst)
@@ -33,6 +41,9 @@ public partial class App : Application
         base.OnStartup(e);
         MainWindow = new MainWindow();
         MainWindow.Show();
+
+        // If the dock is ever killed, the watchdog gives back the Windows taskbar.
+        Watchdog.Start();
 
         // Read the installed apps and their icons in spare moments, so the Launchpad opens at once.
         AppCatalog.WarmUp(Dispatcher);

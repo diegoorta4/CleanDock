@@ -27,9 +27,10 @@ internal sealed class TopBar : Window
 
     private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
     private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
-    private static readonly Brush TextBrush = new SolidColorBrush(Color.FromArgb(0xF5, 0xFF, 0xFF, 0xFF));
-    private static readonly Brush HoverBrush = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
-    private static readonly Brush OpenBrush = new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
+    // Read when the bar is made; the bar is made again when the theme changes.
+    private static Brush TextBrush => Theme.Brush(Theme.TextColor);
+    private static Brush HoverBrush => Theme.Brush(Theme.HoverFill);
+    private static Brush OpenBrush => Theme.Brush(Theme.PressedFill);
 
     private readonly Func<DockConfig> _config;
     private readonly Action _openLaunchpad;
@@ -55,6 +56,26 @@ internal sealed class TopBar : Window
 
     private IntPtr _foregroundHook;
     private WinEventDelegate? _foregroundProc;
+
+    static TopBar()
+    {
+        // A new look: make the bar again with the new colors, in the same place.
+        Theme.Changed += () =>
+        {
+            if (_current is not { } old) return;
+            var (config, launchpad, settings, autoHide) = (old._config, old._openLaunchpad, old._openSettings, old._autoHide);
+            old.Close();
+            _current = new TopBar(config, launchpad, settings, autoHide);
+            _current.Show();
+        };
+    }
+
+    /// <summary>Blurs what's behind the bar, or not, as its own setting says.</summary>
+    public static void UpdateGlass()
+    {
+        if (_current is { } bar && bar._hwnd != IntPtr.Zero)
+            Native.MakeFrostedGlass(bar._hwnd, roundCorners: false, blur: bar._config().MenuBarBlur);
+    }
 
     /// <summary>Shows or removes the bar, and turns showing it only on the desktop on or off.</summary>
     public static void Apply(bool show, bool autoHide, Func<DockConfig> config, Action openLaunchpad, Action openSettings)
@@ -129,7 +150,7 @@ internal sealed class TopBar : Window
         var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 6, 0) };
         foreach (var item in new[] { _batteryItem, wifiItem, volumeItem, searchItem, clockItem }) right.Children.Add(item);
 
-        var grid = new Grid { Background = new SolidColorBrush(Color.FromArgb(0x1A, 0x12, 0x12, 0x16)) };
+        var grid = new Grid { Background = Theme.Brush(Theme.BarFill) };
         grid.Children.Add(left);
         grid.Children.Add(right);
         TextOptions.SetTextFormattingMode(grid, TextFormattingMode.Display);
@@ -139,7 +160,7 @@ internal sealed class TopBar : Window
         {
             _hwnd = new WindowInteropHelper(this).Handle;
             Native.MakeToolWindow(_hwnd);
-            Native.MakeFrostedGlass(_hwnd, roundCorners: false);
+            Native.MakeFrostedGlass(_hwnd, roundCorners: false, blur: _config().MenuBarBlur);
             HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
             if (_autoHide)
             {

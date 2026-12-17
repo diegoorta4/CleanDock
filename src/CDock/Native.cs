@@ -52,12 +52,18 @@ internal static class Native
     /// - The accent ignores clip regions, so the rounded corners come from Windows 11's own corner rounding,
     ///   which only offers one radius (8 px at 100 % scale) and needs a non-layered window.
     /// </summary>
-    public static void MakeFrostedGlass(IntPtr hwnd, bool roundCorners = true)
+    public static void MakeFrostedGlass(IntPtr hwnd, bool roundCorners = true) => MakeFrostedGlass(hwnd, roundCorners, Theme.Blur);
+
+    /// <summary>The same, choosing whether what's behind is blurred or shows through clear.</summary>
+    public static void MakeFrostedGlass(IntPtr hwnd, bool roundCorners, bool blur)
     {
         // Let the blur show through wherever WPF draws nothing.
         HwndSource.FromHwnd(hwnd).CompositionTarget.BackgroundColor = Colors.Transparent;
 
-        var accent = new AccentPolicy { AccentState = AccentEnableBlurBehind };
+        // Without blur: a clear "gradient" accent (fully transparent color), so only WPF's tint shows.
+        var accent = blur
+            ? new AccentPolicy { AccentState = AccentEnableBlurBehind }
+            : new AccentPolicy { AccentState = AccentEnableTransparentGradient, AccentFlags = 2, GradientColor = 0 };
         var size = Marshal.SizeOf<AccentPolicy>();
         var ptr = Marshal.AllocHGlobal(size);
         try
@@ -82,6 +88,7 @@ internal static class Native
 
     private const int WcaAccentPolicy = 19;
     private const int AccentEnableBlurBehind = 3;
+    private const int AccentEnableTransparentGradient = 2;
     private const int DwmwaWindowCornerPreference = 33;
     private const int DwmwaBorderColor = 34;
     private const int DwmwcpDoNotRound = 1;

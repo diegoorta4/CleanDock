@@ -33,7 +33,7 @@ internal sealed class VolumeSlider : Grid
         {
             Height = TrackHeight,
             CornerRadius = new CornerRadius(TrackHeight / 2),
-            Background = new SolidColorBrush(Color.FromArgb(0x45, 0xFF, 0xFF, 0xFF)),
+            Background = Theme.Brush(Theme.SliderTrack),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(KnobSize / 2, 0, KnobSize / 2, 0),
         };
@@ -41,7 +41,7 @@ internal sealed class VolumeSlider : Grid
         {
             Height = TrackHeight,
             CornerRadius = new CornerRadius(TrackHeight / 2),
-            Background = new SolidColorBrush(Color.FromArgb(0xF0, 0xFF, 0xFF, 0xFF)),
+            Background = Theme.Brush(Theme.SliderFill),
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(KnobSize / 2, 0, 0, 0),

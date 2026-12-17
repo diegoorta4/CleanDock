@@ -46,6 +46,9 @@ internal static class Genie
     /// <summary>The window under which the effect is drawn, so the dock stays on top of it.</summary>
     public static IntPtr Below { get; set; }
 
+    /// <summary>The screen edge the dock is on: windows pour down into a dock at the bottom, sideways into one at a side.</summary>
+    public static DockEdge Edge { get; set; } = DockEdge.Bottom;
+
     /// <summary>
     /// Also takes a picture of windows minimized from their own title bar (when Windows starts minimizing them),
     /// as a fallback for restoring them later.
@@ -434,13 +437,21 @@ internal static class Genie
         public long Started { get; set; }
         public double Progress { get; set; }
 
+        /// <summary>Which way it pours (the dock's edge when it started).</summary>
+        public DockEdge Edge { get; } = Genie.Edge;
+
         /// <summary>
         /// One brush per strip, each showing its own slice of the picture. Made once: every frame only moves
         /// rectangles, and the graphics card keeps the one picture.
         /// </summary>
-        public ImageBrush[] Slices { get; } = MakeSlices(Image);
+        public ImageBrush[] Slices => _slices ??= MakeSlices(Image, Edge);
+        private ImageBrush[]? _slices;
 
-        private static ImageBrush[] MakeSlices(ImageSource image)
+        /// <summary>
+        /// The picture cut into strips across the way it pours, the first being the side farthest from the
+        /// dock: rows from the top for a dock at the bottom, columns from the far side for a side dock.
+        /// </summary>
+        private static ImageBrush[] MakeSlices(ImageSource image, DockEdge edge)
         {
             var slices = new ImageBrush[Strips];
             for (var i = 0; i < Strips; i++)
@@ -449,7 +460,12 @@ internal static class Genie
                 {
                     Stretch = Stretch.Fill,
                     ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
-                    Viewbox = new Rect(0, (double)i / Strips, 1, 1.0 / Strips),
+                    Viewbox = edge switch
+                    {
+                        DockEdge.Left => new Rect(1 - (double)(i + 1) / Strips, 0, 1.0 / Strips, 1),
+                        DockEdge.Right => new Rect((double)i / Strips, 0, 1.0 / Strips, 1),
+                        _ => new Rect(0, (double)i / Strips, 1, 1.0 / Strips),
+                    },
                 };
                 // Mipmapped: a big window shrunk to an icon stays smooth instead of grainy.
                 RenderOptions.SetBitmapScalingMode(slice, BitmapScalingMode.HighQuality);
@@ -515,10 +531,25 @@ internal static class Genie
     /// </summary>
     private static void DrawEffect(DrawingContext dc, Effect effect, Point origin, double scale)
     {
-        double wl = (effect.Frame.X - origin.X) / scale, wt = (effect.Frame.Y - origin.Y) / scale;
-        double wr = wl + effect.Frame.Width / scale, wb = wt + effect.Frame.Height / scale;
-        double il = (effect.Icon.X - origin.X) / scale, it = (effect.Icon.Y - origin.Y) / scale;
-        double ir = il + effect.Icon.Width / scale, ib = it + effect.Icon.Height / scale;
+        // Worked out as if the dock were at the bottom: "down" (u) runs toward the dock, "across" (v) along it.
+        // For a side dock the same shape is turned on its side.
+        var window = new Rect((effect.Frame.X - origin.X) / scale, (effect.Frame.Y - origin.Y) / scale, effect.Frame.Width / scale, effect.Frame.Height / scale);
+        var iconRect = new Rect((effect.Icon.X - origin.X) / scale, (effect.Icon.Y - origin.Y) / scale, effect.Icon.Width / scale, effect.Icon.Height / scale);
+        var edge = effect.Edge;
+        (double Across0, double Across1, double Down0, double Down1) Turn(Rect r) => edge switch
+        {
+            DockEdge.Left => (r.Top, r.Bottom, -r.Right, -r.Left),
+            DockEdge.Right => (r.Top, r.Bottom, r.Left, r.Right),
+            _ => (r.Left, r.Right, r.Top, r.Bottom),
+        };
+        Point OnScreen(double across, double down) => edge switch
+        {
+            DockEdge.Left => new Point(-down, across),
+            DockEdge.Right => new Point(down, across),
+            _ => new Point(across, down),
+        };
+        var (wl, wr, wt, wb) = Turn(window);
+        var (il, ir, it, ib) = Turn(iconRect);
 
         var t = effect.Progress;
         var pinch = Ease(Clamp(t / 0.45));
@@ -553,10 +584,10 @@ internal static class Genie
                 var band = new StreamGeometry();
                 using (var g = band.Open())
                 {
-                    g.BeginFigure(new Point(top.Left, y0), isFilled: true, isClosed: true);
-                    g.LineTo(new Point(top.Right, y0), isStroked: false, isSmoothJoin: false);
-                    g.LineTo(new Point(bottom.Right, y1 + overlap), isStroked: false, isSmoothJoin: false);
-                    g.LineTo(new Point(bottom.Left, y1 + overlap), isStroked: false, isSmoothJoin: false);
+                    g.BeginFigure(OnScreen(top.Left, y0), isFilled: true, isClosed: true);
+                    g.LineTo(OnScreen(top.Right, y0), isStroked: false, isSmoothJoin: false);
+                    g.LineTo(OnScreen(bottom.Right, y1 + overlap), isStroked: false, isSmoothJoin: false);
+                    g.LineTo(OnScreen(bottom.Left, y1 + overlap), isStroked: false, isSmoothJoin: false);
                 }
                 band.Freeze();
                 dc.DrawGeometry(effect.Slices[i], null, band);

@@ -24,7 +24,10 @@ internal static class Taskbar
         if (IsHidden) return;
 
         var data = NewAppBarData();
-        _savedState = (int)SHAppBarMessage(ABM_GETSTATE, ref data);
+        // The user's own setting. If CDock didn't get to put it back last time, the taskbar is still on
+        // auto-hide: the setting saved then is the real one.
+        _savedState = SavedStateOnDisk() ?? (int)SHAppBarMessage(ABM_GETSTATE, ref data);
+        SaveStateOnDisk(_savedState.Value);
 
         data.lParam = (IntPtr)(_savedState.Value | ABS_AUTOHIDE);
         SHAppBarMessage(ABM_SETSTATE, ref data);
@@ -58,6 +61,46 @@ internal static class Taskbar
         SHAppBarMessage(ABM_SETSTATE, ref data);
         foreach (var hwnd in TrayWindows()) ShowWindow(hwnd, SW_SHOWNA);
         _savedState = null;
+        DeleteStateOnDisk();
+    }
+
+    /// <summary>
+    /// For the watchdog, after CDock ended without putting the taskbar back: restores the setting saved on
+    /// disk and shows the taskbar. Does nothing if CDock already did it.
+    /// </summary>
+    public static void RestoreFromDisk()
+    {
+        if (SavedStateOnDisk() is not { } saved) return;
+        var data = NewAppBarData();
+        data.lParam = (IntPtr)saved;
+        SHAppBarMessage(ABM_SETSTATE, ref data);
+        foreach (var hwnd in TrayWindows()) ShowWindow(hwnd, SW_SHOWNA);
+        DeleteStateOnDisk();
+    }
+
+    // The user's setting, on disk while the taskbar is hidden: it outlives CDock if CDock is killed.
+    private static string StateFile => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(DockConfig.FilePath)!, "taskbar-state.txt");
+
+    private static int? SavedStateOnDisk()
+    {
+        try { return System.IO.File.Exists(StateFile) && int.TryParse(System.IO.File.ReadAllText(StateFile).Trim(), out var state) ? state : null; }
+        catch (Exception) { return null; }
+    }
+
+    private static void SaveStateOnDisk(int state)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(StateFile)!);
+            System.IO.File.WriteAllText(StateFile, state.ToString());
+        }
+        catch (Exception) { }
+    }
+
+    private static void DeleteStateOnDisk()
+    {
+        try { System.IO.File.Delete(StateFile); }
+        catch (Exception) { }
     }
 
     private static void OnWindowShown(IntPtr hook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)

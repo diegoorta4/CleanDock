@@ -4,6 +4,9 @@ using System.Text.Json;
 
 namespace CDock;
 
+/// <summary>The screen edge the dock sits on.</summary>
+internal enum DockEdge { Bottom, Left, Right }
+
 /// <summary>An app pinned to the dock.</summary>
 public sealed class PinnedApp
 {
@@ -40,6 +43,22 @@ public sealed class DockConfig
     /// <summary>The menu bar lives on the desktop, under every window, instead of always on top.</summary>
     public bool MenuBarOnlyOnDesktop { get; set; }
 
+    /// <summary>Blur what's behind the menu bar (on its own, apart from the dock's glass).</summary>
+    public bool MenuBarBlur { get; set; } = true;
+
+    /// <summary>Which edge of the screen the dock sits on: "bottom", "left" or "right".</summary>
+    public string Position { get; set; } = "bottom";
+
+    internal DockEdge Edge => Position switch { "left" => DockEdge.Left, "right" => DockEdge.Right, _ => DockEdge.Bottom };
+
+    /// <summary>"dark", "light" or "auto" (follows Windows' own light or dark mode).</summary>
+    public string Theme { get; set; } = "dark";
+
+    /// <summary>How see-through the glass is, 0 (barely) to 1 (almost clear); 0.5 is the standard look.</summary>
+    public double Transparency { get; set; } = 0.5;
+
+    /// <summary>Blur what's behind the glass.</summary>
+    public bool Blur { get; set; } = true;
 
     /// <summary>Ids of apps the user hid from the Launchpad.</summary>
     public HashSet<string> HiddenApps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -69,6 +88,9 @@ public sealed class DockConfig
             config.IconSize = Math.Clamp(config.IconSize, 24, 128);
             config.Magnification = Math.Clamp(config.Magnification, 1, 2.5);
             config.HiddenApps = new HashSet<string>(config.HiddenApps, StringComparer.OrdinalIgnoreCase);
+            config.Transparency = Math.Clamp(config.Transparency, 0, 1);
+            if (config.Position is not ("bottom" or "left" or "right")) config.Position = "bottom";
+            if (config.Theme is not ("dark" or "light" or "auto")) config.Theme = "dark";
             return config;
         }
 

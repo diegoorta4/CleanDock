@@ -36,7 +36,11 @@ public partial class MainWindow : Window
     private Int32Rect _glassRect;
     private int _lastX = int.MinValue, _lastY = int.MinValue;
 
-    // Magnification state.
+    // Which screen edge the dock is on: bottom (icons in a row) or left/right (icons in a column).
+    private DockEdge _edge = DockEdge.Bottom;
+    private bool Horizontal => _edge == DockEdge.Bottom;
+
+    // Magnification state. _mouseX: the mouse along the dock, from its center.
     private bool _hovering;
     private double _mouseX;
     private bool _animating;
@@ -91,7 +95,8 @@ public partial class MainWindow : Window
         Panel.MouseMove += (_, e) =>
         {
             _hovering = true;
-            _mouseX = e.GetPosition(Root).X - Root.ActualWidth / 2; // from the dock's center
+            var point = e.GetPosition(Root);
+            _mouseX = Horizontal ? point.X - Root.ActualWidth / 2 : point.Y - Root.ActualHeight / 2; // from the dock's center
             StartAnimating();
         };
         Panel.MouseLeave += (_, _) =>
@@ -128,19 +133,57 @@ public partial class MainWindow : Window
                 "CDock", MessageBoxButton.OK, MessageBoxImage.Warning);
             _config = new DockConfig();
         }
+        ApplyConfig();
+    }
 
-        // Room for the dock plus the magnified icons above it.
-        var panelHeight = Panel.Padding.Top + _config.IconSize + DotRow + Panel.Padding.Bottom;
-        Root.Height = Math.Ceiling(panelHeight + _config.IconSize * (_config.Magnification - 1 + BounceHeight) + 12);
+    /// <summary>Puts the current settings into effect (after loading them, or as the settings window changes them).</summary>
+    private void ApplyConfig()
+    {
+        Theme.Apply(_config);
+        _edge = _config.Edge;
+        Genie.Edge = _edge;
+        ApplyLayout();
 
         if (_config.HideTaskbar) Taskbar.Hide();
         else Taskbar.Restore();
         ApplyWinKeySetting();
-        TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, EditConfig);
+        TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, OpenSettings);
+        TopBar.UpdateGlass();
 
         _icons.Clear();
+        _hideOffset = _hideTarget = _slideFrom = 0;
         Refresh(force: true, rebuild: true);
         PositionAtBottom();
+    }
+
+    /// <summary>A row along the bottom, or a column on the left or right, with room for magnified icons on the inner side.</summary>
+    private void ApplyLayout()
+    {
+        var depth = 6 + _config.IconSize + DotRow + 1;
+        var room = Math.Ceiling(depth + _config.IconSize * (_config.Magnification - 1 + BounceHeight) + 12);
+        AppsPanel.Orientation = Horizontal ? Orientation.Horizontal : Orientation.Vertical;
+
+        switch (_edge)
+        {
+            case DockEdge.Bottom:
+                Panel.Padding = new Thickness(6, 6, 6, 1);
+                Panel.HorizontalAlignment = HorizontalAlignment.Center;
+                Panel.VerticalAlignment = VerticalAlignment.Bottom;
+                SizeToContent = SizeToContent.Height;
+                Root.Width = double.NaN;
+                Root.Height = room;
+                break;
+            case DockEdge.Left:
+            case DockEdge.Right:
+                Panel.Padding = _edge == DockEdge.Left ? new Thickness(1, 6, 6, 6) : new Thickness(6, 6, 1, 6);
+                Panel.HorizontalAlignment = _edge == DockEdge.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+                Panel.VerticalAlignment = VerticalAlignment.Center;
+                SizeToContent = SizeToContent.Width;
+                Root.Height = double.NaN;
+                Root.Width = room;
+                break;
+        }
+        _lastX = _lastY = int.MinValue; // place the windows again
     }
 
     private void ApplyWinKeySetting()
@@ -192,8 +235,16 @@ public partial class MainWindow : Window
         }
 
         // An empty dock still needs something to right-click on.
-        AppsPanel.MinWidth = items.Count == 0 ? 120 : 0;
-        AppsPanel.MinHeight = _config.IconSize + DotRow;
+        if (Horizontal)
+        {
+            AppsPanel.MinHeight = _config.IconSize + DotRow;
+            AppsPanel.MinWidth = items.Count == 0 ? 120 : 0;
+        }
+        else
+        {
+            AppsPanel.MinWidth = _config.IconSize + DotRow;
+            AppsPanel.MinHeight = items.Count == 0 ? 120 : 0;
+        }
         StartAnimating();
     }
 
@@ -265,7 +316,8 @@ public partial class MainWindow : Window
             Width = size,
             Height = size,
             Source = IconFor(item),
-            RenderTransformOrigin = new Point(0.5, 1),
+            // Icons grow away from the screen edge.
+            RenderTransformOrigin = _edge switch { DockEdge.Left => new Point(0, 0.5), DockEdge.Right => new Point(1, 0.5), _ => new Point(0.5, 1) },
             RenderTransform = transforms,
         };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
@@ -274,24 +326,41 @@ public partial class MainWindow : Window
         {
             Width = 4,
             Height = 4,
-            Margin = new Thickness(0, 2, 0, DotRow - 6),
+            // The dot sits between the icon and the screen edge.
+            Margin = _edge switch
+            {
+                DockEdge.Left => new Thickness(DotRow - 6, 0, 2, 0),
+                DockEdge.Right => new Thickness(2, 0, DotRow - 6, 0),
+                _ => new Thickness(0, 2, 0, DotRow - 6),
+            },
             Fill = new SolidColorBrush(Color.FromArgb(0xF0, 0xFF, 0xFF, 0xFF)),
             Stroke = new SolidColorBrush(Color.FromArgb(0x50, 0x00, 0x00, 0x00)),
             StrokeThickness = 0.5,
             Visibility = item.IsRunning ? Visibility.Visible : Visibility.Hidden,
         };
 
-        var content = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+        var content = new StackPanel { Orientation = Horizontal ? Orientation.Vertical : Orientation.Horizontal };
+        if (_edge == DockEdge.Left) content.Children.Add(dot);
         content.Children.Add(image);
-        content.Children.Add(dot);
+        if (_edge != DockEdge.Left) content.Children.Add(dot);
 
         var button = new Button
         {
             Style = (Style)FindResource("DockButton"),
             Content = content,
-            Width = size,
-            VerticalAlignment = VerticalAlignment.Bottom,
         };
+        if (Horizontal)
+        {
+            content.VerticalAlignment = VerticalAlignment.Bottom;
+            button.Width = size;
+            button.VerticalAlignment = VerticalAlignment.Bottom;
+        }
+        else
+        {
+            content.HorizontalAlignment = _edge == DockEdge.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            button.Height = size;
+            button.HorizontalAlignment = content.HorizontalAlignment;
+        }
 
         var view = new IconView(item, button, scale, bounce) { Dot = dot };
         button.Click += (_, _) =>
@@ -379,9 +448,14 @@ public partial class MainWindow : Window
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var button = ScreenRect(view.Button);
         var side = _config.IconSize * view.Current;
-        var top = button.Bottom - DotRow - side;
-        return new Int32Rect((int)Math.Round(button.X * scale), (int)Math.Round(top * scale),
-            (int)Math.Round(button.Width * scale), (int)Math.Round(side * scale));
+        var icon = _edge switch
+        {
+            DockEdge.Left => new Rect(button.X + DotRow, button.Y, side, button.Height),
+            DockEdge.Right => new Rect(button.Right - DotRow - side, button.Y, side, button.Height),
+            _ => new Rect(button.X, button.Bottom - DotRow - side, button.Width, side),
+        };
+        return new Int32Rect((int)Math.Round(icon.X * scale), (int)Math.Round(icon.Y * scale),
+            (int)Math.Round(icon.Width * scale), (int)Math.Round(icon.Height * scale));
     }
 
     private void Launch(DockItem item)
@@ -490,14 +564,14 @@ public partial class MainWindow : Window
         {
             _config.ShowMenuBar = !_config.ShowMenuBar;
             _config.Save();
-            TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, EditConfig);
+            TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, OpenSettings);
         }) { IsChecked = _config.ShowMenuBar },
 
         new("Barra de menú solo en el escritorio", () =>
         {
             _config.MenuBarOnlyOnDesktop = !_config.MenuBarOnlyOnDesktop;
             _config.Save();
-            TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, EditConfig);
+            TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, OpenSettings);
         }) { IsChecked = _config.MenuBarOnlyOnDesktop },
 
         new("La tecla Windows abre el Launchpad", () =>
@@ -508,6 +582,7 @@ public partial class MainWindow : Window
         }) { IsChecked = _config.LaunchpadOnWinKey },
 
         MenuEntry.Separator(),
+        new("Configuración de CDock…", OpenSettings),
         new("Abrir el Launchpad", OpenLaunchpad),
         new("Editar apps fijadas…", EditConfig),
         new("Recargar", LoadConfig),
@@ -518,14 +593,28 @@ public partial class MainWindow : Window
     /// <summary>Opens a menu above an icon (or the dock), clear of a magnified icon.</summary>
     private void ShowMenu(List<MenuEntry> entries, FrameworkElement anchor, double grownBy = 0)
     {
-        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var left = anchor.PointToScreen(new Point(0, 0)).X / scale;
-        var top = Panel.PointToScreen(new Point(0, 0)).Y / scale - grownBy;
-        DockMenu.Show(entries, new Rect(left, top, anchor.ActualWidth, anchor.ActualHeight));
+        // The anchor stretched across the dock's depth (plus a magnified icon), so the menu clears both.
+        var item = ScreenRect(anchor);
+        var dock = ScreenRect(Panel, grow: grownBy);
+        var rect = Horizontal
+            ? new Rect(item.Left, dock.Top, item.Width, dock.Height)
+            : new Rect(dock.Left, item.Top, dock.Width, item.Height);
+        DockMenu.ShowBeside(entries, rect, _edge);
     }
 
     private static void ShowInExplorer(string path) =>
         Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+
+    /// <summary>CDock's settings window; every change takes effect at once.</summary>
+    private void OpenSettings()
+    {
+        DockMenu.CloseAll();
+        SettingsWindow.Open(_config, () =>
+        {
+            _config.Save();
+            ApplyConfig();
+        }, EditConfig);
+    }
 
     private void EditConfig()
     {
@@ -538,8 +627,10 @@ public partial class MainWindow : Window
     /// <summary>Spans the bottom of the primary screen's work area; the icons are centered inside.</summary>
     private void PositionAtBottom()
     {
+        // Along the whole edge; the icons are centered inside.
         var area = SystemParameters.WorkArea;
-        if (Width != area.Width) Width = area.Width;
+        if (Horizontal && Width != area.Width) Width = area.Width;
+        if (!Horizontal && Height != area.Height) Height = area.Height;
         PlaceWindows();
     }
 
@@ -557,8 +648,13 @@ public partial class MainWindow : Window
         int Px(double dip) => (int)Math.Round(dip * scale);
 
         var height = Px(ActualHeight);
-        var x = Px(area.Left);
-        var y = Px(area.Bottom - BottomGap + _hideOffset) - height;
+        var width = Px(ActualWidth);
+        var (x, y) = _edge switch
+        {
+            DockEdge.Left => (Px(area.Left + BottomGap - _hideOffset), Px(area.Top)),
+            DockEdge.Right => (Px(area.Right - BottomGap + _hideOffset) - width, Px(area.Top)),
+            _ => (Px(area.Left), Px(area.Bottom - BottomGap + _hideOffset) - height),
+        };
 
         var panel = Panel.TranslatePoint(new Point(0, 0), this);
         var glass = new Int32Rect(x + Px(panel.X), y + Px(panel.Y), Px(Panel.ActualWidth), Px(Panel.ActualHeight));
@@ -605,8 +701,11 @@ public partial class MainWindow : Window
             if (view.UpdatePresence()) busy = true;
             ApplySize(view, size);
 
-            view.Lift.Y = -BounceLift(view.Item) * size;
-            if (view.Lift.Y != 0 || _bounces.ContainsKey(view.Item.Key)) busy = true;
+            // Bounces away from the screen edge.
+            var lift = BounceLift(view.Item) * size;
+            view.Lift.Y = _edge == DockEdge.Bottom ? -lift : 0;
+            view.Lift.X = _edge == DockEdge.Left ? lift : _edge == DockEdge.Right ? -lift : 0;
+            if (lift != 0 || _bounces.ContainsKey(view.Item.Key)) busy = true;
         }
         // Icons going away: they shrink, then leave the dock.
         foreach (var view in _leaving.ToList())
@@ -700,7 +799,7 @@ public partial class MainWindow : Window
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var mouse = new Point(cursor.X / scale, cursor.Y / scale);
 
-        var overDock = ScreenRect(Panel, extraTop: _config.IconSize * (_config.Magnification - 1)).Contains(mouse);
+        var overDock = ScreenRect(Panel, grow: _config.IconSize * (_config.Magnification - 1)).Contains(mouse);
         if (!overDock && _hovering)
         {
             _hovering = false;
@@ -716,11 +815,16 @@ public partial class MainWindow : Window
         }
         else
         {
-            var atBottomEdge = cursor.Y >= GetSystemMetrics(SM_CYSCREEN) - 2;
+            var atBottomEdge = _edge switch
+            {
+                DockEdge.Left => cursor.X <= 1,
+                DockEdge.Right => cursor.X >= GetSystemMetrics(SM_CXSCREEN) - 2,
+                _ => cursor.Y >= GetSystemMetrics(SM_CYSCREEN) - 2,
+            };
             if (atBottomEdge || overDock || DockMenu.IsOpen || WindowPreview.OpenFor is not null) _lastActive = DateTime.Now;
 
             var idle = DateTime.Now - _lastActive > TimeSpan.FromMilliseconds(600);
-            target = idle ? Panel.ActualHeight + BottomGap + 2 : 0;
+            target = idle ? (Horizontal ? Panel.ActualHeight : Panel.ActualWidth) + BottomGap + 2 : 0;
         }
 
         if (target != _hideTarget)
@@ -741,7 +845,7 @@ public partial class MainWindow : Window
     private void UpdatePreview(Point mouse, bool overDock)
     {
         var hovered = overDock && !DockMenu.IsOpen
-            ? _views.FirstOrDefault(v => ScreenRect(v.Button, extraTop: _config.IconSize * (v.Current - 1)).Contains(mouse))
+            ? _views.FirstOrDefault(v => ScreenRect(v.Button, grow: _config.IconSize * (v.Current - 1)).Contains(mouse))
             : null;
 
         if (hovered != _previewCandidate)
@@ -757,8 +861,8 @@ public partial class MainWindow : Window
         if (hovered is { Item.Windows.Count: >= 2 } && openFor != hovered.Item.Key && hovered.Item.Key != _previewSuppressedFor
             && DateTime.Now - _candidateSince > TimeSpan.FromMilliseconds(350))
         {
-            _previewAnchor = ScreenRect(hovered.Button, extraTop: _config.IconSize * (hovered.Current - 1));
-            WindowPreview.Show(hovered.Item, IconFor(hovered.Item), _previewAnchor);
+            _previewAnchor = ScreenRect(hovered.Button, grow: _config.IconSize * (hovered.Current - 1));
+            WindowPreview.Show(hovered.Item, IconFor(hovered.Item), _previewAnchor, _edge);
             _previewEntered = false;
             return;
         }
@@ -769,7 +873,13 @@ public partial class MainWindow : Window
         var onPreview = bounds.Contains(mouse);
         if (onPreview) _previewEntered = true;
 
-        var gap = new Rect(bounds.Left, bounds.Bottom, bounds.Width, Math.Max(0, _previewAnchor.Top - bounds.Bottom + 4));
+        // The strip between the icon and the previews, crossed on the way to them.
+        var gap = _edge switch
+        {
+            DockEdge.Left => new Rect(_previewAnchor.Right - 4, bounds.Top, Math.Max(0, bounds.Left - _previewAnchor.Right + 4), bounds.Height),
+            DockEdge.Right => new Rect(bounds.Right, bounds.Top, Math.Max(0, _previewAnchor.Left - bounds.Right + 4), bounds.Height),
+            _ => new Rect(bounds.Left, bounds.Bottom, bounds.Width, Math.Max(0, _previewAnchor.Top - bounds.Bottom + 4)),
+        };
         var travellingUp = !_previewEntered && (hovered?.Item.Key == openFor || gap.Contains(mouse));
         if (onPreview || travellingUp || DockMenu.IsOpen) return;
 
@@ -777,20 +887,37 @@ public partial class MainWindow : Window
         if (hovered?.Item.Key == openFor) _previewSuppressedFor = openFor;
         StartAnimating();
     }
-    /// <summary>An element's rectangle on screen, in DIPs, optionally stretched upward (for magnified icons).</summary>
-    private Rect ScreenRect(FrameworkElement element, double extraTop = 0)
+    /// <summary>
+    /// An element's rectangle on screen, in DIPs, optionally stretched away from the screen edge
+    /// (where magnified icons grow).
+    /// </summary>
+    private Rect ScreenRect(FrameworkElement element, double grow = 0)
     {
         if (!element.IsLoaded || PresentationSource.FromVisual(element) is null) return Rect.Empty;
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var origin = element.PointToScreen(new Point(0, 0));
-        return new Rect(origin.X / scale, origin.Y / scale - extraTop, element.ActualWidth, element.ActualHeight + extraTop);
+        var rect = new Rect(origin.X / scale, origin.Y / scale, element.ActualWidth, element.ActualHeight);
+        return _edge switch
+        {
+            DockEdge.Left => new Rect(rect.X, rect.Y, rect.Width + grow, rect.Height),
+            DockEdge.Right => new Rect(rect.X - grow, rect.Y, rect.Width + grow, rect.Height),
+            _ => new Rect(rect.X, rect.Y - grow, rect.Width, rect.Height + grow),
+        };
     }
     /// <summary>An icon's size, room and opacity: magnified (Current) and arriving or leaving (Presence).</summary>
-    private static void ApplySize(IconView view, double size)
+    private void ApplySize(IconView view, double size)
     {
         var presence = view.Presence;
-        view.Button.Width = size * view.Current * presence;
-        view.Button.Margin = new Thickness(3 * presence, 0, 3 * presence, 0);
+        if (Horizontal)
+        {
+            view.Button.Width = size * view.Current * presence;
+            view.Button.Margin = new Thickness(3 * presence, 0, 3 * presence, 0);
+        }
+        else
+        {
+            view.Button.Height = size * view.Current * presence;
+            view.Button.Margin = new Thickness(0, 3 * presence, 0, 3 * presence);
+        }
         view.Button.Opacity = presence;
         view.Scale.ScaleX = view.Scale.ScaleY = view.Current * presence;
     }
@@ -830,6 +957,7 @@ public partial class MainWindow : Window
         }
     }
 
+    private const int SM_CXSCREEN = 0;
     private const int SM_CYSCREEN = 1;
     private const uint SWP_NOSIZE = 0x0001;
     private const uint SWP_NOZORDER = 0x0004;

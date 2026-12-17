@@ -35,8 +35,8 @@ internal sealed class MenuEntry(string text, Action? action = null)
 internal sealed class DockMenu : Window
 {
     private static readonly List<DockMenu> OpenMenus = [];
-    private static readonly Brush Highlight = new SolidColorBrush(Color.FromRgb(0x0A, 0x64, 0xD9));
-    private static readonly Brush TextBrush = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF));
+    private static Brush Highlight => Theme.Brush(Theme.Accent);
+    private static Brush TextBrush => Theme.Brush(Theme.TextColor);
     private static readonly FontFamily Font = new("Segoe UI Variable Text, Segoe UI");
 
     private static IntPtr _mouseHook, _keyboardHook;
@@ -69,6 +69,28 @@ internal sealed class DockMenu : Window
         InstallHooks();
     }
 
+    /// <summary>
+    /// Shows a menu next to the dock: above the anchor for a dock at the bottom, beside it (toward the
+    /// middle of the screen) for a dock on the left or right.
+    /// </summary>
+    public static void ShowBeside(IReadOnlyList<MenuEntry> entries, Rect anchor, DockEdge edge)
+    {
+        if (edge == DockEdge.Bottom)
+        {
+            Show(entries, anchor);
+            return;
+        }
+
+        CloseAll();
+        var menu = new DockMenu(entries);
+        var area = SystemParameters.WorkArea;
+        var left = edge == DockEdge.Left ? anchor.Right + 8 : anchor.Left - menu.Width - 8;
+        menu.Left = Math.Clamp(left, area.Left + 4, area.Right - menu.Width - 4);
+        menu.Top = Math.Clamp(anchor.Top + (anchor.Height - menu.Height) / 2, area.Top + 4, area.Bottom - menu.Height - 4);
+        menu.Open();
+        InstallHooks();
+    }
+
     public static void CloseAll()
     {
         var wasOpen = OpenMenus.Count > 0;
@@ -96,8 +118,8 @@ internal sealed class DockMenu : Window
         var content = new Border
         {
             CornerRadius = new CornerRadius(Native.WindowCornerRadius),
-            Background = new SolidColorBrush(Color.FromArgb(0xB8, 0x1E, 0x1E, 0x20)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)),
+            Background = Theme.Brush(Theme.PanelFill),
+            BorderBrush = Theme.Brush(Theme.PanelBorder),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(5),
             Child = list,
@@ -129,7 +151,7 @@ internal sealed class DockMenu : Window
     {
         Height = 1,
         Margin = new Thickness(9, 5, 9, 5),
-        Background = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)),
+        Background = Theme.Brush(Theme.Separator),
     };
 
     private Border CreateCustom(FrameworkElement content)
@@ -174,7 +196,7 @@ internal sealed class DockMenu : Window
         };
         row.MouseLeave += (_, _) =>
         {
-            if (_childRow != row) row.Background = Brushes.Transparent;
+            if (_childRow != row) Unhighlight(row);
         };
         row.MouseLeftButtonUp += (_, _) =>
         {
@@ -210,8 +232,21 @@ internal sealed class DockMenu : Window
 
     private void SetHighlight(Border row)
     {
-        foreach (var other in ((Panel)row.Parent).Children.OfType<Border>()) other.Background = Brushes.Transparent;
+        foreach (var other in ((Panel)row.Parent).Children.OfType<Border>()) Unhighlight(other);
         row.Background = Highlight;
+        SetRowText(row, Brushes.White); // white on blue, in the light theme too
+    }
+
+    private static void Unhighlight(Border row)
+    {
+        row.Background = Brushes.Transparent;
+        SetRowText(row, TextBrush);
+    }
+
+    private static void SetRowText(Border row, Brush brush)
+    {
+        if (row.Child is Grid grid)
+            foreach (var text in grid.Children.OfType<TextBlock>()) text.Foreground = brush;
     }
 
     private void OpenChild(IReadOnlyList<MenuEntry> entries, Border row)
@@ -236,7 +271,7 @@ internal sealed class DockMenu : Window
         if (_child is null) return;
         _child.CloseChild();
         _child.Close();
-        if (_childRow is not null) _childRow.Background = Brushes.Transparent;
+        if (_childRow is not null) Unhighlight(_childRow);
         _child = null;
         _childRow = null;
     }

@@ -23,13 +23,8 @@ internal sealed class GlassWindow : Window
         Width = 1;
         Height = 1;
 
-        Content = new Border
-        {
-            CornerRadius = new CornerRadius(Native.WindowCornerRadius),
-            Background = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)),
-            BorderThickness = new Thickness(1),
-        };
+        Content = _box;
+        ApplyTheme();
 
         SourceInitialized += (_, _) =>
         {
@@ -37,6 +32,21 @@ internal sealed class GlassWindow : Window
             Native.MakeToolWindow(hwnd, clickThrough: true);
             Native.MakeFrostedGlass(hwnd);
         };
+        Theme.Changed += ApplyTheme;
+    }
+
+    private readonly Border _box = new()
+    {
+        CornerRadius = new CornerRadius(Native.WindowCornerRadius),
+        BorderThickness = new Thickness(1),
+    };
+
+    /// <summary>Light or dark glass, as see-through and blurred as the settings say.</summary>
+    private void ApplyTheme()
+    {
+        _box.Background = Theme.Brush(Theme.DockFill);
+        _box.BorderBrush = Theme.Brush(Theme.DockBorder);
+        if (Handle != IntPtr.Zero) Native.MakeFrostedGlass(Handle);
     }
 
     /// <summary>The native window, once shown. MainWindow moves and sizes it directly.</summary>
