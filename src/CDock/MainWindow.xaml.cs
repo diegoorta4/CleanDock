@@ -26,8 +26,9 @@ public partial class MainWindow : Window
     private readonly GlassWindow _glass = new();
     private readonly List<IconView> _views = [];
     private readonly Dictionary<string, ImageSource?> _icons = new(StringComparer.OrdinalIgnoreCase);
-    private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
-    private readonly DispatcherTimer _autoHideTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    // Normal priority: at the default (Background) a busy animation could starve them, freezing the dock.
+    private readonly DispatcherTimer _refreshTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(600) };
+    private readonly DispatcherTimer _tickTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(50) };
 
     private DockConfig _config = new();
     private string _signature = "";
@@ -46,7 +47,11 @@ public partial class MainWindow : Window
     private DateTime _slideStart;
     private double _slideDuration = 1;
     private DateTime _lastActive = DateTime.Now;
-    private int _openMenus;
+
+    // Window previews: which icon the mouse rests on, since when, and how long to keep an open preview.
+    private IconView? _previewCandidate;
+    private DateTime _candidateSince;
+    private DateTime _previewKeepUntil;
 
     public MainWindow()
     {
@@ -68,7 +73,7 @@ public partial class MainWindow : Window
         Panel.MouseMove += (_, e) =>
         {
             _hovering = true;
-            _mouseX = e.GetPosition(AppsPanel).X;
+            _mouseX = e.GetPosition(Root).X - Root.ActualWidth / 2; // from the dock's center
             StartAnimating();
         };
         Panel.MouseLeave += (_, _) =>
@@ -78,16 +83,18 @@ public partial class MainWindow : Window
         };
         Panel.MouseRightButtonUp += (_, e) =>
         {
+            WindowPreview.CloseCurrent();
             ShowMenu(BuildDockMenu(), Panel);
             e.Handled = true;
         };
 
+        DockMenu.AllClosed += StartAnimating;
         _refreshTimer.Tick += (_, _) => Refresh();
-        _autoHideTimer.Tick += (_, _) => UpdateAutoHide();
+        _tickTimer.Tick += (_, _) => OnTick();
 
         LoadConfig();
         _refreshTimer.Start();
-        _autoHideTimer.Start();
+        _tickTimer.Start();
     }
 
     private void LoadConfig()
@@ -178,15 +185,19 @@ public partial class MainWindow : Window
             Style = (Style)FindResource("DockButton"),
             Content = content,
             Width = size,
-            ToolTip = item.Name,
             VerticalAlignment = VerticalAlignment.Bottom,
         };
 
         var view = new IconView(item, button, scale);
-        button.Click += (_, _) => OnIconClick(view.Item);
+        button.Click += (_, _) =>
+        {
+            WindowPreview.CloseCurrent();
+            OnIconClick(view.Item);
+        };
         button.MouseRightButtonUp += (_, e) =>
         {
-            ShowMenu(BuildItemMenu(view.Item), button);
+            WindowPreview.CloseCurrent();
+            ShowMenu(BuildItemMenu(view.Item), button, grownBy: _config.IconSize * (view.Current - 1));
             e.Handled = true;
         };
 
@@ -200,7 +211,7 @@ public partial class MainWindow : Window
         return icon;
     }
 
-    /// <summary>Opens the app; if it's open, brings it forward, or minimizes it if it's already in front.</summary>
+    /// <summary>Opens the app; if it's open, brings its windows forward, or minimizes them if it's already in front.</summary>
     private void OnIconClick(DockItem item)
     {
         if (!item.IsRunning)
@@ -209,7 +220,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        var front = item.Windows[0];
         var foreground = AppWindows.Foreground();
         if (item.Windows.Contains(foreground) && !AppWindows.IsMinimized(foreground))
         {
@@ -217,7 +227,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            AppWindows.Activate(front);
+            // All of the app's windows come forward; right-click picks a single one.
+            AppWindows.BringToFront(item.Windows);
         }
     }
 
@@ -250,76 +261,90 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- Menus
 
-    private ContextMenu BuildItemMenu(DockItem item)
+    /// <summary>Mac-style app menu: its windows to pick from, then options, open and quit.</summary>
+    private List<MenuEntry> BuildItemMenu(DockItem item)
     {
-        var menu = new ContextMenu();
-        menu.Items.Add(Entry(item.IsRunning ? "Nueva ventana" : "Abrir", () => Launch(item)));
-        menu.Items.Add(Entry("Mantener en el Dock", () => TogglePin(item), isChecked: item.Pin is not null));
+        var entries = new List<MenuEntry>();
 
         if (item.IsRunning)
         {
-            menu.Items.Add(new Separator());
-            var label = item.Windows.Count == 1 ? "Cerrar" : $"Cerrar {item.Windows.Count} ventanas";
-            menu.Items.Add(Entry(label, () => item.Windows.ForEach(AppWindows.Close)));
+            var foreground = AppWindows.Foreground();
+            foreach (var hwnd in item.Windows)
+            {
+                var title = AppWindows.Title(hwnd);
+                entries.Add(new MenuEntry(string.IsNullOrWhiteSpace(title) ? item.Name : title, () => AppWindows.Activate(hwnd))
+                {
+                    IsChecked = hwnd == foreground,
+                });
+            }
+            entries.Add(MenuEntry.Separator());
         }
 
-        menu.Items.Add(new Separator());
-        var dock = new MenuItem { Header = "CDock" };
-        foreach (var entry in DockMenuEntries()) dock.Items.Add(entry);
-        menu.Items.Add(dock);
-        return menu;
+        var options = new List<MenuEntry>
+        {
+            new("Mantener en el Dock", () => TogglePin(item)) { IsChecked = item.Pin is not null },
+        };
+        if (File.Exists(item.Target) || Directory.Exists(item.Target))
+            options.Add(new MenuEntry("Mostrar en el Explorador", () => ShowInExplorer(item.Target)));
+        entries.Add(new MenuEntry("Opciones") { Children = options });
+
+        entries.Add(new MenuEntry(item.IsRunning ? "Nueva ventana" : "Abrir", () => Launch(item)));
+
+        if (item.IsRunning)
+        {
+            entries.Add(MenuEntry.Separator());
+            entries.Add(new MenuEntry("Salir", () => item.Windows.ForEach(AppWindows.Close)));
+        }
+
+        // The dock's own options (and quitting CDock), reachable from any icon.
+        entries.Add(MenuEntry.Separator());
+        entries.Add(new MenuEntry("Dock") { Children = BuildDockMenu() });
+
+        return entries;
     }
 
-    private ContextMenu BuildDockMenu()
-    {
-        var menu = new ContextMenu();
-        foreach (var entry in DockMenuEntries()) menu.Items.Add(entry);
-        return menu;
-    }
-
-    private IEnumerable<Control> DockMenuEntries()
-    {
-        yield return Entry("Ocultar automáticamente", () =>
+    /// <summary>The dock's own menu, from a right-click on its edges.</summary>
+    private List<MenuEntry> BuildDockMenu() =>
+    [
+        new("Ocultar automáticamente", () =>
         {
             _config.AutoHide = !_config.AutoHide;
             _config.Save();
-        }, isChecked: _config.AutoHide);
+        }) { IsChecked = _config.AutoHide },
 
-        yield return Entry("Ocultar la barra de Windows", () =>
+        new("Ampliación", () =>
+        {
+            _config.Magnification = _config.Magnification > 1 ? 1 : 1.6;
+            _config.Save();
+            LoadConfig();
+        }) { IsChecked = _config.Magnification > 1 },
+
+        new("Ocultar la barra de Windows", () =>
         {
             _config.HideTaskbar = !_config.HideTaskbar;
             _config.Save();
             if (_config.HideTaskbar) Taskbar.Hide();
             else Taskbar.Restore();
-        }, isChecked: _config.HideTaskbar);
+        }) { IsChecked = _config.HideTaskbar },
 
-        yield return new Separator();
-        yield return Entry("Editar apps fijadas…", EditConfig);
-        yield return Entry("Recargar", LoadConfig);
-        yield return new Separator();
-        yield return Entry("Salir de CDock", () => Application.Current.Shutdown());
-    }
+        MenuEntry.Separator(),
+        new("Editar apps fijadas…", EditConfig),
+        new("Recargar", LoadConfig),
+        MenuEntry.Separator(),
+        new("Salir de CDock", () => Application.Current.Shutdown()),
+    ];
 
-    private static MenuItem Entry(string header, Action action, bool? isChecked = null)
+    /// <summary>Opens a menu above an icon (or the dock), clear of a magnified icon.</summary>
+    private void ShowMenu(List<MenuEntry> entries, FrameworkElement anchor, double grownBy = 0)
     {
-        var item = new MenuItem { Header = header };
-        if (isChecked is { } value)
-        {
-            item.IsCheckable = true;
-            item.IsChecked = value;
-        }
-        item.Click += (_, _) => action();
-        return item;
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var left = anchor.PointToScreen(new Point(0, 0)).X / scale;
+        var top = Panel.PointToScreen(new Point(0, 0)).Y / scale - grownBy;
+        DockMenu.Show(entries, new Rect(left, top, anchor.ActualWidth, anchor.ActualHeight));
     }
 
-    private void ShowMenu(ContextMenu menu, UIElement target)
-    {
-        menu.PlacementTarget = target;
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
-        menu.Opened += (_, _) => _openMenus++;
-        menu.Closed += (_, _) => _openMenus--;
-        menu.IsOpen = true;
-    }
+    private static void ShowInExplorer(string path) =>
+        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
 
     private void EditConfig()
     {
@@ -367,6 +392,7 @@ public partial class MainWindow : Window
         batch = DeferWindowPos(batch, _glass.Handle, IntPtr.Zero, glass.X, glass.Y, glass.Width, glass.Height, SWP_NOZORDER | SWP_NOACTIVATE);
         EndDeferWindowPos(batch);
     }
+
     private void StartAnimating()
     {
         if (_animating) return;
@@ -380,9 +406,10 @@ public partial class MainWindow : Window
         var busy = false;
         var size = _config.IconSize;
 
-        foreach (var view in _views)
+        for (var i = 0; i < _views.Count; i++)
         {
-            view.Target = TargetScale(view);
+            var view = _views[i];
+            view.Target = TargetScale(i, view);
             var diff = view.Target - view.Current;
             if (Math.Abs(diff) > 0.002)
             {
@@ -412,19 +439,41 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Icons near the mouse grow, the nearest the most, fading out over a few icons.</summary>
-    private double TargetScale(IconView view)
+    /// <summary>
+    /// Icons near the mouse grow, the nearest the most, fading out over a few icons.
+    /// Distances use where the icons sit when nothing is magnified (the dock is centered, so the mouse is
+    /// measured from the center): measuring the moving icons instead made the sizes chase each other forever.
+    /// </summary>
+    private double TargetScale(int index, IconView view)
     {
+        if (DockMenu.IsOpen || WindowPreview.OpenFor is not null) return view.Current; // hold still, like the Mac
         if (!_hovering || _config.Magnification <= 1) return 1;
 
-        var center = view.Button.TranslatePoint(new Point(view.Button.ActualWidth / 2, 0), AppsPanel).X;
+        var slot = _config.IconSize + 6; // icon plus its margins
+        var center = (index + 0.5) * slot - _views.Count * slot / 2.0;
         var closeness = Math.Max(0, 1 - Math.Abs(_mouseX - center) / (_config.IconSize * MagnifyReach));
         return 1 + (_config.Magnification - 1) * (1 - Math.Cos(Math.PI * closeness)) / 2;
     }
 
-    /// <summary>With auto-hide on, slides the dock away when unused and back when the mouse hits the bottom edge.</summary>
-    private void UpdateAutoHide()
+    /// <summary>
+    /// Every 50 ms: checks where the mouse really is (mouse events can be missed when windows move under it),
+    /// opens or closes window previews, and slides the dock in or out when auto-hide is on.
+    /// </summary>
+    private void OnTick()
     {
+        GetCursorPos(out var cursor);
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var mouse = new Point(cursor.X / scale, cursor.Y / scale);
+
+        var overDock = ScreenRect(Panel, extraTop: _config.IconSize * (_config.Magnification - 1)).Contains(mouse);
+        if (!overDock && _hovering)
+        {
+            _hovering = false;
+            StartAnimating();
+        }
+
+        UpdatePreview(mouse, overDock);
+
         double target;
         if (!_config.AutoHide)
         {
@@ -432,9 +481,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            GetCursorPos(out var cursor);
             var atBottomEdge = cursor.Y >= GetSystemMetrics(SM_CYSCREEN) - 2;
-            if (atBottomEdge || Panel.IsMouseOver || _openMenus > 0) _lastActive = DateTime.Now;
+            if (atBottomEdge || overDock || DockMenu.IsOpen || WindowPreview.OpenFor is not null) _lastActive = DateTime.Now;
 
             var idle = DateTime.Now - _lastActive > TimeSpan.FromMilliseconds(600);
             target = idle ? Panel.ActualHeight + BottomGap + 2 : 0;
@@ -450,6 +498,57 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Resting on an app with several windows shows a live picture of each to pick from.
+    /// The previews stay while the mouse is on them or on the icon, and close shortly after it leaves.
+    /// </summary>
+    private void UpdatePreview(Point mouse, bool overDock)
+    {
+        var hovered = overDock && !DockMenu.IsOpen
+            ? _views.FirstOrDefault(v => ScreenRect(v.Button, extraTop: _config.IconSize * (v.Current - 1)).Contains(mouse))
+            : null;
+
+        if (hovered != _previewCandidate)
+        {
+            _previewCandidate = hovered;
+            _candidateSince = DateTime.Now;
+        }
+
+        var openFor = WindowPreview.OpenFor;
+        var wantsPreview = hovered is { Item.Windows.Count: >= 2 };
+        if (wantsPreview && openFor != hovered!.Item.Key && DateTime.Now - _candidateSince > TimeSpan.FromMilliseconds(350))
+        {
+            var anchor = ScreenRect(hovered.Button, extraTop: _config.IconSize * (hovered.Current - 1));
+            WindowPreview.Show(hovered.Item, IconFor(hovered.Item.Target), anchor);
+            _previewKeepUntil = DateTime.Now.AddMilliseconds(300);
+            return;
+        }
+
+        if (openFor is null) return;
+
+        var onPreview = WindowPreview.Bounds is { IsEmpty: false } bounds && bounds.Contains(mouse);
+        var onItsIcon = hovered?.Item.Key == openFor;
+        // The gap between the icon and the previews counts too, so the mouse can travel up to them.
+        var inGap = WindowPreview.Bounds is { IsEmpty: false } b && mouse.X >= b.Left && mouse.X <= b.Right && mouse.Y >= b.Bottom - 2 && overDock;
+        if (onPreview || onItsIcon || inGap || DockMenu.IsOpen)
+        {
+            _previewKeepUntil = DateTime.Now.AddMilliseconds(300);
+        }
+        else if (DateTime.Now > _previewKeepUntil || (hovered is not null && hovered.Item.Key != openFor))
+        {
+            WindowPreview.CloseCurrent();
+            StartAnimating();
+        }
+    }
+
+    /// <summary>An element's rectangle on screen, in DIPs, optionally stretched upward (for magnified icons).</summary>
+    private Rect ScreenRect(FrameworkElement element, double extraTop = 0)
+    {
+        if (!element.IsLoaded || PresentationSource.FromVisual(element) is null) return Rect.Empty;
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var origin = element.PointToScreen(new Point(0, 0));
+        return new Rect(origin.X / scale, origin.Y / scale - extraTop, element.ActualWidth, element.ActualHeight + extraTop);
+    }
     private sealed class IconView(DockItem item, Button button, ScaleTransform scale)
     {
         public DockItem Item { get; set; } = item;

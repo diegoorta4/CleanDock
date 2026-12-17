@@ -14,6 +14,8 @@ internal static class Taskbar
 {
     private static int? _savedState;
     private static DispatcherTimer? _timer;
+    private static IntPtr _showHook;
+    private static WinEventProc? _showHookProc; // kept alive while the hook is installed
 
     public static bool IsHidden => _savedState is not null;
 
@@ -28,9 +30,13 @@ internal static class Taskbar
         SHAppBarMessage(ABM_SETSTATE, ref data);
         HideNow();
 
-        // Windows shows the taskbar again on its own now and then (Start menu, explorer restarts),
-        // so keep checking.
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        // Windows shows the taskbar again on its own now and then (touching the bottom edge, since it's on
+        // auto-hide; the Start menu; explorer restarts). Hide it again the moment it appears...
+        _showHookProc = OnWindowShown;
+        _showHook = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, IntPtr.Zero, _showHookProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+
+        // ...and keep checking, in case an event is missed. Normal priority so a busy dock can't starve it.
+        _timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(250) };
         _timer.Tick += (_, _) =>
         {
             if (!IsStartOrSearchOpen()) HideNow();
@@ -44,12 +50,24 @@ internal static class Taskbar
 
         _timer?.Stop();
         _timer = null;
+        if (_showHook != IntPtr.Zero) UnhookWinEvent(_showHook);
+        _showHook = IntPtr.Zero;
 
         var data = NewAppBarData();
         data.lParam = (IntPtr)saved;
         SHAppBarMessage(ABM_SETSTATE, ref data);
         foreach (var hwnd in TrayWindows()) ShowWindow(hwnd, SW_SHOWNA);
         _savedState = null;
+    }
+
+    private static void OnWindowShown(IntPtr hook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
+    {
+        if (idObject != OBJID_WINDOW || hwnd == IntPtr.Zero) return;
+
+        var className = new StringBuilder(64);
+        GetClassName(hwnd, className, className.Capacity);
+        if (className.ToString() is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" && !IsStartOrSearchOpen())
+            ShowWindow(hwnd, SW_HIDE);
     }
 
     private static void HideNow()
@@ -83,6 +101,18 @@ internal static class Taskbar
         cbSize = Marshal.SizeOf<APPBARDATA>(),
         hWnd = FindWindow("Shell_TrayWnd", null),
     };
+
+    private const uint EVENT_OBJECT_SHOW = 0x8002;
+    private const uint WINEVENT_OUTOFCONTEXT = 0;
+    private const int OBJID_WINDOW = 0;
+
+    private delegate void WinEventProc(IntPtr hook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr module, WinEventProc proc, uint processId, uint threadId, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnhookWinEvent(IntPtr hook);
 
     private const int SW_HIDE = 0;
     private const int SW_SHOWNA = 8;

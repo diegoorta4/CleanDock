@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using System.Windows.Interop;
+using System.Windows.Media;
 
 namespace CDock;
 
@@ -17,9 +19,75 @@ internal static class Native
         SetWindowLong(hwnd, GWL_EXSTYLE, style);
     }
 
+    /// <summary>
+    /// Frosted glass with rounded corners for a normal (non-layered) WPF window.
+    /// What works, found by testing on Windows 11:
+    /// - The blur is Windows' "blur behind" accent, which keeps blurring though CDock's windows never take focus
+    ///   (Mica and the system acrylic backdrop turn solid on inactive windows).
+    /// - The accent ignores clip regions, so the rounded corners come from Windows 11's own corner rounding,
+    ///   which only offers one radius (8 px at 100 % scale) and needs a non-layered window.
+    /// </summary>
+    public static void MakeFrostedGlass(IntPtr hwnd)
+    {
+        // Let the blur show through wherever WPF draws nothing.
+        HwndSource.FromHwnd(hwnd).CompositionTarget.BackgroundColor = Colors.Transparent;
+
+        var accent = new AccentPolicy { AccentState = AccentEnableBlurBehind };
+        var size = Marshal.SizeOf<AccentPolicy>();
+        var ptr = Marshal.AllocHGlobal(size);
+        try
+        {
+            Marshal.StructureToPtr(accent, ptr, false);
+            var data = new WindowCompositionAttributeData { Attribute = WcaAccentPolicy, Data = ptr, SizeOfData = size };
+            SetWindowCompositionAttribute(hwnd, ref data);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(ptr);
+        }
+
+        var round = DwmwcpRound;
+        DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref round, sizeof(int));
+        var noBorder = DwmwaColorNone; // CDock draws its own light border instead of Windows' dark one
+        DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref noBorder, sizeof(int));
+    }
+
+    /// <summary>The corner radius Windows 11 gives rounded windows, in DIPs.</summary>
+    public const double WindowCornerRadius = 8;
+
+    private const int WcaAccentPolicy = 19;
+    private const int AccentEnableBlurBehind = 3;
+    private const int DwmwaWindowCornerPreference = 33;
+    private const int DwmwaBorderColor = 34;
+    private const int DwmwcpRound = 2;
+    private const int DwmwaColorNone = unchecked((int)0xFFFFFFFE);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AccentPolicy
+    {
+        public int AccentState;
+        public int AccentFlags;
+        public uint GradientColor;
+        public int AnimationId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowCompositionAttributeData
+    {
+        public int Attribute;
+        public IntPtr Data;
+        public int SizeOfData;
+    }
+
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
     private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
     private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 }

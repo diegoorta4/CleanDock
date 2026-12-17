@@ -17,8 +17,6 @@
         <Style x:Key="DockButton" TargetType="Button">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Margin" Value="3,0" />
-            <Setter Property="ToolTipService.Placement" Value="Top" />
-            <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">

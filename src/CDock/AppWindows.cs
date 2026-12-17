@@ -55,6 +55,32 @@ internal static class AppWindows
         SetForegroundWindow(hwnd);
     }
 
+    /// <summary>
+    /// Brings all of an app's windows forward, keeping their order, like clicking an app in the Mac dock.
+    /// Minimized windows stay minimized unless all of them are.
+    /// </summary>
+    public static void BringToFront(IReadOnlyList<IntPtr> windows)
+    {
+        var shown = windows.Where(w => !IsIconic(w)).ToList();
+        if (shown.Count == 0)
+        {
+            Activate(windows[0]);
+            return;
+        }
+
+        // From the back-most to the second: raise each without activating, then activate the front one.
+        for (var i = shown.Count - 1; i > 0; i--)
+            SetWindowPos(shown[i], HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        Activate(shown[0]);
+    }
+
+    public static string Title(IntPtr hwnd)
+    {
+        var title = new StringBuilder(GetWindowTextLength(hwnd) + 1);
+        GetWindowText(hwnd, title, title.Capacity);
+        return title.ToString();
+    }
+
     public static bool IsMinimized(IntPtr hwnd) => IsIconic(hwnd);
 
     public static void Minimize(IntPtr hwnd) => ShowWindow(hwnd, SW_MINIMIZE);
@@ -144,6 +170,10 @@ internal static class AppWindows
     private const int SW_MINIMIZE = 6;
     private const int SW_RESTORE = 9;
     private const uint WM_CLOSE = 0x0010;
+    private static readonly IntPtr HWND_TOP = IntPtr.Zero;
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_NOACTIVATE = 0x0010;
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     private const ushort VT_LPWSTR = 31;
 
@@ -190,6 +220,12 @@ internal static class AppWindows
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetWindowTextLength(IntPtr hWnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);

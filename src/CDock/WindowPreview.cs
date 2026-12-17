@@ -1,0 +1,216 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+
+namespace CDock;
+
+/// <summary>
+/// Live thumbnails of an app's windows, shown above its dock icon, to pick one with a click.
+/// The thumbnails are drawn by Windows itself (DWM thumbnails), so they show the window as it is now.
+/// </summary>
+internal sealed class WindowPreview : Window
+{
+    private const double BoxWidth = 220;
+    private const double BoxHeight = 138;
+
+    private static WindowPreview? _current;
+
+    private readonly List<(IntPtr Source, Border Box)> _tiles = [];
+    private readonly List<IntPtr> _thumbnails = [];
+
+    /// <summary>The dock item the open preview belongs to, or null.</summary>
+    public static string? OpenFor => _current?._itemKey;
+
+    private readonly string _itemKey;
+
+    private WindowPreview(DockItem item, ImageSource? icon)
+    {
+        _itemKey = item.Key;
+        WindowStyle = WindowStyle.None;
+        AllowsTransparency = false;
+        Background = Brushes.Transparent;
+        ShowInTaskbar = false;
+        ShowActivated = false;
+        Topmost = true;
+        ResizeMode = ResizeMode.NoResize;
+        UseLayoutRounding = true;
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var hwnd in item.Windows) row.Children.Add(CreateTile(hwnd, item.Name, icon));
+
+        var content = new Border
+        {
+            CornerRadius = new CornerRadius(Native.WindowCornerRadius),
+            Background = new SolidColorBrush(Color.FromArgb(0xB8, 0x1E, 0x1E, 0x20)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(6),
+            Child = row,
+        };
+        TextOptions.SetTextFormattingMode(content, TextFormattingMode.Display);
+
+        content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Width = Math.Ceiling(content.DesiredSize.Width);
+        Height = Math.Ceiling(content.DesiredSize.Height);
+        Content = content;
+
+        SourceInitialized += (_, _) =>
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            Native.MakeToolWindow(hwnd);
+            Native.MakeFrostedGlass(hwnd);
+        };
+        Loaded += (_, _) => AttachThumbnails();
+        Closed += (_, _) =>
+        {
+            foreach (var thumb in _thumbnails) DwmUnregisterThumbnail(thumb);
+            _thumbnails.Clear();
+        };
+    }
+
+    /// <summary>Shows the previews centered above <paramref name="anchor"/> (screen rectangle in DIPs).</summary>
+    public static void Show(DockItem item, ImageSource? icon, Rect anchor)
+    {
+        CloseCurrent();
+        var preview = new WindowPreview(item, icon);
+        var area = SystemParameters.WorkArea;
+        preview.Left = Math.Clamp(anchor.Left + (anchor.Width - preview.Width) / 2, area.Left + 4, area.Right - preview.Width - 4);
+        preview.Top = Math.Max(area.Top + 4, anchor.Top - preview.Height - 8);
+        _current = preview;
+        preview.Show();
+    }
+
+    public static void CloseCurrent()
+    {
+        _current?.Close();
+        _current = null;
+    }
+
+    /// <summary>The open preview's screen rectangle in DIPs, or Rect.Empty.</summary>
+    public static Rect Bounds => _current is { } p ? new Rect(p.Left, p.Top, p.Width, p.Height) : Rect.Empty;
+
+    private FrameworkElement CreateTile(IntPtr hwnd, string appName, ImageSource? icon)
+    {
+        var title = AppWindows.Title(hwnd);
+        var box = new Border
+        {
+            Width = BoxWidth,
+            Height = BoxHeight,
+            Margin = new Thickness(0, 6, 0, 0),
+            // The app icon shows through when Windows has no picture of the window (minimized ones).
+            Child = new Image { Source = icon, Width = 48, Height = 48, Opacity = 0.9 },
+        };
+
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock
+        {
+            Text = string.IsNullOrWhiteSpace(title) ? appName : title,
+            Foreground = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF)),
+            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"),
+            FontSize = 12,
+            MaxWidth = BoxWidth,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        stack.Children.Add(box);
+
+        var tile = new Border
+        {
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(8, 6, 8, 8),
+            Margin = new Thickness(2),
+            Background = Brushes.Transparent,
+            Child = stack,
+            Cursor = Cursors.Hand,
+        };
+        tile.MouseEnter += (_, _) => tile.Background = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF));
+        tile.MouseLeave += (_, _) => tile.Background = Brushes.Transparent;
+        tile.MouseLeftButtonUp += (_, _) =>
+        {
+            CloseCurrent();
+            AppWindows.Activate(hwnd);
+        };
+
+        _tiles.Add((hwnd, box));
+        return tile;
+    }
+
+    /// <summary>Asks Windows to draw each window's live picture into its box, keeping its proportions.</summary>
+    private void AttachThumbnails()
+    {
+        var self = new WindowInteropHelper(this).Handle;
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+
+        foreach (var (source, box) in _tiles)
+        {
+            if (AppWindows.IsMinimized(source)) continue; // Windows has no picture of it; the icon stays
+            if (DwmRegisterThumbnail(self, source, out var thumb) != 0) continue;
+            _thumbnails.Add(thumb);
+
+            DwmQueryThumbnailSourceSize(thumb, out var size);
+            if (size.cx <= 0 || size.cy <= 0) continue;
+
+            var fit = Math.Min(BoxWidth / size.cx, BoxHeight / size.cy);
+            var w = size.cx * fit;
+            var h = size.cy * fit;
+            var origin = box.TranslatePoint(new Point((BoxWidth - w) / 2, (BoxHeight - h) / 2), this);
+
+            box.Child = null; // the live picture replaces the icon
+            var props = new DWM_THUMBNAIL_PROPERTIES
+            {
+                dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE | DWM_TNP_OPACITY,
+                rcDestination = new RECT
+                {
+                    Left = (int)Math.Round(origin.X * scale),
+                    Top = (int)Math.Round(origin.Y * scale),
+                    Right = (int)Math.Round((origin.X + w) * scale),
+                    Bottom = (int)Math.Round((origin.Y + h) * scale),
+                },
+                opacity = 255,
+                fVisible = 1,
+            };
+            DwmUpdateThumbnailProperties(thumb, ref props);
+        }
+    }
+
+    private const int DWM_TNP_RECTDESTINATION = 0x1;
+    private const int DWM_TNP_OPACITY = 0x4;
+    private const int DWM_TNP_VISIBLE = 0x8;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SIZE
+    {
+        public int cx, cy;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DWM_THUMBNAIL_PROPERTIES
+    {
+        public int dwFlags;
+        public RECT rcDestination;
+        public RECT rcSource;
+        public byte opacity;
+        public int fVisible;
+        public int fSourceClientAreaOnly;
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmRegisterThumbnail(IntPtr destination, IntPtr source, out IntPtr thumbnail);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmUnregisterThumbnail(IntPtr thumbnail);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmQueryThumbnailSourceSize(IntPtr thumbnail, out SIZE size);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmUpdateThumbnailProperties(IntPtr thumbnail, ref DWM_THUMBNAIL_PROPERTIES properties);
+}
