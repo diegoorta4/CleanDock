@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://diegoorta4.github.io/CleanDock/sitemap.xml

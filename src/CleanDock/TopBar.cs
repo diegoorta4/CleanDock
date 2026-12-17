@@ -1,0 +1,739 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace CleanDock;
+
+/// <summary>
+/// The menu bar across the top of the screen, on frosted glass. Left: CleanDock's logo with the system menu
+/// (sleep, restart, shut down...) and the name of the app in front with its menu. Right: Wi-Fi, volume,
+/// battery, search and the date and time.
+/// It's registered with Windows as an "app bar", so maximized windows stop below it instead of under it,
+/// and it steps aside while an app is full screen.
+/// </summary>
+internal sealed class TopBar : Window
+{
+    public const double BarHeight = 28;
+
+    private static TopBar? _current;
+
+    private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
+    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+    // Read when the bar is made; the bar is made again when the theme changes.
+    private static Brush TextBrush => Theme.Brush(Theme.TextColor);
+    private static Brush HoverBrush => Theme.Brush(Theme.HoverFill);
+    private static Brush OpenBrush => Theme.Brush(Theme.PressedFill);
+
+    private readonly Func<DockConfig> _config;
+    private readonly Action _openLaunchpad;
+    private readonly Action _openSettings;
+    private readonly DispatcherTimer _timer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(1) };
+
+    private readonly TextBlock _appName;
+    private readonly TextBlock _wifi, _volume, _batteryIcon, _batteryText, _clock;
+    private readonly Border _batteryItem;
+
+    private IntPtr _hwnd;
+    private int _callbackMessage;
+    private bool _registered;
+    private int _tick;
+
+    private DockItem? _activeApp;
+    private string _activeName = "Escritorio";
+
+    // A click on the item whose menu is open closes it (the menu's own hook closes it first); don't reopen it.
+    private Border? _openItem;
+    private Border? _justClosed;
+    private DateTime _closedAt;
+
+    private IntPtr _foregroundHook;
+    private WinEventDelegate? _foregroundProc;
+
+    static TopBar()
+    {
+        // A new look: make the bar again with the new colors, in the same place.
+        Theme.Changed += () =>
+        {
+            if (_current is not { } old) return;
+            var (config, launchpad, settings, autoHide) = (old._config, old._openLaunchpad, old._openSettings, old._autoHide);
+            old.Close();
+            _current = new TopBar(config, launchpad, settings, autoHide);
+            _current.Show();
+        };
+    }
+
+    /// <summary>Blurs what's behind the bar, or not, as its own setting says.</summary>
+    public static void UpdateGlass()
+    {
+        if (_current is { } bar && bar._hwnd != IntPtr.Zero)
+            Native.MakeFrostedGlass(bar._hwnd, roundCorners: false, blur: bar._config().MenuBarBlur);
+    }
+
+    /// <summary>Shows or removes the bar, and turns showing it only on the desktop on or off.</summary>
+    public static void Apply(bool show, bool autoHide, Func<DockConfig> config, Action openLaunchpad, Action openSettings)
+    {
+        if (show && _current is null)
+        {
+            _current = new TopBar(config, openLaunchpad, openSettings, autoHide);
+            _current.Show();
+        }
+        else if (!show && _current is not null)
+        {
+            _current.Close();
+            _current = null;
+        }
+        else
+        {
+            _current?.SetAutoHide(autoHide);
+        }
+    }
+
+    /// <summary>Gives the screen space back to Windows (on exit or a crash).</summary>
+    public static void Unregister() => _current?.RemoveAppBar();
+
+    private TopBar(Func<DockConfig> config, Action openLaunchpad, Action openSettings, bool autoHide)
+    {
+        _autoHide = autoHide;
+        _config = config;
+        _openLaunchpad = openLaunchpad;
+        _openSettings = openSettings;
+
+        WindowStyle = WindowStyle.None;
+        AllowsTransparency = false;
+        Background = Brushes.Transparent;
+        ShowInTaskbar = false;
+        ShowActivated = false;
+        Topmost = !autoHide;
+        ResizeMode = ResizeMode.NoResize;
+        UseLayoutRounding = true;
+        Title = "CleanDock menu bar";
+        Left = 0;
+        Top = 0;
+        Width = SystemParameters.PrimaryScreenWidth;
+        Height = BarHeight;
+
+        // ---- Left: logo, then the app in front
+        var logo = Item(Logo(), ShowSystemMenu, padding: new Thickness(12, 0, 12, 0));
+        _appName = Label("", bold: true);
+        var app = Item(_appName, ShowAppMenu);
+
+        var left = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 0, 0) };
+        left.Children.Add(logo);
+        left.Children.Add(app);
+
+        // ---- Right: status icons, search, date and time
+        _wifi = Glyph("");
+        _volume = Glyph("");
+        _batteryIcon = Glyph("", size: 17);
+        _batteryText = Label("", margin: new Thickness(5, 0, 0, 0));
+        var batteryContent = new StackPanel { Orientation = Orientation.Horizontal };
+        batteryContent.Children.Add(_batteryText);
+        batteryContent.Children.Add(_batteryIcon);
+        _batteryText.Margin = new Thickness(0, 0, 5, 0);
+        _clock = Label("");
+
+        var wifiItem = Item(_wifi, ShowNetworkMenu);
+        var volumeItem = Item(_volume, ShowVolumeMenu);
+
+        _batteryItem = Item(batteryContent, ShowBatteryMenu);
+        var searchItem = Item(Glyph("", size: 14), _ => _openLaunchpad());
+        var clockItem = Item(_clock, _ => PressKeys(VK_LWIN, (byte)'N'), padding: new Thickness(10, 0, 12, 0));
+
+        var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 6, 0) };
+        foreach (var item in new[] { _batteryItem, wifiItem, volumeItem, searchItem, clockItem }) right.Children.Add(item);
+
+        var grid = new Grid { Background = Theme.Brush(Theme.BarFill) };
+        grid.Children.Add(left);
+        grid.Children.Add(right);
+        TextOptions.SetTextFormattingMode(grid, TextFormattingMode.Display);
+        Content = grid;
+
+        SourceInitialized += (_, _) =>
+        {
+            _hwnd = new WindowInteropHelper(this).Handle;
+            Native.MakeToolWindow(_hwnd);
+            Native.MakeFrostedGlass(_hwnd, roundCorners: false, blur: _config().MenuBarBlur);
+            HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
+            if (_autoHide)
+            {
+                // Lives on the desktop, under every window.
+                PositionBar();
+            }
+            else
+            {
+                RegisterAppBar();
+            }
+        };
+        _edgeTimer.Tick += (_, _) => WatchTopEdge();
+        _edgeTimer.Start();
+        Closed += (_, _) =>
+        {
+            _timer.Stop();
+            _edgeTimer.Stop();
+            if (_foregroundHook != IntPtr.Zero) UnhookWinEvent(_foregroundHook);
+            RemoveAppBar();
+        };
+
+        DockMenu.AllClosed += OnMenusClosed;
+        Closed += (_, _) => DockMenu.AllClosed -= OnMenusClosed;
+
+        // The app in front changes: update the name at once.
+        _foregroundProc = (_, _, _, _, _, _, _) => UpdateActiveApp();
+        _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+
+        _timer.Tick += (_, _) =>
+        {
+            UpdateClock();
+            if (++_tick % 2 == 0) UpdateStatus();
+            if (_tick % 3 == 0) UpdateActiveApp(); // in case a window title or app changed without a foreground switch
+        };
+        _timer.Start();
+        UpdateClock();
+        UpdateStatus();
+        UpdateActiveApp();
+    }
+
+    // ---------------------------------------------------------------- Building blocks
+
+    /// <summary>A clickable part of the bar: highlights on hover, stays lit while its menu is open.</summary>
+    private Border Item(UIElement content, Action<Border> onClick, Thickness? padding = null)
+    {
+        var item = new Border
+        {
+            Child = content,
+            Padding = padding ?? new Thickness(9, 0, 9, 0),
+            Margin = new Thickness(1, 3, 1, 3),
+            CornerRadius = new CornerRadius(5),
+            Background = Brushes.Transparent,
+            VerticalAlignment = VerticalAlignment.Stretch,
+        };
+        item.MouseEnter += (_, _) =>
+        {
+            if (_openItem != item) item.Background = HoverBrush;
+        };
+        item.MouseLeave += (_, _) =>
+        {
+            if (_openItem != item) item.Background = Brushes.Transparent;
+        };
+        item.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            // Clicking the item whose menu was just open only closes it, like the Mac.
+            if (_justClosed == item && DateTime.Now - _closedAt < TimeSpan.FromMilliseconds(400)) return;
+            onClick(item);
+        };
+        return item;
+    }
+
+    private static TextBlock Label(string text, bool bold = false, Thickness? margin = null) => new()
+    {
+        Text = text,
+        Foreground = TextBrush,
+        FontFamily = TextFont,
+        FontSize = 13,
+        FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+        VerticalAlignment = VerticalAlignment.Center,
+        Margin = margin ?? new Thickness(0),
+    };
+
+    private static TextBlock Glyph(string glyph, double size = 15) => new()
+    {
+        Text = glyph,
+        Foreground = TextBrush,
+        FontFamily = IconFont,
+        FontSize = size,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+
+    /// <summary>CleanDock's own logo: a rounded window with a dock along its bottom.</summary>
+    private static UIElement Logo()
+    {
+        var canvas = new Canvas { Width = 15, Height = 14, VerticalAlignment = VerticalAlignment.Center };
+        canvas.Children.Add(new Rectangle
+        {
+            Width = 15,
+            Height = 14,
+            RadiusX = 4,
+            RadiusY = 4,
+            Stroke = TextBrush,
+            StrokeThickness = 1.6,
+        });
+        var dock = new Rectangle { Width = 9, Height = 2.6, RadiusX = 1.3, RadiusY = 1.3, Fill = TextBrush };
+        Canvas.SetLeft(dock, 3);
+        Canvas.SetTop(dock, 8.2);
+        canvas.Children.Add(dock);
+        return canvas;
+    }
+
+    // ---------------------------------------------------------------- Live content
+
+    private void UpdateClock()
+    {
+        // "jue 17 dic  10:42", without the dots Spanish abbreviations carry.
+        var now = DateTime.Now;
+        var culture = CultureInfo.CurrentCulture;
+        var day = culture.DateTimeFormat.GetAbbreviatedDayName(now.DayOfWeek).TrimEnd('.');
+        var month = culture.DateTimeFormat.GetAbbreviatedMonthName(now.Month).TrimEnd('.');
+        var text = $"{day} {now.Day} {month}   {now:HH:mm}";
+        if (_clock.Text != text) _clock.Text = text;
+    }
+
+    private void UpdateStatus()
+    {
+        var network = SystemStatus.Network();
+        _wifi.Text = network.Kind switch
+        {
+            SystemStatus.NetworkKind.Ethernet => "",
+            SystemStatus.NetworkKind.Wifi => network.Signal switch
+            {
+                >= 75 => "",
+                >= 50 => "",
+                >= 25 => "",
+                _ => "",
+            },
+            _ => "",
+        };
+
+        var volume = SystemStatus.Volume();
+        _volume.Text = volume switch
+        {
+            null => "",
+            { Muted: true } => "",
+            { Level: < 0.01f } => "",
+            { Level: < 0.34f } => "",
+            { Level: < 0.67f } => "",
+            _ => "",
+        };
+
+        var battery = SystemStatus.Battery();
+        _batteryItem.Visibility = battery is null ? Visibility.Collapsed : Visibility.Visible;
+        if (battery is { } b)
+        {
+            var step = Math.Clamp((int)Math.Round(b.Percent / 10.0), 0, 10);
+            _batteryIcon.Text = b.Charging
+                ? (step == 10 ? "" : ((char)(0xE85A + step)).ToString())
+                : (step == 10 ? "" : ((char)(0xE850 + step)).ToString());
+            _batteryText.Text = $"{b.Percent} %";
+        }
+    }
+
+    private void UpdateActiveApp()
+    {
+        var hwnd = AppWindows.Foreground();
+        if (hwnd == IntPtr.Zero || AppWindows.IsOwn(hwnd)) return; // CleanDock's own windows don't count
+
+        DockItem? item = null;
+        string name;
+        if (AppWindows.IsDesktop(hwnd))
+        {
+            name = "Escritorio";
+        }
+        else
+        {
+            var (pinned, others) = DockItems.Build(_config(), AppWindows.Enumerate());
+            item = pinned.Concat(others).FirstOrDefault(i => i.Windows.Contains(hwnd));
+            name = item?.Name ?? (AppWindows.ExePathOf(hwnd) is { } exe ? DockItems.NameFor(exe) : _activeName);
+        }
+
+        _activeApp = item;
+        _activeName = name;
+        if (_appName.Text != name) _appName.Text = name;
+    }
+
+    // ---------------------------------------------------------------- Menus
+
+    private void ShowMenu(Border item, List<MenuEntry> entries)
+    {
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var origin = item.PointToScreen(new Point(0, 0));
+        var anchor = new Rect(origin.X / scale, origin.Y / scale, item.ActualWidth, item.ActualHeight);
+        DockMenu.Show(entries, anchor, below: true, alignLeft: true);
+        _openItem = item;
+        item.Background = OpenBrush;
+    }
+
+    private void OnMenusClosed()
+    {
+        if (_openItem is null) return;
+        _justClosed = _openItem;
+        _closedAt = DateTime.Now;
+        _openItem.Background = _openItem.IsMouseOver ? HoverBrush : Brushes.Transparent;
+        _openItem = null;
+    }
+
+    private void ShowSystemMenu(Border item) => ShowMenu(item,
+    [
+        new("Acerca de este equipo", () => OpenUri("ms-settings:about")),
+        MenuEntry.Separator(),
+        new("Configuración del sistema…", () => OpenUri("ms-settings:")),
+        new("Configuración de CleanDock…", _openSettings),
+        MenuEntry.Separator(),
+        new("Suspender", () => SetSuspendState(false, false, false)),
+        new("Reiniciar…", () => Confirm("¿Quieres reiniciar el equipo ahora?", "Reiniciar", () => RunHidden("shutdown.exe", "/r /t 0"))),
+        new("Apagar…", () => Confirm("¿Quieres apagar el equipo ahora?", "Apagar", () => RunHidden("shutdown.exe", "/s /t 0"))),
+        MenuEntry.Separator(),
+        new("Bloquear pantalla", () => LockWorkStation()),
+        new("Cerrar sesión…", () => Confirm("¿Quieres cerrar la sesión? Las apps abiertas se cerrarán.", "Cerrar sesión", () => ExitWindowsEx(EWX_LOGOFF, 0))),
+    ]);
+
+    private void ShowAppMenu(Border item)
+    {
+        UpdateActiveApp();
+        var app = _activeApp;
+        if (app is null)
+        {
+            ShowMenu(item, [new("Mostrar todo", ShowAll)]);
+            return;
+        }
+
+        ShowMenu(item,
+        [
+            new($"Ocultar {app.Name}", () => app.Windows.ForEach(AppWindows.Minimize)),
+            new("Ocultar las demás", () => HideOthers(app)),
+            new("Mostrar todo", ShowAll),
+            MenuEntry.Separator(),
+            new($"Salir de {app.Name}", () => app.Windows.ForEach(AppWindows.Close)),
+        ]);
+    }
+
+    private static void HideOthers(DockItem app)
+    {
+        foreach (var window in AppWindows.Enumerate())
+            if (!app.Windows.Contains(window.Hwnd) && !AppWindows.IsMinimized(window.Hwnd)) AppWindows.Minimize(window.Hwnd);
+    }
+
+    private static void ShowAll()
+    {
+        foreach (var window in AppWindows.Enumerate()) AppWindows.ShowWithoutActivating(window.Hwnd);
+    }
+
+    private void ShowNetworkMenu(Border item)
+    {
+        var network = SystemStatus.Network();
+        var status = network.Kind switch
+        {
+            SystemStatus.NetworkKind.Wifi => $"Wi-Fi: {network.Name} ({network.Signal} %)",
+            SystemStatus.NetworkKind.Ethernet => "Conectado por cable",
+            _ => "Sin conexión",
+        };
+        ShowMenu(item,
+        [
+            new(status),
+            MenuEntry.Separator(),
+            new("Redes disponibles…", () => PressKeys(VK_LWIN, (byte)'A')),
+            new("Configuración de red…", () => OpenUri("ms-settings:network")),
+        ]);
+    }
+
+    /// <summary>Like the Mac: a "Sonido" panel with a slider to drag, under the speaker icon.</summary>
+    private void ShowVolumeMenu(Border item)
+    {
+        var volume = SystemStatus.Volume();
+        if (volume is null)
+        {
+            ShowMenu(item, [new("Sin salida de sonido"), MenuEntry.Separator(), new("Configuración de sonido…", () => OpenUri("ms-settings:sound"))]);
+            return;
+        }
+
+        var title = new TextBlock
+        {
+            Text = "Sonido",
+            Foreground = TextBrush,
+            FontFamily = TextFont,
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 2, 0, 4),
+        };
+
+        var level = volume.Value.Muted ? 0 : volume.Value.Level;
+        var slider = new VolumeSlider(level, width: 210);
+        var low = Glyph("", size: 13);
+        var high = Glyph("", size: 13);
+        low.Margin = new Thickness(0, 0, 8, 0);
+        high.Margin = new Thickness(8, 0, 0, 0);
+        slider.ValueChanged += value =>
+        {
+            SystemStatus.SetVolume((float)value);
+            UpdateStatus();
+        };
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+        row.Children.Add(low);
+        row.Children.Add(slider);
+        row.Children.Add(high);
+
+        ShowMenu(item,
+        [
+            new("") { Content = title },
+            new("") { Content = row },
+            MenuEntry.Separator(),
+            new("Configuración de sonido…", () => OpenUri("ms-settings:sound")),
+        ]);
+    }
+    private void ShowBatteryMenu(Border item)
+    {
+        var battery = SystemStatus.Battery();
+        if (battery is not { } b) return;
+        ShowMenu(item,
+        [
+            new($"Batería: {b.Percent} %"),
+            new(b.Charging ? "Conectado a la corriente" : "Usando la batería"),
+            MenuEntry.Separator(),
+            new("Configuración de energía…", () => OpenUri("ms-settings:powersleep")),
+        ]);
+    }
+
+    private static void Confirm(string question, string action, Action onYes)
+    {
+        if (MessageBox.Show(question, action, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+            onYes();
+    }
+
+    private static void OpenUri(string uri)
+    {
+        try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); }
+        catch (Exception) { }
+    }
+
+    private static void RunHidden(string file, string arguments)
+    {
+        try { Process.Start(new ProcessStartInfo(file, arguments) { CreateNoWindow = true, UseShellExecute = false }); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "CleanDock"); }
+    }
+
+    /// <summary>Presses a key combination (such as Win+A for Windows' quick settings).</summary>
+    private static void PressKeys(byte modifier, byte key)
+    {
+        keybd_event(modifier, 0, 0, UIntPtr.Zero);
+        keybd_event(key, 0, 0, UIntPtr.Zero);
+        keybd_event(key, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+        keybd_event(modifier, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+    }
+
+    // ---------------------------------------------------------------- On the desktop layer
+
+    // With this mode on, the bar is part of the desktop: it lives just above the wallpaper, under every
+    // window. Windows that reach the top cover it; wherever the desktop shows, the bar shows too.
+    private bool _autoHide;
+    // Normal priority: at the default (Background) a busy app could starve it.
+    private readonly DispatcherTimer _edgeTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(250) };
+
+    private int HeightPx => (int)Math.Round(BarHeight * VisualTreeHelper.GetDpi(this).DpiScaleY);
+
+    private void SetAutoHide(bool on)
+    {
+        if (on == _autoHide) return;
+        _autoHide = on;
+        Topmost = !on;
+        if (on)
+        {
+            // Give the space back to the windows: they may cover the bar now.
+            RemoveAppBar();
+            PositionBar();
+        }
+        else
+        {
+            RegisterAppBar();
+            SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+    }
+
+    /// <summary>A few times a second: puts the bar back just above the desktop if something moved it.</summary>
+    private void WatchTopEdge()
+    {
+        if (!_autoHide || _hwnd == IntPtr.Zero) return;
+        var desktop = DesktopWindow();
+        if (desktop == IntPtr.Zero || GetWindow(desktop, GW_HWNDPREV) == _hwnd) return;
+        PositionBar();
+    }
+
+    private void PositionBar()
+    {
+        if (_hwnd == IntPtr.Zero) return;
+        var width = GetSystemMetrics(SM_CXSCREEN);
+        if (!_autoHide)
+        {
+            SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, width, HeightPx, SWP_NOACTIVATE);
+            return;
+        }
+
+        // Right above the desktop: placed below whatever sits just above it.
+        var desktop = DesktopWindow();
+        var above = desktop == IntPtr.Zero ? IntPtr.Zero : GetWindow(desktop, GW_HWNDPREV);
+        if (above == _hwnd) above = IntPtr.Zero;
+        SetWindowPos(_hwnd, HWND_NOTOPMOST, 0, 0, width, HeightPx, SWP_NOACTIVATE);
+        if (above != IntPtr.Zero) SetWindowPos(_hwnd, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        else if (desktop != IntPtr.Zero) SetWindowPos(_hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+
+    /// <summary>The top-level window that holds the desktop icons (Progman, or a WorkerW on some setups).</summary>
+    private static IntPtr DesktopWindow()
+    {
+        var progman = FindWindow("Progman", null);
+        if (progman != IntPtr.Zero && FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return progman;
+        var worker = IntPtr.Zero;
+        while ((worker = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null)) != IntPtr.Zero)
+            if (FindWindowEx(worker, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return worker;
+        return progman;
+    }
+    // ---------------------------------------------------------------- App bar (reserving the top of the screen)
+
+    private void RegisterAppBar()
+    {
+        _callbackMessage = RegisterWindowMessage("CleanDock.TopBar.AppBar");
+        var data = NewData();
+        data.uCallbackMessage = (uint)_callbackMessage;
+        _registered = SHAppBarMessage(ABM_NEW, ref data) != 0;
+        PlaceAppBar();
+    }
+
+    private void PlaceAppBar()
+    {
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleY;
+        var height = (int)Math.Round(BarHeight * scale);
+        var data = NewData();
+        data.uEdge = ABE_TOP;
+        data.rc = new RECT { Left = 0, Top = 0, Right = GetSystemMetrics(SM_CXSCREEN), Bottom = height };
+
+        if (_registered)
+        {
+            // Windows may move it down below other bars; then it takes exactly its height from there.
+            SHAppBarMessage(ABM_QUERYPOS, ref data);
+            data.rc.Bottom = data.rc.Top + height;
+            SHAppBarMessage(ABM_SETPOS, ref data);
+        }
+        MoveWindow(_hwnd, data.rc.Left, data.rc.Top, data.rc.Right - data.rc.Left, data.rc.Bottom - data.rc.Top, true);
+    }
+
+    private void RemoveAppBar()
+    {
+        if (!_registered) return;
+        var data = NewData();
+        SHAppBarMessage(ABM_REMOVE, ref data);
+        _registered = false;
+    }
+
+    private APPBARDATA NewData() => new() { cbSize = (uint)Marshal.SizeOf<APPBARDATA>(), hWnd = _hwnd };
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == _callbackMessage && _callbackMessage != 0)
+        {
+            switch (wParam.ToInt32())
+            {
+                case ABN_POSCHANGED:
+                    PlaceAppBar();
+                    break;
+                case ABN_FULLSCREENAPP:
+                    // A game or video full screen (or the Launchpad): step aside until it ends.
+                    ShowWindow(_hwnd, lParam != IntPtr.Zero ? SW_HIDE : SW_SHOWNOACTIVATE);
+                    if (lParam == IntPtr.Zero) SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    break;
+            }
+            handled = true;
+        }
+        else if (msg == WM_DPICHANGED || msg == WM_DISPLAYCHANGE)
+        {
+            Dispatcher.BeginInvoke(PlaceAppBar);
+        }
+        return IntPtr.Zero;
+    }
+
+    // ---------------------------------------------------------------- Win32
+
+    private const uint ABM_NEW = 0, ABM_REMOVE = 1, ABM_QUERYPOS = 2, ABM_SETPOS = 3;
+    private const int ABN_POSCHANGED = 1, ABN_FULLSCREENAPP = 2;
+    private const uint ABE_TOP = 1;
+    private const int SM_CXSCREEN = 0;
+    private const int SW_HIDE = 0, SW_SHOWNOACTIVATE = 4;
+    private const int WM_DPICHANGED = 0x02E0, WM_DISPLAYCHANGE = 0x007E;
+    private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;
+    private static readonly IntPtr HWND_TOPMOST = new(-1), HWND_NOTOPMOST = new(-2), HWND_TOP = IntPtr.Zero;
+    private const uint GW_HWNDPREV = 3;
+    private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+    private const uint WINEVENT_OUTOFCONTEXT = 0;
+    private const byte VK_LWIN = 0x5B;
+    private const uint KEYEVENTF_KEYUP = 0x2;
+    private const uint EWX_LOGOFF = 0;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct APPBARDATA
+    {
+        public uint cbSize;
+        public IntPtr hWnd;
+        public uint uCallbackMessage;
+        public uint uEdge;
+        public RECT rc;
+        public IntPtr lParam;
+    }
+
+    private delegate void WinEventDelegate(IntPtr hook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
+
+    [DllImport("shell32.dll")]
+    private static extern UIntPtr SHAppBarMessage(uint message, ref APPBARDATA data);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int RegisterWindowMessage(string name);
+
+    [DllImport("user32.dll")]
+    private static extern bool MoveWindow(IntPtr hWnd, int x, int y, int width, int height, bool repaint);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindow(string? className, string? title);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? className, string? title);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr hWnd, uint command);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr module, WinEventDelegate callback, uint processId, uint threadId, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnhookWinEvent(IntPtr hook);
+
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extraInfo);
+
+    [DllImport("user32.dll")]
+    private static extern bool LockWorkStation();
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X, Y;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out POINT point);
+
+    [DllImport("user32.dll")]
+    private static extern bool ExitWindowsEx(uint flags, uint reason);
+
+    [DllImport("powrprof.dll")]
+    private static extern bool SetSuspendState(bool hibernate, bool forceCritical, bool disableWakeEvent);
+}

@@ -1,0 +1,505 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace CleanDock;
+
+/// <summary>
+/// CleanDock's settings, laid out like the Mac's System Settings: sections on the left, their options on the
+/// right in rounded groups. Every change takes effect at once (sliders a moment after they stop moving).
+/// </summary>
+internal sealed class SettingsWindow : Window
+{
+    private static SettingsWindow? _current;
+
+    private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
+    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+    private readonly DockConfig _config;
+    private readonly Action _apply;
+    private readonly Action _editFile;
+    private readonly DispatcherTimer _applySoon = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    private string _section = "Dock";
+
+    private SettingsWindow(DockConfig config, Action apply, Action editFile)
+    {
+        _config = config;
+        _apply = apply;
+        _editFile = editFile;
+
+        Title = "Configuración de CleanDock";
+        Width = 760;
+        Height = 500;
+        WindowStyle = WindowStyle.None;
+        AllowsTransparency = false;
+        ResizeMode = ResizeMode.NoResize;
+        Background = Brushes.Transparent;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        UseLayoutRounding = true;
+
+        _applySoon.Tick += (_, _) =>
+        {
+            _applySoon.Stop();
+            _apply();
+        };
+
+        SourceInitialized += (_, _) => Native.MakeFrostedGlass(new WindowInteropHelper(this).Handle, roundCorners: true, blur: true);
+        Loaded += (_, _) => Native.ForceForeground(new WindowInteropHelper(this).Handle);
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) Close();
+        };
+        Theme.Changed += OnThemeChanged;
+        Closed += (_, _) =>
+        {
+            Theme.Changed -= OnThemeChanged;
+            if (_applySoon.IsEnabled)
+            {
+                _applySoon.Stop();
+                _apply();
+            }
+            _current = null;
+        };
+
+        Build();
+    }
+
+    private bool _builtLight;
+
+    /// <summary>Redraws in the new colors, only when light/dark changed (not while a slider moves).</summary>
+    private void OnThemeChanged()
+    {
+        if (Theme.IsLight != _builtLight) Build();
+    }
+
+    /// <summary>Opens the window, or brings it forward if it's already open.</summary>
+    public static void Open(DockConfig config, Action apply, Action editFile)
+    {
+        if (_current is not null)
+        {
+            _current.Activate();
+            Native.ForceForeground(new WindowInteropHelper(_current).Handle);
+            return;
+        }
+        _current = new SettingsWindow(config, apply, editFile);
+        _current.Show();
+    }
+
+    // ---------------------------------------------------------------- Colors (more solid than the rest: it's for reading)
+
+    private static Brush Text => Theme.Brush(Theme.TextColor);
+    private static Brush Dim => Theme.Brush(Theme.IsLight ? Color.FromArgb(0x99, 0, 0, 0) : Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF));
+    private static Brush WindowFill => Theme.Brush(Theme.IsLight ? Color.FromArgb(0xE8, 0xF5, 0xF5, 0xF7) : Color.FromArgb(0xE6, 0x24, 0x24, 0x27));
+    private static Brush Sidebar => Theme.Brush(Theme.IsLight ? Color.FromArgb(0x60, 0xE8, 0xE8, 0xEC) : Color.FromArgb(0x50, 0x14, 0x14, 0x16));
+    private static Brush Group => Theme.Brush(Theme.IsLight ? Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+    private static Brush Line => Theme.Brush(Theme.Separator);
+    private static Brush Accent => Theme.Brush(Theme.Accent);
+    private static Brush ControlOff => Theme.Brush(Theme.IsLight ? Color.FromArgb(0x24, 0, 0, 0) : Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
+
+    // ---------------------------------------------------------------- Layout
+
+    private void Build()
+    {
+        _builtLight = Theme.IsLight;
+        var root = new Grid { Background = WindowFill };
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
+        root.ColumnDefinitions.Add(new ColumnDefinition());
+
+        // ---- Sidebar: the sections
+        var sidebar = new StackPanel { Background = Sidebar, Margin = new Thickness(0) };
+        sidebar.Children.Add(new Border { Height = 44, Background = Brushes.Transparent }); // room to drag the window
+        foreach (var (name, glyph, color) in Sections)
+            sidebar.Children.Add(SectionButton(name, glyph, color));
+        var sidebarHost = new Border { Background = Sidebar, Child = sidebar };
+        sidebarHost.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ButtonState == MouseButtonState.Pressed) DragMove();
+        };
+        root.Children.Add(sidebarHost);
+
+        // ---- Right: the section's title and options
+        var header = new Grid { Height = 52, Background = Brushes.Transparent };
+        header.Children.Add(new TextBlock
+        {
+            Text = _section,
+            Foreground = Text,
+            FontFamily = TextFont,
+            FontSize = 17,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(24, 6, 0, 0),
+        });
+        header.Children.Add(CloseButton());
+        header.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ButtonState == MouseButtonState.Pressed) DragMove();
+        };
+
+        var page = new StackPanel { Margin = new Thickness(24, 4, 24, 24) };
+        foreach (var group in Page(_section)) page.Children.Add(group);
+
+        var right = new DockPanel();
+        DockPanel.SetDock(header, System.Windows.Controls.Dock.Top);
+        right.Children.Add(header);
+        right.Children.Add(new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        Grid.SetColumn(right, 1);
+        root.Children.Add(right);
+
+        TextOptions.SetTextFormattingMode(root, TextFormattingMode.Display);
+        Content = root;
+    }
+
+    private static readonly (string Name, string Glyph, Color Color)[] Sections =
+    [
+        ("Dock", "", Color.FromRgb(0x2F, 0x7B, 0xF6)),
+        ("Barra de menú", "", Color.FromRgb(0x5E, 0x5C, 0xE6)),
+        ("Launchpad", "", Color.FromRgb(0xF2, 0x8A, 0x1C)),
+        ("Apariencia", "", Color.FromRgb(0x34, 0x34, 0x3A)),
+        ("General", "", Color.FromRgb(0x8E, 0x8E, 0x93)),
+    ];
+
+    private FrameworkElement SectionButton(string name, string glyph, Color color)
+    {
+        var icon = new Border
+        {
+            Width = 22,
+            Height = 22,
+            CornerRadius = new CornerRadius(5),
+            Background = Theme.Brush(color),
+            Child = new TextBlock
+            {
+                Text = glyph,
+                FontFamily = IconFont,
+                FontSize = 13,
+                Foreground = Brushes.White,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        var label = new TextBlock
+        {
+            Text = name,
+            FontFamily = TextFont,
+            FontSize = 13,
+            Foreground = name == _section ? Brushes.White : Text,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(10, 0, 0, 0),
+        };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(icon);
+        row.Children.Add(label);
+
+        var button = new Border
+        {
+            Child = row,
+            Padding = new Thickness(8, 5, 8, 5),
+            Margin = new Thickness(10, 1, 10, 1),
+            CornerRadius = new CornerRadius(6),
+            Background = name == _section ? Accent : Brushes.Transparent,
+            Cursor = Cursors.Hand,
+        };
+        // On the press, and marked handled: the sidebar around it drags the window, and a drag swallows the release.
+        button.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            if (_section == name) return;
+            _section = name;
+            Build();
+        };
+        return button;
+    }
+
+    private FrameworkElement CloseButton()
+    {
+        var button = new Border
+        {
+            Width = 46,
+            Height = 32,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            Background = Brushes.Transparent,
+            CornerRadius = new CornerRadius(0, 8, 0, 0),
+            Child = new TextBlock
+            {
+                Text = "",
+                FontFamily = IconFont,
+                FontSize = 10,
+                Foreground = Text,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        button.MouseEnter += (_, _) =>
+        {
+            button.Background = Theme.Brush(Color.FromRgb(0xC4, 0x2B, 0x1C));
+            ((TextBlock)button.Child).Foreground = Brushes.White;
+        };
+        button.MouseLeave += (_, _) =>
+        {
+            button.Background = Brushes.Transparent;
+            ((TextBlock)button.Child).Foreground = Text;
+        };
+        button.MouseLeftButtonDown += (_, e) => e.Handled = true; // not a drag
+        button.MouseLeftButtonUp += (_, _) => Close();
+        return button;
+    }
+
+    // ---------------------------------------------------------------- The sections
+
+    private IEnumerable<FrameworkElement> Page(string section)
+    {
+        switch (section)
+        {
+            case "Dock":
+                yield return GroupOf(
+                    Row("Tamaño", SliderRow((_config.IconSize - 32) / 64.0, "Pequeño", "Grande", v =>
+                    {
+                        _config.IconSize = (int)Math.Round(32 + v * 64);
+                        ApplySoon();
+                    })),
+                    Row("Ampliación", SliderRow((_config.Magnification - 1) / 1.5, "Nada", "Máxima", v =>
+                    {
+                        _config.Magnification = Math.Round(1 + v * 1.5, 2);
+                        ApplySoon();
+                    })));
+                yield return GroupOf(
+                    Row("Posición en la pantalla", Segmented(
+                        [("Izquierda", "left"), ("Abajo", "bottom"), ("Derecha", "right")], _config.Position, value =>
+                        {
+                            _config.Position = value;
+                            _apply();
+                        })),
+                    Row("Ocultar y mostrar el Dock automáticamente", Toggle(_config.AutoHide, on =>
+                    {
+                        _config.AutoHide = on;
+                        _apply();
+                    })));
+                break;
+
+            case "Barra de menú":
+                yield return GroupOf(
+                    Row("Mostrar la barra de menú", Toggle(_config.ShowMenuBar, on =>
+                    {
+                        _config.ShowMenuBar = on;
+                        _apply();
+                    })),
+                    Row("Solo en el escritorio", Toggle(_config.MenuBarOnlyOnDesktop, on =>
+                    {
+                        _config.MenuBarOnlyOnDesktop = on;
+                        _apply();
+                    }), "Las ventanas la tapan; se ve donde se ve el fondo de pantalla."),
+                    Row("Difuminar lo que hay detrás", Toggle(_config.MenuBarBlur, on =>
+                    {
+                        _config.MenuBarBlur = on;
+                        _apply();
+                    }), "Sin difuminar, el escritorio se ve nítido a través de la barra."));
+                break;
+
+            case "Launchpad":
+                var hidden = _config.HiddenApps.Count;
+                yield return GroupOf(
+                    Row("La tecla Windows abre el Launchpad", Toggle(_config.LaunchpadOnWinKey, on =>
+                    {
+                        _config.LaunchpadOnWinKey = on;
+                        _apply();
+                    }), "Si se desactiva, la tecla Windows abre el menú Inicio de siempre."),
+                    Row(hidden == 0 ? "No hay apps ocultas" : hidden == 1 ? "1 app oculta" : $"{hidden} apps ocultas",
+                        PushButton("Volver a mostrarlas", hidden > 0, () =>
+                        {
+                            _config.HiddenApps.Clear();
+                            _apply();
+                            Build();
+                        })));
+                break;
+
+            case "Apariencia":
+                yield return GroupOf(
+                    Row("Aspecto", Segmented(
+                        [("Claro", "light"), ("Oscuro", "dark"), ("Automático", "auto")], _config.Theme, value =>
+                        {
+                            _config.Theme = value;
+                            _apply();
+                        }), "Automático sigue el modo claro u oscuro de Windows."));
+                yield return GroupOf(
+                    Row("Transparencia", SliderRow(_config.Transparency, "Menos", "Más", v =>
+                    {
+                        _config.Transparency = Math.Round(v, 2);
+                        ApplySoon();
+                    }), "Del Dock, la barra de menú y los menús."),
+                    Row("Difuminar lo que hay detrás", Toggle(_config.Blur, on =>
+                    {
+                        _config.Blur = on;
+                        _apply();
+                    }), "Del Dock y los menús. La barra de menú tiene el suyo en su sección."));
+                break;
+
+            case "General":
+                yield return GroupOf(
+                    Row("Ocultar la barra de tareas de Windows", Toggle(_config.HideTaskbar, on =>
+                    {
+                        _config.HideTaskbar = on;
+                        _apply();
+                    }), "Vuelve a salir al cerrar CleanDock."));
+                yield return GroupOf(
+                    Row("Apps fijadas y otros ajustes", PushButton("Editar el archivo…", true, _editFile)));
+                yield return new TextBlock
+                {
+                    Text = "CleanDock · Un dock y una barra de menú para Windows",
+                    Foreground = Dim,
+                    FontFamily = TextFont,
+                    FontSize = 12,
+                    Margin = new Thickness(4, 8, 0, 0),
+                };
+                break;
+        }
+    }
+
+    private void ApplySoon()
+    {
+        _applySoon.Stop();
+        _applySoon.Start();
+    }
+
+    // ---------------------------------------------------------------- Building blocks
+
+    /// <summary>A rounded group of rows with thin lines between them, like the Mac's.</summary>
+    private static FrameworkElement GroupOf(params FrameworkElement[] rows)
+    {
+        var stack = new StackPanel();
+        for (var i = 0; i < rows.Length; i++)
+        {
+            if (i > 0) stack.Children.Add(new Border { Height = 1, Background = Line, Margin = new Thickness(14, 0, 14, 0) });
+            stack.Children.Add(rows[i]);
+        }
+        return new Border
+        {
+            Background = Group,
+            CornerRadius = new CornerRadius(8),
+            BorderBrush = Line,
+            BorderThickness = new Thickness(Theme.IsLight ? 1 : 0),
+            Margin = new Thickness(0, 0, 0, 16),
+            Child = stack,
+        };
+    }
+
+    /// <summary>One option: its name (and a dim note under it) on the left, its control on the right.</summary>
+    private static FrameworkElement Row(string label, FrameworkElement control, string? note = null)
+    {
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Text = label, Foreground = Text, FontFamily = TextFont, FontSize = 13, TextWrapping = TextWrapping.Wrap });
+        if (note is not null)
+            text.Children.Add(new TextBlock { Text = note, Foreground = Dim, FontFamily = TextFont, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+
+        var grid = new Grid { Margin = new Thickness(14, 10, 14, 10), MinHeight = 26 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.Children.Add(text);
+        control.VerticalAlignment = VerticalAlignment.Center;
+        control.Margin = new Thickness(16, 0, 0, 0);
+        Grid.SetColumn(control, 1);
+        grid.Children.Add(control);
+        return grid;
+    }
+
+    /// <summary>A slider between two dim words, its value from 0 to 1.</summary>
+    private static FrameworkElement SliderRow(double value, string low, string high, Action<double> changed)
+    {
+        var slider = new VolumeSlider(Math.Clamp(value, 0, 1), width: 200);
+        slider.ValueChanged += changed;
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(Small(low, new Thickness(0, 0, 8, 0)));
+        row.Children.Add(slider);
+        row.Children.Add(Small(high, new Thickness(8, 0, 0, 0)));
+        return row;
+    }
+
+    private static TextBlock Small(string text, Thickness margin) => new()
+    {
+        Text = text,
+        Foreground = Dim,
+        FontFamily = TextFont,
+        FontSize = 11.5,
+        VerticalAlignment = VerticalAlignment.Center,
+        Margin = margin,
+    };
+
+    /// <summary>A Mac-style switch: blue and to the right when on.</summary>
+    private static FrameworkElement Toggle(bool on, Action<bool> changed)
+    {
+        var knob = new Ellipse { Width = 18, Height = 18, Fill = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left };
+        knob.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 3, ShadowDepth = 0.5, Opacity = 0.3 };
+        var track = new Border
+        {
+            Width = 38,
+            Height = 22,
+            CornerRadius = new CornerRadius(11),
+            Padding = new Thickness(2),
+            Child = knob,
+            Cursor = Cursors.Hand,
+        };
+        void Show()
+        {
+            track.Background = on ? Accent : ControlOff;
+            knob.Margin = new Thickness(on ? 16 : 0, 0, 0, 0);
+        }
+        Show();
+        track.MouseLeftButtonUp += (_, _) =>
+        {
+            on = !on;
+            Show();
+            changed(on);
+        };
+        return track;
+    }
+
+    /// <summary>A few choices side by side; the chosen one is lit.</summary>
+    private static FrameworkElement Segmented((string Label, string Value)[] choices, string current, Action<string> changed)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        var host = new Border { CornerRadius = new CornerRadius(7), Background = ControlOff, Padding = new Thickness(2), Child = row };
+        var buttons = new List<(Border Box, TextBlock Text, string Value)>();
+        void Show()
+        {
+            foreach (var (box, text, value) in buttons)
+            {
+                box.Background = value == current ? Accent : Brushes.Transparent;
+                text.Foreground = value == current ? Brushes.White : Text;
+            }
+        }
+        foreach (var (label, value) in choices)
+        {
+            var text = new TextBlock { Text = label, FontFamily = TextFont, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center };
+            var box = new Border { Child = text, Padding = new Thickness(12, 3, 12, 4), CornerRadius = new CornerRadius(5), Cursor = Cursors.Hand };
+            box.MouseLeftButtonUp += (_, _) =>
+            {
+                if (current == value) return;
+                current = value;
+                Show();
+                changed(value);
+            };
+            buttons.Add((box, text, value));
+            row.Children.Add(box);
+        }
+        Show();
+        return host;
+    }
+
+    private static FrameworkElement PushButton(string label, bool enabled, Action click)
+    {
+        var button = new Border
+        {
+            CornerRadius = new CornerRadius(6),
+            Background = ControlOff,
+            Padding = new Thickness(12, 4, 12, 5),
+            Opacity = enabled ? 1 : 0.45,
+            Cursor = enabled ? Cursors.Hand : Cursors.Arrow,
+            Child = new TextBlock { Text = label, Foreground = Text, FontFamily = TextFont, FontSize = 12.5 },
+        };
+        if (enabled) button.MouseLeftButtonUp += (_, _) => click();
+        return button;
+    }
+}

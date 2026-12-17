@@ -1,8 +1,10 @@
-# CDock (Clear Dock)
+# CleanDock
 
 **English** · [Español](#español)
 
-A Mac-style dock and Launchpad for Windows 11, made with .NET 10 and WPF.
+A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
+
+**[Website](https://diegoorta4.github.io/CleanDock/) · [Download CleanDock.exe](https://github.com/diegoorta4/CleanDock/releases/latest/download/CleanDock.exe)**: one file, nothing to install.
 
 ![The dock](capturas/dock-fase-1.png)
 
@@ -10,82 +12,72 @@ A Mac-style dock and Launchpad for Windows 11, made with .NET 10 and WPF.
 
 ## Features
 
-- **Dock** at the bottom of the screen, on frosted glass with rounded corners.
+- **Dock** at the bottom, left or right of the screen, on frosted glass with rounded corners.
   - Pinned apps, plus the apps that are open, each with a dot underneath.
   - Click an open app to bring all its windows to the front; click again to minimize them.
-  - Magnification when the mouse moves over the icons.
+  - Magnification under the mouse, icons that bounce while an app opens and grow or shrink as apps come and go.
+  - The genie effect when windows minimize or come back, also with the window's own minimize button.
   - Optional auto-hide with a smooth slide.
   - Live window thumbnails when an app has two or more windows open.
+- **Menu bar** at the top: the app in front, Wi-Fi, a volume slider, battery, search, the date and time, and a system menu (sleep, restart, shut down, lock). It can stay on the desktop only, under your windows.
 - **Menus** in a Mac-like style: right-click an app to pick one of its windows, keep it in the dock, show it in Explorer, open a new window or quit it.
-- **Launchpad** with the Windows key: every installed app in pages, with a search box (it ignores accents), magnification on hover, and a right-click menu to keep an app in the dock or hide it from the Launchpad. Windows shortcuts such as Win+E still work.
-- **Hides the Windows taskbar** (optional), and gives it back when CDock closes.
+- **Launchpad** with the Windows key: every installed app in pages, with a search box (it ignores accents) and a right-click menu to keep an app in the dock, hide it or uninstall it. Windows shortcuts such as Win+E still work.
+- **Settings window**: size, magnification, position, light, dark or automatic theme, transparency and blur.
+- **Hides the Windows taskbar** (optional), and always gives it back, even if CleanDock is closed from Task Manager.
 
-![Launchpad search](capturas/launchpad-busqueda.png)
-
-## Requirements
-
-- Windows 11
-- [.NET 10 SDK](https://dotnet.microsoft.com/download) to build it
+The app's menus are in Spanish for now.
 
 ## Build and run
 
+Needs Windows 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
 ```
-dotnet build CDock.slnx
-dotnet run --project src/CDock
+dotnet build CleanDock.slnx
+dotnet run --project src/CleanDock
 ```
 
-To quit, right-click the edge of the dock and choose **Dock › Salir de CDock**.
+To quit, right-click the edge of the dock and choose **Dock › Salir de CleanDock**. Settings live in `%AppData%\CleanDock\config.json`; most can be changed from **Dock › Configuración de CleanDock…**.
 
-## Settings
+The website is in `docs/` and is served with GitHub Pages.
 
-Settings live in `%AppData%\CDock\config.json`: icon size, magnification, auto-hide, hiding the taskbar, the Windows key opening the Launchpad, pinned apps and apps hidden from the Launchpad. You can also change most of them from the dock's right-click menu.
-
-## Status
-
-Work in progress. Next up: a menu bar at the top of the screen with the clock, Wi-Fi, volume and battery.
-
-CDock is an original app. It is inspired by the macOS dock but uses no Apple code, icons, fonts or images.
+CleanDock is an original app. It is inspired by the macOS dock but uses no Apple code, icons, fonts or images. macOS is a trademark of Apple Inc.
 
 ---
 
 # Español
 
-[English](#cdock-clear-dock) · **Español**
+[English](#cleandock) · **Español**
 
-Un dock y un Launchpad al estilo del Mac para Windows 11, hecho con .NET 10 y WPF.
+Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 10 y WPF.
+
+**[Página web](https://diegoorta4.github.io/CleanDock/es/) · [Descargar CleanDock.exe](https://github.com/diegoorta4/CleanDock/releases/latest/download/CleanDock.exe)**: un solo archivo, sin instalar nada.
 
 ## Qué hace
 
-- **Dock** abajo, con cristal difuminado y esquinas redondeadas.
+- **Dock** abajo, a la izquierda o a la derecha, con cristal difuminado y esquinas redondeadas.
   - Apps fijadas y apps abiertas, cada una con un punto debajo.
   - Clic en una app abierta para traer al frente todas sus ventanas; otro clic para minimizarlas.
-  - Efecto lupa al pasar el ratón por los iconos.
+  - Efecto lupa al pasar el ratón, iconos que rebotan mientras se abre una app y que crecen o se encogen al entrar y salir.
+  - Efecto genio al minimizar y restaurar ventanas, también con el botón de minimizar de la propia ventana.
   - Ocultar automáticamente (opcional), con un deslizamiento suave.
   - Miniaturas en directo de las ventanas cuando una app tiene dos o más abiertas.
+- **Barra de menú** arriba: la app de delante, el wifi, un deslizador de volumen, la batería, el buscador, la fecha y la hora, y un menú del sistema (suspender, reiniciar, apagar, bloquear). Puede quedarse solo en el escritorio, bajo las ventanas.
 - **Menús** al estilo del Mac: clic derecho en una app para elegir una de sus ventanas, mantenerla en el Dock, mostrarla en el Explorador, abrir otra ventana o salir.
-- **Launchpad** con la tecla Windows: todas las apps instaladas por páginas, con buscador (no distingue acentos), efecto lupa al pasar el ratón y un menú con clic derecho para mantener una app en el Dock u ocultarla del Launchpad. Los atajos de Windows, como Win+E, siguen funcionando.
-- **Oculta la barra de tareas de Windows** (opcional) y la devuelve al cerrar CDock.
-
-## Requisitos
-
-- Windows 11
-- [SDK de .NET 10](https://dotnet.microsoft.com/download) para compilarlo
+- **Launchpad** con la tecla Windows: todas las apps instaladas por páginas, con buscador (no distingue acentos) y un menú con clic derecho para mantener una app en el Dock, ocultarla o desinstalarla. Los atajos de Windows, como Win+E, siguen funcionando.
+- **Ventana de configuración**: tamaño, lupa, posición, tema claro, oscuro o automático, transparencia y difuminado.
+- **Oculta la barra de tareas de Windows** (opcional) y siempre la devuelve, aunque CleanDock se cierre desde el Administrador de tareas.
 
 ## Compilar y abrir
 
+Hace falta Windows 11 y el [SDK de .NET 10](https://dotnet.microsoft.com/download).
+
 ```
-dotnet build CDock.slnx
-dotnet run --project src/CDock
+dotnet build CleanDock.slnx
+dotnet run --project src/CleanDock
 ```
 
-Para salir, clic derecho en el borde del dock y **Dock › Salir de CDock**.
+Para salir, clic derecho en el borde del dock y **Dock › Salir de CleanDock**. La configuración está en `%AppData%\CleanDock\config.json`; casi todo se cambia desde **Dock › Configuración de CleanDock…**.
 
-## Configuración
+La página web está en `docs/` y se sirve con GitHub Pages.
 
-La configuración está en `%AppData%\CDock\config.json`: tamaño de los iconos, lupa, ocultar automáticamente, ocultar la barra de Windows, abrir el Launchpad con la tecla Windows, apps fijadas y apps ocultas del Launchpad. Casi todo se puede cambiar también desde el menú del clic derecho del dock.
-
-## Estado
-
-En desarrollo. Lo siguiente: una barra de menú arriba con el reloj, el wifi, el volumen y la batería.
-
-CDock es una app propia. Se inspira en el dock de macOS, pero no usa código, iconos, fuentes ni imágenes de Apple.
+CleanDock es una app propia. Se inspira en el dock de macOS, pero no usa código, iconos, fuentes ni imágenes de Apple. macOS es una marca de Apple Inc.
