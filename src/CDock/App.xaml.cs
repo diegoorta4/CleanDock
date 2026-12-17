@@ -33,6 +33,7 @@ public partial class App : Application
     private static void RestoreDesktop()
     {
         Genie.RevealAll();
+        TopBar.Unregister();
         Taskbar.Restore();
     }
 

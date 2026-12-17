@@ -55,11 +55,106 @@ internal static class Genie
         if (_hook != IntPtr.Zero) return;
         _hookProc = (_, _, hwnd, idObject, _, _, _) =>
         {
-            // Not while we minimize it ourselves (we already have a picture), and never once it's already
-            // minimized: the picture would be a tiny title bar far off screen.
-            if (idObject == 0 && hwnd != IntPtr.Zero && !Busy.Contains(hwnd) && !IsIconic(hwnd)) Snapshot(hwnd);
+            if (idObject != 0 || hwnd == IntPtr.Zero || Busy.Contains(hwnd)) return;
+
+            // Minimized from its own button, which we saw being pressed: pour it into its icon.
+            if (_armed == hwnd && Snapshots.TryGetValue(hwnd, out var shot) && IconFor?.Invoke(hwnd) is { Width: > 0 } icon)
+            {
+                Disarm();
+                Busy.Add(hwnd);
+                Start(new Effect(shot.Image, shot.Frame, icon, Reverse: false, MinimizeMs) { OnDone = () => Busy.Remove(hwnd) });
+                return;
+            }
+
+            // Otherwise just keep a picture for restoring it later. Never once it's already minimized: the
+            // picture would be a tiny title bar far off screen.
+            if (!IsIconic(hwnd)) Snapshot(hwnd);
         };
         _hook = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZESTART, IntPtr.Zero, _hookProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+        WatchMinimizeButtons();
+    }
+
+    /// <summary>Where a window's dock icon is (screen pixels), or null if it has none.</summary>
+    public static Func<IntPtr, Int32Rect?>? IconFor { get; set; }
+
+    // ---------------------------------------------------------------- Minimize buttons of the windows themselves
+
+    // When the mouse goes down on a window's own minimize button, a picture of the window is taken and Windows'
+    // animation is switched off, before the button is released and the window minimizes. Then the minimize hook
+    // above plays the genie instead. If it doesn't minimize after all, everything goes back after a moment.
+    private static IntPtr _armed;
+    private static bool _animationOff;
+    private static readonly System.Windows.Threading.DispatcherTimer DisarmTimer = new() { Interval = TimeSpan.FromMilliseconds(1500) };
+    private static LowLevelMouseProc? _mouseProc; // kept alive: the hook calls it from native code
+
+    private static void WatchMinimizeButtons()
+    {
+        DisarmTimer.Tick += (_, _) => Disarm();
+        var dispatcher = Application.Current.Dispatcher;
+        // Its own thread: the mouse never waits for the dock to be free.
+        var thread = new Thread(() =>
+        {
+            _mouseProc = (code, message, data) =>
+            {
+                if (code >= 0 && message == WM_LBUTTONDOWN)
+                {
+                    var info = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(data);
+                    dispatcher.BeginInvoke(() => OnMouseDown(info.X, info.Y));
+                }
+                return CallNextHookEx(IntPtr.Zero, code, message, data);
+            };
+            if (SetWindowsHookEx(WH_MOUSE_LL, _mouseProc, GetModuleHandle(null), 0) == IntPtr.Zero) return;
+            while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0) { TranslateMessage(ref msg); DispatchMessage(ref msg); }
+        }) { IsBackground = true, Name = "CDock minimize buttons" };
+        thread.Start();
+    }
+
+    private static void OnMouseDown(int x, int y)
+    {
+        var hwnd = GetAncestor(WindowFromPoint(new POINT { X = x, Y = y }), GA_ROOT);
+        if (hwnd == IntPtr.Zero || IsIconic(hwnd) || Busy.Contains(hwnd) || !OnMinimizeButton(hwnd, x, y)) return;
+        if (IconFor?.Invoke(hwnd) is not { Width: > 0 }) return;
+
+        // Animation off first: the button may be released any moment.
+        if (!_animationOff) _animationOff = SetSystemAnimation(false);
+        _armed = hwnd;
+        DisarmTimer.Stop();
+        DisarmTimer.Start();
+        Snapshot(hwnd);
+    }
+
+    private static void Disarm()
+    {
+        DisarmTimer.Stop();
+        _armed = IntPtr.Zero;
+        if (_animationOff) SetSystemAnimation(true);
+        _animationOff = false;
+    }
+
+    /// <summary>Whether the point is on the window's minimize button.</summary>
+    private static bool OnMinimizeButton(IntPtr hwnd, int x, int y)
+    {
+        // Asked to the window itself first (most apps answer, even those drawing their own buttons).
+        var point = (IntPtr)((y & 0xFFFF) << 16 | (x & 0xFFFF));
+        if (SendMessageTimeout(hwnd, WM_NCHITTEST, IntPtr.Zero, point, SMTO_ABORTIFHUNG, 50, out var hit) != IntPtr.Zero)
+        {
+            if (hit == HTMINBUTTON) return true;
+            if (hit == HTCLOSE || hit == HTMAXBUTTON) return false;
+        }
+
+        // Otherwise by where it is: the first of the three buttons at the top right.
+        if (!GetWindowRect(hwnd, out var outer)) return false;
+        RECT buttons;
+        if (DwmGetWindowAttribute(hwnd, DWMWA_CAPTION_BUTTON_BOUNDS, out buttons, Marshal.SizeOf<RECT>()) != 0 || buttons.Right <= buttons.Left)
+        {
+            var frame = FrameOf(hwnd) ?? new Int32Rect(outer.Left, outer.Top, outer.Right - outer.Left, outer.Bottom - outer.Top);
+            var scale = GetDpiForWindow(hwnd) / 96.0;
+            var width = (int)(138 * scale);
+            buttons = new RECT { Left = frame.X + frame.Width - width - outer.Left, Top = frame.Y - outer.Top, Right = frame.X + frame.Width - outer.Left, Bottom = frame.Y - outer.Top + (int)(30 * scale) };
+        }
+        var third = (buttons.Right - buttons.Left) / 3;
+        return x >= outer.Left + buttons.Left && x < outer.Left + buttons.Left + third
+            && y >= outer.Top + buttons.Top && y < outer.Top + buttons.Bottom;
     }
 
     public static void StopWatching()
@@ -73,6 +168,8 @@ internal static class Genie
     {
         foreach (var (hwnd, hidden) in Hidden.ToList()) Reveal(hwnd, hidden);
         Hidden.Clear();
+        if (_animationOff) SetSystemAnimation(true);
+        _animationOff = false;
     }
 
     // ---------------------------------------------------------------- Minimize and restore
@@ -99,11 +196,8 @@ internal static class Genie
         });
     }
 
-    /// <summary>
-    /// Restores a minimized window out of the icon (screen pixels) and brings it forward.
-    /// <paramref name="appIcon"/> stands in for the window if there is no picture of it at all.
-    /// </summary>
-    public static void Restore(IntPtr hwnd, Int32Rect icon, ImageSource? appIcon = null)
+    /// <summary>Restores a minimized window out of the icon (screen pixels) and brings it forward.</summary>
+    public static void Restore(IntPtr hwnd, Int32Rect icon)
     {
         if (!IsIconic(hwnd) || Busy.Contains(hwnd) || icon.Width == 0)
         {
@@ -115,8 +209,8 @@ internal static class Genie
         if (hidden is null)
         {
             // Some apps (WPF ones, or apps running as administrator) can't be made see-through from outside.
-            // Play the effect with the picture from when it minimized (or its icon) and restore it as it lands.
-            RestoreAfterEffect(hwnd, icon, appIcon);
+            // Play the effect with another picture of it and restore it as it lands.
+            RestoreAfterEffect(hwnd, icon);
             return;
         }
 
@@ -148,37 +242,47 @@ internal static class Genie
         });
     }
 
-    private static void RestoreAfterEffect(IntPtr hwnd, Int32Rect icon, ImageSource? appIcon)
+    private static void RestoreAfterEffect(IntPtr hwnd, Int32Rect icon)
     {
-        var target = RestoredFrame(hwnd);
-        ImageSource? image = null;
+        // Best: the picture taken when it minimized; it comes back where (and as big as) it was.
         if (Snapshots.Remove(hwnd, out var shot))
         {
-            image = shot.Image;
-            // Where it was when it minimized is where it comes back (same size), unless Windows says otherwise.
-            target ??= shot.Frame;
-            if (target is { } t && (t.Width != shot.Frame.Width || t.Height != shot.Frame.Height)) target = shot.Frame;
+            var target = RestoredFrame(hwnd) is { } t && t.Width == shot.Frame.Width && t.Height == shot.Frame.Height ? t : shot.Frame;
+            Busy.Add(hwnd);
+            Start(new Effect(shot.Image, target, icon, Reverse: true, RestoreMs)
+            {
+                OnDone = () =>
+                {
+                    WithoutSystemAnimation(() => ShowWindow(hwnd, SW_RESTORE));
+                    Native.ForceForeground(hwnd);
+                    Busy.Remove(hwnd);
+                },
+            });
+            return;
         }
-        image ??= appIcon;
 
-        if (image is null || target is null)
+        // No picture (minimized before CDock started): bring it back behind every other window, take one there,
+        // and bring it forward when the effect lands.
+        SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        WithoutSystemAnimation(() => ShowWindow(hwnd, SW_SHOWNOACTIVATE));
+        SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        var fresh = Snapshot(hwnd, keep: false);
+        if (fresh is null)
         {
             RestorePlain(hwnd);
             return;
         }
 
         Busy.Add(hwnd);
-        Start(new Effect(image, target.Value, icon, Reverse: true, RestoreMs)
+        Start(new Effect(fresh.Value.Image, fresh.Value.Frame, icon, Reverse: true, RestoreMs)
         {
             OnDone = () =>
             {
-                WithoutSystemAnimation(() => ShowWindow(hwnd, SW_RESTORE));
                 Native.ForceForeground(hwnd);
                 Busy.Remove(hwnd);
             },
         });
     }
-
     /// <summary>Where a minimized window will be once restored, in screen pixels.</summary>
     private static Int32Rect? RestoredFrame(IntPtr hwnd)
     {
@@ -296,25 +400,28 @@ internal static class Genie
     /// <summary>Runs a ShowWindow call with Windows' minimize/restore animation off, then puts the setting back.</summary>
     private static void WithoutSystemAnimation(Action action)
     {
-        var info = new ANIMATIONINFO { cbSize = (uint)Marshal.SizeOf<ANIMATIONINFO>() };
-        var wasOn = SystemParametersInfo(SPI_GETANIMATION, info.cbSize, ref info, 0) && info.iMinAnimate != 0;
-        if (wasOn)
-        {
-            info.iMinAnimate = 0;
-            SystemParametersInfo(SPI_SETANIMATION, info.cbSize, ref info, 0); // not saved: only for this moment
-        }
+        var wasOn = !_animationOff && SetSystemAnimation(false);
         try
         {
             action();
         }
         finally
         {
-            if (wasOn)
-            {
-                info.iMinAnimate = 1;
-                SystemParametersInfo(SPI_SETANIMATION, info.cbSize, ref info, 0);
-            }
+            if (wasOn) SetSystemAnimation(true);
         }
+    }
+
+    /// <summary>
+    /// Switches Windows' minimize/restore animation (not saved: only for this moment). Switching it off returns
+    /// whether it was on, so it's only switched back on if it was on before.
+    /// </summary>
+    private static bool SetSystemAnimation(bool on)
+    {
+        var info = new ANIMATIONINFO { cbSize = (uint)Marshal.SizeOf<ANIMATIONINFO>() };
+        if (!on && !(SystemParametersInfo(SPI_GETANIMATION, info.cbSize, ref info, 0) && info.iMinAnimate != 0)) return false;
+        info.iMinAnimate = on ? 1 : 0;
+        SystemParametersInfo(SPI_SETANIMATION, info.cbSize, ref info, 0);
+        return true;
     }
 
     // ---------------------------------------------------------------- The effect
@@ -324,9 +431,37 @@ internal static class Genie
         public Action? OnShown { get; init; }
         public Action? OnDone { get; init; }
         public int Frames { get; set; }
-        public DateTime Started { get; set; }
+        public long Started { get; set; }
         public double Progress { get; set; }
+
+        /// <summary>
+        /// One brush per strip, each showing its own slice of the picture. Made once: every frame only moves
+        /// rectangles, and the graphics card keeps the one picture.
+        /// </summary>
+        public ImageBrush[] Slices { get; } = MakeSlices(Image);
+
+        private static ImageBrush[] MakeSlices(ImageSource image)
+        {
+            var slices = new ImageBrush[Strips];
+            for (var i = 0; i < Strips; i++)
+            {
+                var slice = new ImageBrush(image)
+                {
+                    Stretch = Stretch.Fill,
+                    ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
+                    Viewbox = new Rect(0, (double)i / Strips, 1, 1.0 / Strips),
+                };
+                // Mipmapped: a big window shrunk to an icon stays smooth instead of grainy.
+                RenderOptions.SetBitmapScalingMode(slice, BitmapScalingMode.HighQuality);
+                RenderOptions.SetCachingHint(slice, CachingHint.Cache);
+                slice.Freeze();
+                slices[i] = slice;
+            }
+            return slices;
+        }
     }
+
+    private static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
 
     private static void Start(Effect effect)
     {
@@ -343,7 +478,7 @@ internal static class Genie
 
     private static void OnFrame(object? sender, EventArgs e)
     {
-        var now = DateTime.Now;
+        var now = Clock.ElapsedMilliseconds;
         foreach (var effect in Effects.ToList())
         {
             effect.Frames++;
@@ -356,7 +491,7 @@ internal static class Genie
                 continue;
             }
 
-            var t = Math.Min(1, (now - effect.Started).TotalMilliseconds / effect.Milliseconds);
+            var t = Math.Min(1, (now - effect.Started) / effect.Milliseconds);
             effect.Progress = effect.Reverse ? 1 - t : t;
             if (t < 1) continue;
 
@@ -396,22 +531,37 @@ internal static class Genie
         var fade = t > 0.92 ? (1 - t) / 0.08 : 1;
         if (height < 0.2) return;
 
+        // The sides at a given height: they curve in toward the icon.
+        (double Left, double Right) Sides(double y)
+        {
+            var squeeze = Math.Max(pinch * SmoothStep(Clamp((y - wt) / span)), topSlide);
+            return (Lerp(wl, il, squeeze), Lerp(wr, ir, squeeze));
+        }
+
         if (fade < 1) dc.PushOpacity(fade);
+        var top = Sides(topY);
         for (var i = 0; i < Strips; i++)
         {
+            // Each strip is a slanted band, its sides joining the next strip's: the edge is one smooth curve
+            // instead of a staircase of little rectangles.
             var y0 = topY + height * i / Strips;
-            var y1 = topY + height * (i + 1) / Strips + 0.5; // a hair of overlap hides the seams
-            var near = Clamp(((y0 + y1) / 2 - wt) / span);
-            var squeeze = Math.Max(pinch * SmoothStep(near), topSlide);
-            var x0 = Lerp(wl, il, squeeze);
-            var x1 = Lerp(wr, ir, squeeze);
-            if (x1 - x0 < 0.1) continue;
-
-            // The whole picture, stretched to this strip's width, clipped to the strip: one picture on the
-            // graphics card instead of a cut-out per strip.
-            dc.PushClip(new RectangleGeometry(new Rect(x0, y0, x1 - x0, y1 - y0)));
-            dc.DrawImage(effect.Image, new Rect(x0, topY, x1 - x0, height));
-            dc.Pop();
+            var y1 = topY + height * (i + 1) / Strips;
+            var bottom = Sides(y1);
+            var overlap = i < Strips - 1 ? 0.6 : 0; // a hair of overlap hides the seams between strips
+            if (Math.Max(top.Right - top.Left, bottom.Right - bottom.Left) >= 0.1)
+            {
+                var band = new StreamGeometry();
+                using (var g = band.Open())
+                {
+                    g.BeginFigure(new Point(top.Left, y0), isFilled: true, isClosed: true);
+                    g.LineTo(new Point(top.Right, y0), isStroked: false, isSmoothJoin: false);
+                    g.LineTo(new Point(bottom.Right, y1 + overlap), isStroked: false, isSmoothJoin: false);
+                    g.LineTo(new Point(bottom.Left, y1 + overlap), isStroked: false, isSmoothJoin: false);
+                }
+                band.Freeze();
+                dc.DrawGeometry(effect.Slices[i], null, band);
+            }
+            top = bottom;
         }
         if (fade < 1) dc.Pop();
     }
@@ -459,24 +609,25 @@ internal static class Genie
             Width = 1;
             Height = 1;
             Show();
-            ShowWindow(_hwnd, SW_HIDE);
+            Hide();
         }
 
         public Point Origin => new(_bounds.X, _bounds.Y);
 
         public void Appear()
         {
-            // The whole desktop (all monitors), in pixels; just under the dock.
-            var bounds = new Int32Rect(GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN),
-                GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN));
-            var flags = SWP_NOACTIVATE | SWP_SHOWWINDOW;
-            if (bounds == _bounds) flags |= SWP_NOMOVE | SWP_NOSIZE;
+            // The whole desktop (all monitors), in pixels, but one pixel short at the top: a window exactly the
+            // size of the screen counts as a full-screen app for Windows, and the menu bar would step aside.
+            // Just under the dock.
+            var bounds = new Int32Rect(GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN) + 1,
+                GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN) - 1);
             _bounds = bounds;
-            SetWindowPos(_hwnd, Below != IntPtr.Zero ? Below : HWND_TOPMOST, bounds.X, bounds.Y, bounds.Width, bounds.Height, flags);
+            if (!IsVisible) Show();
+            SetWindowPos(_hwnd, Below != IntPtr.Zero ? Below : HWND_TOPMOST, bounds.X, bounds.Y, bounds.Width, bounds.Height, SWP_NOACTIVATE);
             InvalidateDrawing();
         }
 
-        public void Disappear() => ShowWindow(_hwnd, SW_HIDE);
+        public void Disappear() => Hide();
 
         public void InvalidateDrawing() => _surface.InvalidateVisual();
 
@@ -496,6 +647,8 @@ internal static class Genie
     private const int SW_HIDE = 0;
     private const int SW_MINIMIZE = 6;
     private const int SW_RESTORE = 9;
+    private const int SW_SHOWNOACTIVATE = 4;
+    private static readonly IntPtr HWND_BOTTOM = new(1);
     private const uint PW_RENDERFULLCONTENT = 2;
     private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
     private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
@@ -565,6 +718,70 @@ internal static class Genie
         public uint cbSize;
         public int iMinAnimate;
     }
+
+    private const int WH_MOUSE_LL = 14;
+    private const int WM_LBUTTONDOWN = 0x0201;
+    private const uint WM_NCHITTEST = 0x0084;
+    private const int HTMINBUTTON = 8, HTMAXBUTTON = 9, HTCLOSE = 20;
+    private const uint SMTO_ABORTIFHUNG = 0x2;
+    private const uint GA_ROOT = 2;
+    private const int DWMWA_CAPTION_BUTTON_BOUNDS = 5;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X, Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSLLHOOKSTRUCT
+    {
+        public int X, Y;
+        public uint mouseData, flags, time;
+        public IntPtr extraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSG
+    {
+        public IntPtr hwnd;
+        public uint message;
+        public IntPtr wParam, lParam;
+        public uint time;
+        public POINT pt;
+    }
+
+    private delegate IntPtr LowLevelMouseProc(int code, int message, IntPtr data);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelMouseProc callback, IntPtr module, uint threadId);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr CallNextHookEx(IntPtr hook, int code, int message, IntPtr data);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr GetModuleHandle(string? name);
+
+    [DllImport("user32.dll")]
+    private static extern int GetMessage(out MSG msg, IntPtr hWnd, uint min, uint max);
+
+    [DllImport("user32.dll")]
+    private static extern bool TranslateMessage(ref MSG msg);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr DispatchMessage(ref MSG msg);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(POINT point);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr hWnd, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr hWnd);
 
     private delegate void WinEventDelegate(IntPtr hook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
 

@@ -96,7 +96,7 @@ internal static class DockItems
     }
 
     /// <summary>A friendly name: the Store app's name, or the program's description.</summary>
-    private static string NameFor(string target)
+    public static string NameFor(string target)
     {
         if (NameCache.TryGetValue(target, out var cached)) return cached;
 

@@ -34,6 +34,13 @@ public sealed class DockConfig
     /// <summary>The Windows key opens CDock's Launchpad instead of the Start menu.</summary>
     public bool LaunchpadOnWinKey { get; set; } = true;
 
+    /// <summary>Show the menu bar across the top of the screen.</summary>
+    public bool ShowMenuBar { get; set; } = true;
+
+    /// <summary>The menu bar lives on the desktop, under every window, instead of always on top.</summary>
+    public bool MenuBarOnlyOnDesktop { get; set; }
+
+
     /// <summary>Ids of apps the user hid from the Launchpad.</summary>
     public HashSet<string> HiddenApps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

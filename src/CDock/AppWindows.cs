@@ -85,6 +85,30 @@ internal static class AppWindows
 
     public static void Minimize(IntPtr hwnd) => ShowWindow(hwnd, SW_MINIMIZE);
 
+    /// <summary>Restores a minimized window without bringing it to the front.</summary>
+    public static void ShowWithoutActivating(IntPtr hwnd)
+    {
+        if (IsIconic(hwnd)) ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+    }
+
+    /// <summary>True for the desktop itself (the wallpaper window).</summary>
+    public static bool IsDesktop(IntPtr hwnd)
+    {
+        var className = new StringBuilder(64);
+        GetClassName(hwnd, className, className.Capacity);
+        return className.ToString() is "Progman" or "WorkerW";
+    }
+
+    /// <summary>The program file of the process that owns a window, or null.</summary>
+    public static string? ExePathOf(IntPtr hwnd) => _cache.TryGetValue(hwnd, out var w) ? w.ExePath : Describe(hwnd)?.ExePath;
+
+    /// <summary>True if the window belongs to CDock itself.</summary>
+    public static bool IsOwn(IntPtr hwnd)
+    {
+        GetWindowThreadProcessId(hwnd, out var pid);
+        return pid == OwnProcessId;
+    }
+
     public static void Close(IntPtr hwnd) => PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
 
     // Roughly the rules the taskbar and Alt+Tab use.
@@ -169,6 +193,7 @@ internal static class AppWindows
     private const int DWMWA_CLOAKED = 14;
     private const int SW_MINIMIZE = 6;
     private const int SW_RESTORE = 9;
+    private const int SW_SHOWNOACTIVATE = 4;
     private const uint WM_CLOSE = 0x0010;
     private static readonly IntPtr HWND_TOP = IntPtr.Zero;
     private const uint SWP_NOSIZE = 0x0001;

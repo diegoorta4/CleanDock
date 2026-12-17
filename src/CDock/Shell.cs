@@ -154,6 +154,31 @@ internal static class Shell
     }
 
     // Imaging.CreateBitmapSourceFromHBitmap drops the alpha channel, so copy the pixels by hand.
+    /// <summary>
+    /// How much of the picture the icon really fills (0 to 1, by its widest side). Programs that only carry
+    /// a small icon come back as a tiny picture in the middle of a big empty square.
+    /// </summary>
+    public static double Coverage(BitmapSource icon)
+    {
+        if (icon.Format != PixelFormats.Bgra32 || icon.PixelWidth == 0) return 1;
+        int width = icon.PixelWidth, height = icon.PixelHeight, stride = width * 4;
+        var pixels = new byte[stride * height];
+        icon.CopyPixels(pixels, stride, 0);
+        int left = width, right = -1, top = height, bottom = -1;
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            // Only clearly visible pixels: the shell draws a faint frame around icons that are too small.
+            if (pixels[y * stride + x * 4 + 3] < 128) continue;
+            if (x < left) left = x;
+            if (x > right) right = x;
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+        }
+        if (right < 0) return 0;
+        return Math.Max(right - left + 1, bottom - top + 1) / (double)Math.Max(width, height);
+    }
+
     // The shell hands back straight (not premultiplied) alpha, hence Bgra32 rather than Pbgra32.
     private static BitmapSource? ToBitmapSource(IntPtr hBitmap)
     {

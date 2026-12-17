@@ -17,6 +17,9 @@ internal sealed class MenuEntry(string text, Action? action = null)
     public bool IsSeparator { get; private init; }
     public IReadOnlyList<MenuEntry>? Children { get; init; }
 
+    /// <summary>Custom content shown as is (a title, a slider...), instead of a clickable line.</summary>
+    public FrameworkElement? Content { get; init; }
+
     public static MenuEntry Separator() => new("") { IsSeparator = true };
 }
 
@@ -48,13 +51,17 @@ internal sealed class DockMenu : Window
     /// <summary>Raised when the last open menu closes.</summary>
     public static event Action? AllClosed;
 
-    /// <summary>Shows a menu centered above (or below) <paramref name="anchor"/> (screen rectangle in DIPs).</summary>
-    public static void Show(IReadOnlyList<MenuEntry> entries, Rect anchor, bool below = false)
+    /// <summary>
+    /// Shows a menu centered above (or below) <paramref name="anchor"/> (screen rectangle in DIPs),
+    /// or starting at its left edge, like the menus of the menu bar.
+    /// </summary>
+    public static void Show(IReadOnlyList<MenuEntry> entries, Rect anchor, bool below = false, bool alignLeft = false)
     {
         CloseAll();
         var menu = new DockMenu(entries);
         var area = SystemParameters.WorkArea;
-        menu.Left = Math.Clamp(anchor.Left + (anchor.Width - menu.Width) / 2, area.Left + 4, area.Right - menu.Width - 4);
+        var left = alignLeft ? anchor.Left : anchor.Left + (anchor.Width - menu.Width) / 2;
+        menu.Left = Math.Clamp(left, area.Left + 4, area.Right - menu.Width - 4);
         menu.Top = below
             ? Math.Min(area.Bottom - menu.Height - 4, anchor.Bottom + 4)
             : Math.Max(area.Top + 4, anchor.Top - menu.Height - 8);
@@ -83,7 +90,8 @@ internal sealed class DockMenu : Window
         UseLayoutRounding = true;
 
         var list = new StackPanel { MinWidth = 190 };
-        foreach (var entry in entries) list.Children.Add(entry.IsSeparator ? CreateSeparator() : CreateRow(entry));
+        foreach (var entry in entries)
+            list.Children.Add(entry.IsSeparator ? CreateSeparator() : entry.Content is not null ? CreateCustom(entry.Content) : CreateRow(entry));
 
         var content = new Border
         {
@@ -124,6 +132,13 @@ internal sealed class DockMenu : Window
         Background = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)),
     };
 
+    private Border CreateCustom(FrameworkElement content)
+    {
+        var row = new Border { Padding = new Thickness(10, 4, 10, 4), Background = Brushes.Transparent, Child = content };
+        row.MouseEnter += (_, _) => CloseChild();
+        return row;
+    }
+
     private Border CreateRow(MenuEntry entry)
     {
         var grid = new Grid();
@@ -142,6 +157,14 @@ internal sealed class DockMenu : Window
             Background = Brushes.Transparent,
             Child = grid,
         };
+
+        // A line with nothing to do is information (the Wi-Fi network, the volume...): dimmed, not clickable.
+        if (entry.Action is null && entry.Children is null)
+        {
+            row.Opacity = 0.6;
+            row.MouseEnter += (_, _) => CloseChild();
+            return row;
+        }
 
         row.MouseEnter += (_, _) =>
         {

@@ -25,6 +25,7 @@ public partial class MainWindow : Window
 
     private readonly GlassWindow _glass = new();
     private readonly List<IconView> _views = [];
+    private readonly List<IconView> _leaving = []; // icons shrinking away
     private readonly Dictionary<string, ImageSource?> _icons = new(StringComparer.OrdinalIgnoreCase);
     // Normal priority: at the default (Background) a busy animation could starve them, freezing the dock.
     private readonly DispatcherTimer _refreshTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(600) };
@@ -65,6 +66,16 @@ public partial class MainWindow : Window
         Owner = _glass;
         // The genie plays just under the dock, so windows pour in behind the icons.
         Genie.Below = _glass.Handle;
+        Genie.IconFor = hwnd =>
+        {
+            var view = _views.FirstOrDefault(v => v.Item.Windows.Contains(hwnd));
+            if (view is null)
+            {
+                Refresh(); // a window that opened since the last look
+                view = _views.FirstOrDefault(v => v.Item.Windows.Contains(hwnd));
+            }
+            return view is null ? null : IconRect(view.Item);
+        };
         Genie.WatchMinimizes();
         Genie.Prepare();
         WindowPreview.ActivateWindow = ActivateWindow;
@@ -125,9 +136,10 @@ public partial class MainWindow : Window
         if (_config.HideTaskbar) Taskbar.Hide();
         else Taskbar.Restore();
         ApplyWinKeySetting();
+        TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, EditConfig);
 
         _icons.Clear();
-        Refresh(force: true);
+        Refresh(force: true, rebuild: true);
         PositionAtBottom();
     }
 
@@ -147,7 +159,7 @@ public partial class MainWindow : Window
     // ---------------------------------------------------------------- Items
 
     /// <summary>Re-reads the open windows and redraws the icons if anything changed.</summary>
-    private void Refresh(bool force = false)
+    private void Refresh(bool force = false, bool rebuild = false)
     {
         var (pinned, others) = DockItems.Build(_config, AppWindows.Enumerate());
         var items = pinned.Concat(others).ToList();
@@ -161,10 +173,23 @@ public partial class MainWindow : Window
         }
 
         _signature = signature;
-        _views.Clear();
-        AppsPanel.Children.Clear();
-
-        foreach (var item in pinned.Concat(others)) AddView(item);
+        if (rebuild || (_views.Count == 0 && _leaving.Count == 0))
+        {
+            // From scratch, without animation (at start, or when the icon size changed).
+            _views.Clear();
+            _leaving.Clear();
+            AppsPanel.Children.Clear();
+            foreach (var item in items)
+            {
+                var view = CreateView(item);
+                _views.Add(view);
+                AppsPanel.Children.Add(view.Button);
+            }
+        }
+        else
+        {
+            Rearrange(items);
+        }
 
         // An empty dock still needs something to right-click on.
         AppsPanel.MinWidth = items.Count == 0 ? 120 : 0;
@@ -172,7 +197,61 @@ public partial class MainWindow : Window
         StartAnimating();
     }
 
-    private void AddView(DockItem item)
+    /// <summary>
+    /// Like the Mac: icons that stay keep their place, new ones grow in while the others make room,
+    /// and the ones that go shrink away while the others close the gap.
+    /// </summary>
+    private void Rearrange(List<DockItem> items)
+    {
+        var oldOrder = AppsPanel.Children.OfType<Button>().ToList();
+        var old = new Dictionary<string, IconView>(StringComparer.OrdinalIgnoreCase);
+        foreach (var view in _views) old.TryAdd(view.Item.Key, view);
+
+        var next = new List<IconView>();
+        foreach (var item in items)
+        {
+            if (old.Remove(item.Key, out var view))
+            {
+                view.Item = item;
+            }
+            else if (_leaving.FirstOrDefault(v => v.Item.Key.Equals(item.Key, StringComparison.OrdinalIgnoreCase)) is { } back)
+            {
+                // Came back while it was going away: it grows back from where it is.
+                _leaving.Remove(back);
+                view = back;
+                view.Item = item;
+                view.Button.IsHitTestVisible = true;
+                view.Show(1);
+            }
+            else
+            {
+                view = CreateView(item);
+                view.Presence = 0;
+                view.Show(1);
+            }
+            view.Dot.Visibility = item.IsRunning ? Visibility.Visible : Visibility.Hidden;
+            next.Add(view);
+        }
+
+        foreach (var gone in old.Values)
+        {
+            gone.Button.IsHitTestVisible = false;
+            gone.Show(0);
+            _leaving.Add(gone);
+        }
+
+        // The new order, with the icons that are going away left where they were until they're gone.
+        var order = next.Select(v => v.Button).ToList();
+        foreach (var gone in _leaving.OrderBy(v => oldOrder.IndexOf(v.Button)))
+            order.Insert(Math.Clamp(oldOrder.IndexOf(gone.Button), 0, order.Count), gone.Button);
+
+        AppsPanel.Children.Clear();
+        foreach (var button in order) AppsPanel.Children.Add(button);
+        _views.Clear();
+        _views.AddRange(next);
+    }
+
+    private IconView CreateView(DockItem item)
     {
         var size = _config.IconSize;
         var scale = new ScaleTransform(1, 1);
@@ -185,7 +264,7 @@ public partial class MainWindow : Window
         {
             Width = size,
             Height = size,
-            Source = IconFor(item.Target),
+            Source = IconFor(item),
             RenderTransformOrigin = new Point(0.5, 1),
             RenderTransform = transforms,
         };
@@ -214,7 +293,7 @@ public partial class MainWindow : Window
             VerticalAlignment = VerticalAlignment.Bottom,
         };
 
-        var view = new IconView(item, button, scale, bounce);
+        var view = new IconView(item, button, scale, bounce) { Dot = dot };
         button.Click += (_, _) =>
         {
             WindowPreview.CloseCurrent();
@@ -227,14 +306,32 @@ public partial class MainWindow : Window
             e.Handled = true;
         };
 
-        _views.Add(view);
-        AppsPanel.Children.Add(button);
+        return view;
     }
 
-    private ImageSource? IconFor(string target)
+    private ImageSource? IconFor(DockItem item)
     {
-        if (!_icons.TryGetValue(target, out var icon)) _icons[target] = icon = Shell.GetIcon(target);
+        if (_icons.TryGetValue(item.Target, out var icon)) return icon;
+        var own = Shell.GetIcon(item.Target);
+        _icons[item.Target] = icon = own is not null && Shell.Coverage(own) < 0.6 ? BetterIcon(item) ?? own : own;
         return icon;
+    }
+
+    /// <summary>
+    /// For programs whose .exe only carries a small icon (games, mostly: Valorant's sits tiny in the middle),
+    /// the icon of the app's Start menu entry, found by name, if that one is big.
+    /// </summary>
+    private static ImageSource? BetterIcon(DockItem item)
+    {
+        var exeName = System.IO.Path.GetFileNameWithoutExtension(item.Target);
+        bool Same(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.CurrentCultureIgnoreCase);
+        var candidates = AppCatalog.Apps([])
+            .Where(a => Same(a.Name, item.Name) || (a.Name.Trim().Length >= 3 && exeName.StartsWith(a.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(a => Same(a.Name, item.Name))
+            .ThenByDescending(a => a.Name.Length);
+        foreach (var app in candidates)
+            if (AppCatalog.Icon(app) is System.Windows.Media.Imaging.BitmapSource icon && Shell.Coverage(icon) >= 0.6) return icon;
+        return null;
     }
 
     /// <summary>Opens the app; if it's open, brings its windows forward, or minimizes them if it's already in front.</summary>
@@ -256,7 +353,7 @@ public partial class MainWindow : Window
         else if (item.Windows.All(AppWindows.IsMinimized))
         {
             // All minimized: the front one pours back out of the icon.
-            Genie.Restore(item.Windows[0], IconRect(item), IconFor(item.Target));
+            Genie.Restore(item.Windows[0], IconRect(item));
         }
         else
         {
@@ -265,11 +362,12 @@ public partial class MainWindow : Window
         }
     }
 
+
     /// <summary>Brings one window forward; a minimized one comes out of its dock icon.</summary>
     private void ActivateWindow(IntPtr hwnd)
     {
         var view = _views.FirstOrDefault(v => v.Item.Windows.Contains(hwnd));
-        if (view is not null && AppWindows.IsMinimized(hwnd)) Genie.Restore(hwnd, IconRect(view.Item), IconFor(view.Item.Target));
+        if (view is not null && AppWindows.IsMinimized(hwnd)) Genie.Restore(hwnd, IconRect(view.Item));
         else AppWindows.Activate(hwnd);
     }
 
@@ -388,6 +486,20 @@ public partial class MainWindow : Window
             else Taskbar.Restore();
         }) { IsChecked = _config.HideTaskbar },
 
+        new("Mostrar la barra de menú", () =>
+        {
+            _config.ShowMenuBar = !_config.ShowMenuBar;
+            _config.Save();
+            TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, EditConfig);
+        }) { IsChecked = _config.ShowMenuBar },
+
+        new("Barra de menú solo en el escritorio", () =>
+        {
+            _config.MenuBarOnlyOnDesktop = !_config.MenuBarOnlyOnDesktop;
+            _config.Save();
+            TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, EditConfig);
+        }) { IsChecked = _config.MenuBarOnlyOnDesktop },
+
         new("La tecla Windows abre el Launchpad", () =>
         {
             _config.LaunchpadOnWinKey = !_config.LaunchpadOnWinKey;
@@ -490,12 +602,29 @@ public partial class MainWindow : Window
                 view.Current = view.Target;
             }
 
-            view.Button.Width = size * view.Current;
-            view.Scale.ScaleX = view.Scale.ScaleY = view.Current;
+            if (view.UpdatePresence()) busy = true;
+            ApplySize(view, size);
 
             view.Lift.Y = -BounceLift(view.Item) * size;
             if (view.Lift.Y != 0 || _bounces.ContainsKey(view.Item.Key)) busy = true;
         }
+        // Icons going away: they shrink, then leave the dock.
+        foreach (var view in _leaving.ToList())
+        {
+            if (view.UpdatePresence())
+            {
+                busy = true;
+            }
+            else
+            {
+                _leaving.Remove(view);
+                AppsPanel.Children.Remove(view.Button);
+                continue;
+            }
+            view.Current += (1 - view.Current) * 0.35;
+            ApplySize(view, size);
+        }
+
         // Bounces of icons that left the dock.
         foreach (var key in _bounces.Keys.Where(k => _views.All(v => v.Item.Key != k)).ToList()) _bounces.Remove(key);
 
@@ -629,7 +758,7 @@ public partial class MainWindow : Window
             && DateTime.Now - _candidateSince > TimeSpan.FromMilliseconds(350))
         {
             _previewAnchor = ScreenRect(hovered.Button, extraTop: _config.IconSize * (hovered.Current - 1));
-            WindowPreview.Show(hovered.Item, IconFor(hovered.Item.Target), _previewAnchor);
+            WindowPreview.Show(hovered.Item, IconFor(hovered.Item), _previewAnchor);
             _previewEntered = false;
             return;
         }
@@ -656,14 +785,49 @@ public partial class MainWindow : Window
         var origin = element.PointToScreen(new Point(0, 0));
         return new Rect(origin.X / scale, origin.Y / scale - extraTop, element.ActualWidth, element.ActualHeight + extraTop);
     }
+    /// <summary>An icon's size, room and opacity: magnified (Current) and arriving or leaving (Presence).</summary>
+    private static void ApplySize(IconView view, double size)
+    {
+        var presence = view.Presence;
+        view.Button.Width = size * view.Current * presence;
+        view.Button.Margin = new Thickness(3 * presence, 0, 3 * presence, 0);
+        view.Button.Opacity = presence;
+        view.Scale.ScaleX = view.Scale.ScaleY = view.Current * presence;
+    }
+
     private sealed class IconView(DockItem item, Button button, ScaleTransform scale, TranslateTransform lift)
     {
+        private const double PresenceMs = 300;
+        private double _from = 1, _to = 1;
+        private long _start;
+
         public DockItem Item { get; set; } = item;
         public Button Button { get; } = button;
         public ScaleTransform Scale { get; } = scale;
         public TranslateTransform Lift { get; } = lift;
+        public Ellipse Dot { get; init; } = new();
         public double Current { get; set; } = 1;
         public double Target { get; set; } = 1;
+
+        /// <summary>1 when the icon is in the dock; 0 when it has no room at all (arriving or leaving).</summary>
+        public double Presence { get; set; } = 1;
+
+        /// <summary>Starts growing in (1) or shrinking away (0).</summary>
+        public void Show(double to)
+        {
+            _from = Presence;
+            _to = to;
+            _start = Environment.TickCount64;
+        }
+
+        /// <summary>Moves Presence along on the clock; false once it has arrived.</summary>
+        public bool UpdatePresence()
+        {
+            var t = Math.Min(1, (Environment.TickCount64 - _start) / PresenceMs);
+            var eased = t < 0.5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2;
+            Presence = _from + (_to - _from) * eased;
+            return t < 1;
+        }
     }
 
     private const int SM_CYSCREEN = 1;
