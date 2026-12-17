@@ -84,7 +84,12 @@ public partial class MainWindow : Window
         Genie.Prepare();
         WindowPreview.ActivateWindow = ActivateWindow;
 
-        SourceInitialized += (_, _) => Native.MakeToolWindow(new WindowInteropHelper(this).Handle);
+        SourceInitialized += (_, _) =>
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            Native.MakeToolWindow(hwnd);
+            WatchAttention(hwnd);
+        };
         SizeChanged += (_, _) => PositionAtBottom();
         Panel.LayoutUpdated += (_, _) => PlaceWindows();
         SystemParameters.StaticPropertyChanged += (_, e) =>
@@ -702,7 +707,9 @@ public partial class MainWindow : Window
             ApplySize(view, size);
 
             // Bounces away from the screen edge.
-            var lift = BounceLift(view.Item) * size;
+            var lift = BounceLift(view.Item);
+            if (lift == 0 && WantsAttention(view.Item)) lift = AttentionLift();
+            lift *= size;
             view.Lift.Y = _edge == DockEdge.Bottom ? -lift : 0;
             view.Lift.X = _edge == DockEdge.Left ? lift : _edge == DockEdge.Right ? -lift : 0;
             if (lift != 0 || _bounces.ContainsKey(view.Item.Key)) busy = true;
@@ -781,6 +788,73 @@ public partial class MainWindow : Window
 
     private const double BounceHeight = 0.5;
     private const double BouncePeriod = 650;
+
+    // ---------------------------------------------------------------- Windows asking for attention
+
+    /// <summary>Windows that asked for attention (flashing on the Windows taskbar) and haven't had it yet.</summary>
+    private readonly HashSet<IntPtr> _attention = [];
+    private uint _shellHookMessage;
+
+    /// <summary>Windows tells shell hook windows when a window flashes, as it does to the taskbar.</summary>
+    private void WatchAttention(IntPtr hwnd)
+    {
+        _shellHookMessage = RegisterWindowMessage("SHELLHOOK");
+        if (_shellHookMessage == 0 || !RegisterShellHookWindow(hwnd)) return;
+        HwndSource.FromHwnd(hwnd)?.AddHook((IntPtr _, int msg, IntPtr wParam, IntPtr lParam, ref bool _) =>
+        {
+            if (msg != _shellHookMessage) return IntPtr.Zero;
+            switch (wParam.ToInt64())
+            {
+                case HSHELL_FLASH:
+                    if (lParam != IntPtr.Zero && _attention.Add(AppWindows.RootOwner(lParam)))
+                    {
+                        Refresh(); // it may be a window that just opened
+                        StartAnimating();
+                    }
+                    break;
+                case HSHELL_WINDOWACTIVATED or HSHELL_RUDEAPPACTIVATED:
+                    _attention.Remove(AppWindows.RootOwner(lParam));
+                    break;
+            }
+            return IntPtr.Zero;
+        });
+        Closed += (_, _) => DeregisterShellHookWindow(hwnd);
+    }
+
+    /// <summary>Lets go of windows that got their attention: in front now, or gone.</summary>
+    private void ForgetAttended()
+    {
+        if (_attention.Count == 0) return;
+        var front = AppWindows.Foreground();
+        _attention.RemoveWhere(h => h == front || !AppWindows.Exists(h));
+    }
+
+    private bool WantsAttention(DockItem item) => _attention.Count > 0 && item.Windows.Any(_attention.Contains);
+
+    /// <summary>
+    /// Like the Mac: an app that wants attention hops twice, rests a moment, and again, until it's looked at.
+    /// </summary>
+    private double AttentionLift()
+    {
+        var elapsed = Environment.TickCount64 % AttentionCycle;
+        if (elapsed >= 2 * BouncePeriod) return 0;
+        var phase = elapsed % BouncePeriod / BouncePeriod;
+        return BounceHeight * 4 * phase * (1 - phase);
+    }
+
+    private const double AttentionCycle = 2 * BouncePeriod + 1100;
+    private const long HSHELL_WINDOWACTIVATED = 4;
+    private const long HSHELL_RUDEAPPACTIVATED = 0x8004;
+    private const long HSHELL_FLASH = 0x8006;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessage(string name);
+
+    [DllImport("user32.dll")]
+    private static extern bool RegisterShellHookWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool DeregisterShellHookWindow(IntPtr hwnd);
     private readonly Dictionary<string, Bounce> _bounces = new(StringComparer.OrdinalIgnoreCase);
 
     private sealed class Bounce(DateTime start)
@@ -808,6 +882,11 @@ public partial class MainWindow : Window
 
         UpdatePreview(mouse, overDock);
 
+        // Something wants attention: hop (the frames stop while it rests between hops) and stay in sight.
+        ForgetAttended();
+        var attention = _views.Any(v => WantsAttention(v.Item));
+        if (attention && AttentionLift() > 0) StartAnimating();
+
         double target;
         if (!_config.AutoHide)
         {
@@ -821,7 +900,7 @@ public partial class MainWindow : Window
                 DockEdge.Right => cursor.X >= GetSystemMetrics(SM_CXSCREEN) - 2,
                 _ => cursor.Y >= GetSystemMetrics(SM_CYSCREEN) - 2,
             };
-            if (atBottomEdge || overDock || DockMenu.IsOpen || WindowPreview.OpenFor is not null) _lastActive = DateTime.Now;
+            if (atBottomEdge || overDock || attention || DockMenu.IsOpen || WindowPreview.OpenFor is not null) _lastActive = DateTime.Now;
 
             var idle = DateTime.Now - _lastActive > TimeSpan.FromMilliseconds(600);
             target = idle ? (Horizontal ? Panel.ActualHeight : Panel.ActualWidth) + BottomGap + 2 : 0;

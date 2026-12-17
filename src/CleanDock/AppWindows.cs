@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -41,9 +41,11 @@ internal static class AppWindows
     }
 
     /// <summary>The window the user is working in, as the top-level window that owns it.</summary>
-    public static IntPtr Foreground()
+    public static IntPtr Foreground() => RootOwner(GetForegroundWindow());
+
+    /// <summary>The top-level window a window belongs to (a dialog's main window).</summary>
+    public static IntPtr RootOwner(IntPtr hwnd)
     {
-        var hwnd = GetForegroundWindow();
         var root = GetAncestor(hwnd, GA_ROOTOWNER);
         return root != IntPtr.Zero ? root : hwnd;
     }
@@ -140,13 +142,13 @@ internal static class AppWindows
     {
         GetWindowThreadProcessId(hwnd, out var pid);
         var process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
-        if (process == IntPtr.Zero) return null;
+        if (process == IntPtr.Zero) return DescribeByName(hwnd, pid);
 
         try
         {
             var path = new StringBuilder(1024);
             var size = path.Capacity;
-            if (!QueryFullProcessImageName(process, 0, path, ref size)) return null;
+            if (!QueryFullProcessImageName(process, 0, path, ref size)) return DescribeByName(hwnd, pid);
             var exePath = path.ToString();
 
             // Store apps have an app id on their process. Classic Store apps live inside
@@ -160,6 +162,25 @@ internal static class AppWindows
         finally
         {
             CloseHandle(process);
+        }
+    }
+
+    /// <summary>
+    /// For windows of processes CleanDock may not look into, such as the pending administrator prompt
+    /// (consent.exe runs as SYSTEM): the process name is still known, and system programs live in System32.
+    /// </summary>
+    private static AppWindow? DescribeByName(IntPtr hwnd, int pid)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(pid);
+            var file = process.ProcessName + ".exe";
+            var system = Path.Combine(Environment.SystemDirectory, file);
+            return new AppWindow(hwnd, File.Exists(system) ? system : file, null);
+        }
+        catch
+        {
+            return null;
         }
     }
 
