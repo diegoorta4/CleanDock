@@ -54,6 +54,9 @@ public sealed class DockConfig
     /// <summary>"dark", "light" or "auto" (follows Windows' own light or dark mode).</summary>
     public string Theme { get; set; } = "dark";
 
+    /// <summary>"es", "en" or "auto" (follows Windows' display language).</summary>
+    public string Language { get; set; } = "auto";
+
     /// <summary>How see-through the glass is, 0 (barely) to 1 (almost clear); 0.5 is the standard look.</summary>
     public double Transparency { get; set; } = 0.5;
 
@@ -105,6 +108,7 @@ public sealed class DockConfig
             config.Transparency = Math.Clamp(config.Transparency, 0, 1);
             if (config.Position is not ("bottom" or "left" or "right")) config.Position = "bottom";
             if (config.Theme is not ("dark" or "light" or "auto")) config.Theme = "dark";
+            if (config.Language is not ("es" or "en" or "auto")) config.Language = "auto";
             return config;
         }
 
@@ -123,10 +127,10 @@ public sealed class DockConfig
     {
         var candidates = new[]
         {
-            new PinnedApp { Name = "Explorador de archivos", Path = @"%WINDIR%\explorer.exe" },
+            new PinnedApp { Name = Lang.T("Explorador de archivos", "File Explorer"), Path = @"%WINDIR%\explorer.exe" },
             new PinnedApp { Name = "Microsoft Edge", Path = @"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" },
             // Windows 11's Notepad is a Store app; pin it by its app id so the open one matches.
-            new PinnedApp { Name = "Bloc de notas", Path = CleanDock.Shell.AppsFolderPrefix + "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App" },
+            new PinnedApp { Name = Lang.T("Bloc de notas", "Notepad"), Path = CleanDock.Shell.AppsFolderPrefix + "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App" },
         };
 
         return new DockConfig

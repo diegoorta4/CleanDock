@@ -112,7 +112,7 @@ internal sealed class ConfirmDialog : Window
         buttons.ColumnDefinitions.Add(new ColumnDefinition());
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
         buttons.ColumnDefinitions.Add(new ColumnDefinition());
-        var cancel = Button("Cancelar", primary: false, light, () => Answer(false));
+        var cancel = Button(Lang.T("Cancelar", "Cancel"), primary: false, light, () => Answer(false));
         var yes = Button(action, primary: true, light, () => Answer(true));
         Grid.SetColumn(cancel, 0);
         Grid.SetColumn(yes, 2);

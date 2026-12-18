@@ -26,12 +26,12 @@ internal static class Uninstaller
     public static string? RemoveStoreApp(LaunchApp app)
     {
         var family = PackageFamily(app.Id);
-        if (family is null) return "No es una app de la Store.";
+        if (family is null) return Lang.T("No es una app de la Store.", "It isn't a Store app.");
         // Windows PowerShell's Get-AppxPackage can't search by family name: filter the list instead.
         // Errors come back in UTF-8, so accents read right.
         var script = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; $ErrorActionPreference = 'Stop'; "
                    + $"$p = Get-AppxPackage | Where-Object {{ $_.PackageFamilyName -eq '{family.Replace("'", "''")}' }}; "
-                   + "if (-not $p) { throw 'No está instalada para este usuario.' }; $p | Remove-AppxPackage";
+                   + "if (-not $p) { throw '" + Lang.T("No está instalada para este usuario.", "It isn't installed for this user.").Replace("'", "''") + "' }; $p | Remove-AppxPackage";
         var info = new ProcessStartInfo("powershell.exe")
         {
             CreateNoWindow = true,
@@ -48,7 +48,7 @@ internal static class Uninstaller
             using var process = Process.Start(info)!;
             var error = process.StandardError.ReadToEnd();
             process.WaitForExit();
-            return process.ExitCode == 0 ? null : FirstLine(error) ?? "Windows no ha dejado desinstalarla.";
+            return process.ExitCode == 0 ? null : FirstLine(error) ?? Lang.T("Windows no ha dejado desinstalarla.", "Windows didn't allow it to be uninstalled.");
         }
         catch (Exception ex)
         {

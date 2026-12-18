@@ -24,7 +24,7 @@ internal sealed class SettingsWindow : Window
     private readonly Action _editFile;
     private readonly Action _reload;
     private readonly DispatcherTimer _applySoon = new() { Interval = TimeSpan.FromMilliseconds(120) };
-    private string _section = "Dock";
+    private string _section = "dock";
 
     private SettingsWindow(DockConfig config, Action apply, Action editFile, Action reload, string section)
     {
@@ -32,9 +32,9 @@ internal sealed class SettingsWindow : Window
         _apply = apply;
         _editFile = editFile;
         _reload = reload;
-        if (Sections.Any(s => s.Name == section)) _section = section;
+        if (Sections.Any(s => s.Id == section)) _section = section;
 
-        Title = "Configuración de CleanDock";
+        Title = Lang.T("Configuración de CleanDock", "CleanDock Settings");
         Width = 760;
         Height = 500;
         WindowStyle = WindowStyle.None;
@@ -57,9 +57,11 @@ internal sealed class SettingsWindow : Window
             if (e.Key == Key.Escape) Close();
         };
         Theme.Changed += OnThemeChanged;
+        Lang.Changed += OnLanguageChanged;
         Closed += (_, _) =>
         {
             Theme.Changed -= OnThemeChanged;
+            Lang.Changed -= OnLanguageChanged;
             if (_applySoon.IsEnabled)
             {
                 _applySoon.Stop();
@@ -79,8 +81,14 @@ internal sealed class SettingsWindow : Window
         if (Theme.IsLight != _builtLight) Build();
     }
 
+    private void OnLanguageChanged()
+    {
+        Title = Lang.T("Configuración de CleanDock", "CleanDock Settings");
+        Build();
+    }
+
     /// <summary>Opens the window, or brings it forward if it's already open.</summary>
-    public static void Open(DockConfig config, Action apply, Action editFile, Action reload, string section = "Dock")
+    public static void Open(DockConfig config, Action apply, Action editFile, Action reload, string section = "dock")
     {
         if (_current is not null)
         {
@@ -115,8 +123,8 @@ internal sealed class SettingsWindow : Window
         // ---- Sidebar: the sections
         var sidebar = new StackPanel { Background = Sidebar, Margin = new Thickness(0) };
         sidebar.Children.Add(new Border { Height = 44, Background = Brushes.Transparent }); // room to drag the window
-        foreach (var (name, glyph, color) in Sections)
-            sidebar.Children.Add(SectionButton(name, glyph, color));
+        foreach (var (id, glyph, color) in Sections)
+            sidebar.Children.Add(SectionButton(id, glyph, color));
         var sidebarHost = new Border { Background = Sidebar, Child = sidebar };
         sidebarHost.MouseLeftButtonDown += (_, e) =>
         {
@@ -128,7 +136,7 @@ internal sealed class SettingsWindow : Window
         var header = new Grid { Height = 52, Background = Brushes.Transparent };
         header.Children.Add(new TextBlock
         {
-            Text = _section,
+            Text = SectionName(_section),
             Foreground = Text,
             FontFamily = TextFont,
             FontSize = 17,
@@ -156,17 +164,29 @@ internal sealed class SettingsWindow : Window
         Content = root;
     }
 
-    private static readonly (string Name, string Glyph, Color Color)[] Sections =
+    private static readonly (string Id, string Glyph, Color Color)[] Sections =
     [
-        ("Dock", "", Color.FromRgb(0x2F, 0x7B, 0xF6)),
-        ("Barra de menú", "", Color.FromRgb(0x5E, 0x5C, 0xE6)),
-        ("Launchpad", "", Color.FromRgb(0xF2, 0x8A, 0x1C)),
-        ("Apariencia", "", Color.FromRgb(0x34, 0x34, 0x3A)),
-        ("Inicio", "\uE7E8", Color.FromRgb(0x30, 0xB1, 0x58)),
-        ("Avanzado", "\uE713", Color.FromRgb(0x8E, 0x8E, 0x93)),
+        ("dock", "", Color.FromRgb(0x2F, 0x7B, 0xF6)),
+        ("menubar", "", Color.FromRgb(0x5E, 0x5C, 0xE6)),
+        ("launchpad", "", Color.FromRgb(0xF2, 0x8A, 0x1C)),
+        ("appearance", "", Color.FromRgb(0x34, 0x34, 0x3A)),
+        ("startup", "\uE7E8", Color.FromRgb(0x30, 0xB1, 0x58)),
+        ("language", "\uE774", Color.FromRgb(0x0A, 0x84, 0xFF)),
+        ("advanced", "\uE713", Color.FromRgb(0x8E, 0x8E, 0x93)),
     ];
 
-    private FrameworkElement SectionButton(string name, string glyph, Color color)
+    private static string SectionName(string id) => id switch
+    {
+        "dock" => "Dock",
+        "menubar" => Lang.T("Barra de menú", "Menu Bar"),
+        "launchpad" => "Launchpad",
+        "appearance" => Lang.T("Apariencia", "Appearance"),
+        "startup" => Lang.T("Inicio", "Startup"),
+        "language" => Lang.T("Idioma", "Language"),
+        _ => Lang.T("Avanzado", "Advanced"),
+    };
+
+    private FrameworkElement SectionButton(string id, string glyph, Color color)
     {
         var icon = new Border
         {
@@ -186,10 +206,10 @@ internal sealed class SettingsWindow : Window
         };
         var label = new TextBlock
         {
-            Text = name,
+            Text = SectionName(id),
             FontFamily = TextFont,
             FontSize = 13,
-            Foreground = name == _section ? Brushes.White : Text,
+            Foreground = id == _section ? Brushes.White : Text,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(10, 0, 0, 0),
         };
@@ -203,15 +223,15 @@ internal sealed class SettingsWindow : Window
             Padding = new Thickness(8, 5, 8, 5),
             Margin = new Thickness(10, 1, 10, 1),
             CornerRadius = new CornerRadius(6),
-            Background = name == _section ? Accent : Brushes.Transparent,
+            Background = id == _section ? Accent : Brushes.Transparent,
             Cursor = Cursors.Hand,
         };
         // On the press, and marked handled: the sidebar around it drags the window, and a drag swallows the release.
         button.MouseLeftButtonDown += (_, e) =>
         {
             e.Handled = true;
-            if (_section == name) return;
-            _section = name;
+            if (_section == id) return;
+            _section = id;
             Build();
         };
         return button;
@@ -258,126 +278,139 @@ internal sealed class SettingsWindow : Window
     {
         switch (section)
         {
-            case "Dock":
-                yield return Caption("Tamaño");
+            case "dock":
+                yield return Caption(Lang.T("Tamaño", "Size"));
                 yield return GroupOf(
-                    Row("Tamaño de los iconos", SliderRow((_config.IconSize - 32) / 64.0, "Pequeño", "Grande", v =>
+                    Row(Lang.T("Tamaño de los iconos", "Icon size"), SliderRow((_config.IconSize - 32) / 64.0, Lang.T("Pequeño", "Small"), Lang.T("Grande", "Large"), v =>
                     {
                         _config.IconSize = (int)Math.Round(32 + v * 64);
                         ApplySoon();
                     })),
-                    Row("Ampliación al pasar el ratón", SliderRow((_config.Magnification - 1) / 1.5, "Nada", "Máxima", v =>
+                    Row(Lang.T("Ampliación al pasar el ratón", "Magnification on hover"), SliderRow((_config.Magnification - 1) / 1.5, Lang.T("Nada", "Off"), Lang.T("Máxima", "Max"), v =>
                     {
                         _config.Magnification = Math.Round(1 + v * 1.5, 2);
                         ApplySoon();
                     })));
-                yield return Caption("Posición");
+                yield return Caption(Lang.T("Posición", "Position"));
                 yield return GroupOf(
-                    Row("Posición en la pantalla", Segmented(
-                        [("Izquierda", "left"), ("Abajo", "bottom"), ("Derecha", "right")], _config.Position, value =>
+                    Row(Lang.T("Posición en la pantalla", "Position on screen"), Segmented(
+                        [(Lang.T("Izquierda", "Left"), "left"), (Lang.T("Abajo", "Bottom"), "bottom"), (Lang.T("Derecha", "Right"), "right")], _config.Position, value =>
                         {
                             _config.Position = value;
                             _apply();
                         })),
-                    Row("Ocultar y mostrar el Dock automáticamente", Toggle(_config.AutoHide, on =>
+                    Row(Lang.T("Ocultar y mostrar el Dock automáticamente", "Automatically hide and show the Dock"), Toggle(_config.AutoHide, on =>
                     {
                         _config.AutoHide = on;
                         _apply();
-                    }), "Se esconde y sale al llevar el ratón al borde."));
-                yield return Caption("Barra de tareas de Windows");
+                    }), Lang.T("Se esconde y sale al llevar el ratón al borde.", "It hides, and comes back when the pointer reaches the edge.")));
+                yield return Caption(Lang.T("Barra de tareas de Windows", "Windows taskbar"));
                 yield return GroupOf(
-                    Row("Ocultar la barra de tareas de Windows", Toggle(_config.HideTaskbar, on =>
+                    Row(Lang.T("Ocultar la barra de tareas de Windows", "Hide the Windows taskbar"), Toggle(_config.HideTaskbar, on =>
                     {
                         _config.HideTaskbar = on;
                         _apply();
-                    }), "El Dock ocupa su lugar. Vuelve a salir al cerrar CleanDock."));
+                    }), Lang.T("El Dock ocupa su lugar. Vuelve a salir al cerrar CleanDock.", "The Dock takes its place. It comes back when CleanDock closes.")));
                 break;
 
-            case "Barra de menú":
-                yield return Caption("Barra de menú");
+            case "menubar":
+                yield return Caption(Lang.T("Barra de menú", "Menu bar"));
                 yield return GroupOf(
-                    Row("Mostrar la barra de menú", Toggle(_config.ShowMenuBar, on =>
+                    Row(Lang.T("Mostrar la barra de menú", "Show the menu bar"), Toggle(_config.ShowMenuBar, on =>
                     {
                         _config.ShowMenuBar = on;
                         _apply();
-                    }), "Arriba: la app de delante, el wifi, el volumen y la hora."),
-                    Row("Solo en el escritorio", Toggle(_config.MenuBarOnlyOnDesktop, on =>
+                    }), Lang.T("Arriba: la app de delante, el wifi, el volumen y la hora.", "At the top: the app in front, Wi-Fi, volume and the time.")),
+                    Row(Lang.T("Solo en el escritorio", "Only on the desktop"), Toggle(_config.MenuBarOnlyOnDesktop, on =>
                     {
                         _config.MenuBarOnlyOnDesktop = on;
                         _apply();
-                    }), "Las ventanas la tapan; se ve donde se ve el fondo de pantalla."));
-                yield return Caption("Aspecto");
+                    }), Lang.T("Las ventanas la tapan; se ve donde se ve el fondo de pantalla.", "Windows cover it; it shows wherever the wallpaper shows.")));
+                yield return Caption(Lang.T("Aspecto", "Look"));
                 yield return GroupOf(
-                    Row("Difuminar lo que hay detrás", Toggle(_config.MenuBarBlur, on =>
+                    Row(Lang.T("Difuminar lo que hay detrás", "Blur what's behind"), Toggle(_config.MenuBarBlur, on =>
                     {
                         _config.MenuBarBlur = on;
                         _apply();
-                    }), "Sin difuminar, el escritorio se ve nítido a través de la barra."));
+                    }), Lang.T("Sin difuminar, el escritorio se ve nítido a través de la barra.", "Without blur, the desktop shows sharp through the bar.")));
                 break;
 
-            case "Launchpad":
+            case "launchpad":
                 var hidden = _config.HiddenApps.Count;
-                yield return Caption("Tecla Windows");
+                yield return Caption(Lang.T("Tecla Windows", "Windows key"));
                 yield return GroupOf(
-                    Row("La tecla Windows abre el Launchpad", Toggle(_config.LaunchpadOnWinKey, on =>
+                    Row(Lang.T("La tecla Windows abre el Launchpad", "The Windows key opens Launchpad"), Toggle(_config.LaunchpadOnWinKey, on =>
                     {
                         _config.LaunchpadOnWinKey = on;
                         _apply();
-                    }), "Si se desactiva, la tecla Windows abre el menú Inicio de siempre."));
-                yield return Caption("Apps ocultas");
+                    }), Lang.T("Si se desactiva, la tecla Windows abre el menú Inicio de siempre.", "When off, the Windows key opens the usual Start menu.")));
+                yield return Caption(Lang.T("Apps ocultas", "Hidden apps"));
                 yield return GroupOf(
-                    Row(hidden == 0 ? "No hay apps ocultas" : hidden == 1 ? "1 app oculta" : $"{hidden} apps ocultas",
-                        PushButton("Volver a mostrarlas", hidden > 0, () =>
+                    Row(hidden == 0 ? Lang.T("No hay apps ocultas", "No hidden apps") : hidden == 1 ? Lang.T("1 app oculta", "1 hidden app") : Lang.T($"{hidden} apps ocultas", $"{hidden} hidden apps"),
+                        PushButton(Lang.T("Volver a mostrarlas", "Show them again"), hidden > 0, () =>
                         {
                             _config.HiddenApps.Clear();
                             _apply();
                             Build();
-                        }), "Se ocultan con clic derecho en una app del Launchpad."));
+                        }), Lang.T("Se ocultan con clic derecho en una app del Launchpad.", "Hide apps by right-clicking them in Launchpad.")));
                 break;
 
-            case "Apariencia":
-                yield return Caption("Tema");
+            case "appearance":
+                yield return Caption(Lang.T("Tema", "Theme"));
                 yield return GroupOf(
-                    Row("Aspecto", Segmented(
-                        [("Claro", "light"), ("Oscuro", "dark"), ("Automático", "auto")], _config.Theme, value =>
+                    Row(Lang.T("Aspecto", "Appearance"), Segmented(
+                        [(Lang.T("Claro", "Light"), "light"), (Lang.T("Oscuro", "Dark"), "dark"), (Lang.T("Automático", "Auto"), "auto")], _config.Theme, value =>
                         {
                             _config.Theme = value;
                             _apply();
-                        }), "Automático sigue el modo claro u oscuro de Windows."));
-                yield return Caption("Cristal");
+                        }), Lang.T("Automático sigue el modo claro u oscuro de Windows.", "Auto follows Windows' light or dark mode.")));
+                yield return Caption(Lang.T("Cristal", "Glass"));
                 yield return GroupOf(
-                    Row("Transparencia", SliderRow(_config.Transparency, "Menos", "Más", v =>
+                    Row(Lang.T("Transparencia", "Transparency"), SliderRow(_config.Transparency, Lang.T("Menos", "Less"), Lang.T("Más", "More"), v =>
                     {
                         _config.Transparency = Math.Round(v, 2);
                         ApplySoon();
-                    }), "Del Dock, la barra de menú y los menús."),
-                    Row("Difuminar lo que hay detrás", Toggle(_config.Blur, on =>
+                    }), Lang.T("Del Dock, la barra de menú y los menús.", "Of the Dock, the menu bar and menus.")),
+                    Row(Lang.T("Difuminar lo que hay detrás", "Blur what's behind"), Toggle(_config.Blur, on =>
                     {
                         _config.Blur = on;
                         _apply();
-                    }), "Del Dock y los menús. La barra de menú tiene el suyo en su sección."));
+                    }), Lang.T("Del Dock y los menús. La barra de menú tiene el suyo en su sección.", "Of the Dock and menus. The menu bar has its own in its section.")));
                 break;
 
-            case "Inicio":
-                yield return Caption("Al encender el ordenador");
+            case "startup":
+                yield return Caption(Lang.T("Al encender el ordenador", "When the computer starts"));
                 yield return GroupOf(
-                    Row("Abrir CleanDock automáticamente", Toggle(AutoStart.IsOn, AutoStart.Set),
-                        "CleanDock se abre solo al encender el ordenador o al iniciar sesión, con esta copia del programa."));
+                    Row(Lang.T("Abrir CleanDock automáticamente", "Open CleanDock automatically"), Toggle(AutoStart.IsOn, AutoStart.Set),
+                        Lang.T("CleanDock se abre solo al encender el ordenador o al iniciar sesión, con esta copia del programa.",
+                               "CleanDock opens by itself when the computer starts or you sign in, from this copy of the program.")));
                 break;
 
-            case "Avanzado":
-                yield return Caption("Apps fijadas");
+            case "language":
+                yield return Caption(Lang.T("Idioma de CleanDock", "CleanDock's language"));
                 yield return GroupOf(
-                    Row("Editar el archivo de configuración", PushButton("Abrir…", true, _editFile),
-                        "Para cambiar las apps fijadas a mano. Se abre en el Bloc de notas."),
-                    Row("Aplicar los cambios del archivo", PushButton("Recargar", true, () =>
+                    Row(Lang.T("Idioma", "Language"), Segmented(
+                        [("Español", "es"), ("English", "en"), (Lang.T("Automático", "Auto"), "auto")], _config.Language, value =>
+                        {
+                            _config.Language = value;
+                            _apply();
+                        }), Lang.T("Automático usa el idioma de Windows: español si Windows está en español y si no, inglés.",
+                                   "Auto uses Windows' language: Spanish if Windows is in Spanish, English otherwise.")));
+                break;
+
+            case "advanced":
+                yield return Caption(Lang.T("Apps fijadas", "Pinned apps"));
+                yield return GroupOf(
+                    Row(Lang.T("Editar el archivo de configuración", "Edit the settings file"), PushButton(Lang.T("Abrir…", "Open…"), true, _editFile),
+                        Lang.T("Para cambiar las apps fijadas a mano. Se abre en el Bloc de notas.", "To change the pinned apps by hand. It opens in Notepad.")),
+                    Row(Lang.T("Aplicar los cambios del archivo", "Apply the file's changes"), PushButton(Lang.T("Recargar", "Reload"), true, () =>
                     {
                         Close();
                         _reload();
                     })));
                 yield return new TextBlock
                 {
-                    Text = $"CleanDock {Version} · Un dock y una barra de menú para Windows",
+                    Text = $"CleanDock {Version} · " + Lang.T("Un dock y una barra de menú para Windows", "A dock and menu bar for Windows"),
                     Foreground = Dim,
                     FontFamily = TextFont,
                     FontSize = 12,

@@ -98,7 +98,7 @@ internal sealed class Launchpad : Window
         };
         _placeholder = new TextBlock
         {
-            Text = "Buscar",
+            Text = Lang.T("Buscar", "Search"),
             Foreground = new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)),
             FontFamily = _search.FontFamily,
             FontSize = 15,
@@ -245,7 +245,7 @@ internal sealed class Launchpad : Window
         {
             ((Grid)_pages.Children[0]).Children.Add(new TextBlock
             {
-                Text = "Sin resultados",
+                Text = Lang.T("Sin resultados", "No results"),
                 Foreground = new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)),
                 FontSize = 20,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -401,8 +401,8 @@ internal sealed class Launchpad : Window
         var pinned = _config.Apps.Any(p => string.Equals(Environment.ExpandEnvironmentVariables(p.Path), app.Target, StringComparison.OrdinalIgnoreCase));
         var entries = new List<MenuEntry>
         {
-            new("Abrir", () => Open(app)),
-            new("Mantener en el Dock", () =>
+            new(Lang.T("Abrir", "Open"), () => Open(app)),
+            new(Lang.T("Mantener en el Dock", "Keep in Dock"), () =>
             {
                 if (pinned) _config.Apps.RemoveAll(p => string.Equals(Environment.ExpandEnvironmentVariables(p.Path), app.Target, StringComparison.OrdinalIgnoreCase));
                 else _config.Apps.Add(new PinnedApp { Name = app.Name, Path = app.Target });
@@ -410,13 +410,13 @@ internal sealed class Launchpad : Window
                 _onConfigChanged();
             }) { IsChecked = pinned },
             MenuEntry.Separator(),
-            new("Ocultar del Launchpad", () =>
+            new(Lang.T("Ocultar del Launchpad", "Hide from Launchpad"), () =>
             {
                 _config.HiddenApps.Add(app.Id);
                 _config.Save();
                 ShowApps();
             }),
-            new("Desinstalar…", () => Uninstall(app)),
+            new(Lang.T("Desinstalar…", "Uninstall…"), () => Uninstall(app)),
         };
 
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
@@ -435,8 +435,9 @@ internal sealed class Launchpad : Window
         {
             _confirming = true;
             var openSettings = MessageBox.Show(this,
-                $"No he encontrado el desinstalador de «{app.Name}».\n\n¿Quieres abrir la lista de apps instaladas de Windows para desinstalarla desde ahí?",
-                "Desinstalar", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes;
+                Lang.T($"No he encontrado el desinstalador de «{app.Name}».\n\n¿Quieres abrir la lista de apps instaladas de Windows para desinstalarla desde ahí?",
+                       $"I couldn't find the uninstaller for “{app.Name}”.\n\nDo you want to open Windows' list of installed apps to uninstall it from there?"),
+                Lang.T("Desinstalar", "Uninstall"), MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes;
             _confirming = false;
             if (!openSettings) return;
             FadeOutAndClose(giveFocusBack: false);
@@ -445,10 +446,10 @@ internal sealed class Launchpad : Window
         }
 
         var question = kind == Uninstaller.Kind.Store
-            ? $"¿Quieres desinstalar «{app.Name}»?\n\nSe borrará del equipo con sus datos."
-            : $"¿Quieres desinstalar «{app.Name}»?\n\nSe abrirá su desinstalador.";
+            ? Lang.T($"¿Quieres desinstalar «{app.Name}»?\n\nSe borrará del equipo con sus datos.", $"Do you want to uninstall “{app.Name}”?\n\nIt will be removed from this computer with its data.")
+            : Lang.T($"¿Quieres desinstalar «{app.Name}»?\n\nSe abrirá su desinstalador.", $"Do you want to uninstall “{app.Name}”?\n\nIts uninstaller will open.");
         _confirming = true;
-        var yes = MessageBox.Show(this, question, "Desinstalar", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        var yes = MessageBox.Show(this, question, Lang.T("Desinstalar", "Uninstall"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
         _confirming = false;
         if (!yes) return;
 
@@ -457,7 +458,7 @@ internal sealed class Launchpad : Window
         if (kind == Uninstaller.Kind.Program)
         {
             try { Uninstaller.RunUninstaller(command!); }
-            catch (Exception ex) { MessageBox.Show($"No se pudo abrir el desinstalador de «{app.Name}».\n\n{ex.Message}", "CleanDock", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            catch (Exception ex) { MessageBox.Show(Lang.T($"No se pudo abrir el desinstalador de «{app.Name}».", $"Couldn't open the uninstaller for “{app.Name}”.") + $"\n\n{ex.Message}", "CleanDock", MessageBoxButton.OK, MessageBoxImage.Warning); }
             return;
         }
 
@@ -467,7 +468,7 @@ internal sealed class Launchpad : Window
             var error = Uninstaller.RemoveStoreApp(app);
             AppCatalog.Forget();
             if (error is not null)
-                dispatcher.BeginInvoke(() => MessageBox.Show($"No se pudo desinstalar «{app.Name}».\n\n{error}", "CleanDock", MessageBoxButton.OK, MessageBoxImage.Warning));
+                dispatcher.BeginInvoke(() => MessageBox.Show(Lang.T($"No se pudo desinstalar «{app.Name}».", $"Couldn't uninstall “{app.Name}”.") + $"\n\n{error}", "CleanDock", MessageBoxButton.OK, MessageBoxImage.Warning));
         });
     }
 
@@ -479,7 +480,7 @@ internal sealed class Launchpad : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"No se pudo abrir «{app.Name}».\n\n{ex.Message}", "CleanDock", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Lang.T($"No se pudo abrir «{app.Name}».", $"Couldn't open “{app.Name}”.") + $"\n\n{ex.Message}", "CleanDock", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         FadeOutAndClose(giveFocusBack: false);
     }

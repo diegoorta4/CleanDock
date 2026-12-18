@@ -47,7 +47,7 @@ internal sealed class TopBar : Window
     private int _tick;
 
     private DockItem? _activeApp;
-    private string _activeName = "Escritorio";
+    private string _activeName = Lang.T("Escritorio", "Desktop");
 
     // A click on the item whose menu is open closes it (the menu's own hook closes it first); don't reopen it.
     private Border? _openItem;
@@ -59,15 +59,17 @@ internal sealed class TopBar : Window
 
     static TopBar()
     {
-        // A new look: make the bar again with the new colors, in the same place.
-        Theme.Changed += () =>
+        // A new look or language: make the bar again with the new colors and texts, in the same place.
+        Theme.Changed += Remake;
+        Lang.Changed += Remake;
+        static void Remake()
         {
             if (_current is not { } old) return;
             var (config, launchpad, settings, autoHide) = (old._config, old._openLaunchpad, old._openSettings, old._autoHide);
             old.Close();
             _current = new TopBar(config, launchpad, settings, autoHide);
             _current.Show();
-        };
+        }
     }
 
     /// <summary>Blurs what's behind the bar, or not, as its own setting says.</summary>
@@ -277,9 +279,9 @@ internal sealed class TopBar : Window
 
     private void UpdateClock()
     {
-        // "jue 17 dic  10:42", without the dots Spanish abbreviations carry.
+        // "jue 17 dic  10:42" or "Thu 17 Dec  10:42", without the dots Spanish abbreviations carry.
         var now = DateTime.Now;
-        var culture = CultureInfo.CurrentCulture;
+        var culture = Lang.Culture;
         var day = culture.DateTimeFormat.GetAbbreviatedDayName(now.DayOfWeek).TrimEnd('.');
         var month = culture.DateTimeFormat.GetAbbreviatedMonthName(now.Month).TrimEnd('.');
         var text = $"{day} {now.Day} {month}   {now:HH:mm}";
@@ -334,7 +336,7 @@ internal sealed class TopBar : Window
         string name;
         if (AppWindows.IsDesktop(hwnd))
         {
-            name = "Escritorio";
+            name = Lang.T("Escritorio", "Desktop");
         }
         else
         {
@@ -371,26 +373,26 @@ internal sealed class TopBar : Window
 
     private void ShowSystemMenu(Border item) => ShowMenu(item,
     [
-        new("Acerca de este equipo", () => OpenUri("ms-settings:about")),
+        new(Lang.T("Acerca de este equipo", "About This PC"), () => OpenUri("ms-settings:about")),
         MenuEntry.Separator(),
-        new("Configuración del sistema…", () => OpenUri("ms-settings:")),
-        new("Configuración de CleanDock…", _openSettings),
+        new(Lang.T("Configuración del sistema…", "System Settings…"), () => OpenUri("ms-settings:")),
+        new(Lang.T("Configuración de CleanDock…", "CleanDock Settings…"), _openSettings),
         MenuEntry.Separator(),
-        new("Suspender", () => SetSuspendState(false, false, false)),
-        new("Reiniciar…", () => ConfirmDialog.Ask("¿Seguro que quieres reiniciar el equipo ahora?",
-            s => $"Si no haces nada, el equipo se reiniciará automáticamente en {Seconds(s)}.", "Reiniciar", "\uE72C", 60,
+        new(Lang.T("Suspender", "Sleep"), () => SetSuspendState(false, false, false)),
+        new(Lang.T("Reiniciar…", "Restart…"), () => ConfirmDialog.Ask(Lang.T("¿Seguro que quieres reiniciar el equipo ahora?", "Are you sure you want to restart your computer now?"),
+            s => Lang.T($"Si no haces nada, el equipo se reiniciará automáticamente en {Seconds(s)}.", $"If you do nothing, the computer will restart automatically in {Seconds(s)}."), Lang.T("Reiniciar", "Restart"), "\uE72C", 60,
             () => RunHidden("shutdown.exe", "/r /t 0"))),
-        new("Apagar…", () => ConfirmDialog.Ask("¿Seguro que quieres apagar el equipo ahora?",
-            s => $"Si no haces nada, el equipo se apagará automáticamente en {Seconds(s)}.", "Apagar", "\uE7E8", 60,
+        new(Lang.T("Apagar…", "Shut Down…"), () => ConfirmDialog.Ask(Lang.T("¿Seguro que quieres apagar el equipo ahora?", "Are you sure you want to shut down your computer now?"),
+            s => Lang.T($"Si no haces nada, el equipo se apagará automáticamente en {Seconds(s)}.", $"If you do nothing, the computer will shut down automatically in {Seconds(s)}."), Lang.T("Apagar", "Shut Down"), "\uE7E8", 60,
             () => RunHidden("shutdown.exe", "/s /t 0"))),
         MenuEntry.Separator(),
-        new("Bloquear pantalla", () => LockWorkStation()),
-        new("Cerrar sesión…", () => ConfirmDialog.Ask("¿Seguro que quieres cerrar la sesión y salir de todas las apps?",
-            s => $"Si no haces nada, la sesión se cerrará automáticamente en {Seconds(s)}.", "Cerrar sesión", "\uE77B", 60,
+        new(Lang.T("Bloquear pantalla", "Lock Screen"), () => LockWorkStation()),
+        new(Lang.T("Cerrar sesión…", "Sign Out…"), () => ConfirmDialog.Ask(Lang.T("¿Seguro que quieres cerrar la sesión y salir de todas las apps?", "Are you sure you want to sign out and quit all apps?"),
+            s => Lang.T($"Si no haces nada, la sesión se cerrará automáticamente en {Seconds(s)}.", $"If you do nothing, you will be signed out automatically in {Seconds(s)}."), Lang.T("Cerrar sesión", "Sign Out"), "\uE77B", 60,
             () => ExitWindowsEx(EWX_LOGOFF, 0))),
     ]);
 
-    private static string Seconds(int s) => s == 1 ? "1 segundo" : $"{s} segundos";
+    private static string Seconds(int s) => s == 1 ? Lang.T("1 segundo", "1 second") : Lang.T($"{s} segundos", $"{s} seconds");
 
     private void ShowAppMenu(Border item)
     {
@@ -398,17 +400,17 @@ internal sealed class TopBar : Window
         var app = _activeApp;
         if (app is null)
         {
-            ShowMenu(item, [new("Mostrar todo", ShowAll)]);
+            ShowMenu(item, [new(Lang.T("Mostrar todo", "Show All"), ShowAll)]);
             return;
         }
 
         ShowMenu(item,
         [
-            new($"Ocultar {app.Name}", () => app.Windows.ForEach(AppWindows.Minimize)),
-            new("Ocultar las demás", () => HideOthers(app)),
-            new("Mostrar todo", ShowAll),
+            new(Lang.T($"Ocultar {app.Name}", $"Hide {app.Name}"), () => app.Windows.ForEach(AppWindows.Minimize)),
+            new(Lang.T("Ocultar las demás", "Hide Others"), () => HideOthers(app)),
+            new(Lang.T("Mostrar todo", "Show All"), ShowAll),
             MenuEntry.Separator(),
-            new($"Salir de {app.Name}", () => app.Windows.ForEach(AppWindows.Close)),
+            new(Lang.T($"Salir de {app.Name}", $"Quit {app.Name}"), () => app.Windows.ForEach(AppWindows.Close)),
         ]);
     }
 
@@ -429,15 +431,15 @@ internal sealed class TopBar : Window
         var status = network.Kind switch
         {
             SystemStatus.NetworkKind.Wifi => $"Wi-Fi: {network.Name} ({network.Signal} %)",
-            SystemStatus.NetworkKind.Ethernet => "Conectado por cable",
-            _ => "Sin conexión",
+            SystemStatus.NetworkKind.Ethernet => Lang.T("Conectado por cable", "Connected by cable"),
+            _ => Lang.T("Sin conexión", "Not connected"),
         };
         ShowMenu(item,
         [
             new(status),
             MenuEntry.Separator(),
-            new("Redes disponibles…", () => PressKeys(VK_LWIN, (byte)'A')),
-            new("Configuración de red…", () => OpenUri("ms-settings:network")),
+            new(Lang.T("Redes disponibles…", "Available Networks…"), () => PressKeys(VK_LWIN, (byte)'A')),
+            new(Lang.T("Configuración de red…", "Network Settings…"), () => OpenUri("ms-settings:network")),
         ]);
     }
 
@@ -447,13 +449,13 @@ internal sealed class TopBar : Window
         var volume = SystemStatus.Volume();
         if (volume is null)
         {
-            ShowMenu(item, [new("Sin salida de sonido"), MenuEntry.Separator(), new("Configuración de sonido…", () => OpenUri("ms-settings:sound"))]);
+            ShowMenu(item, [new(Lang.T("Sin salida de sonido", "No sound output")), MenuEntry.Separator(), new(Lang.T("Configuración de sonido…", "Sound Settings…"), () => OpenUri("ms-settings:sound"))]);
             return;
         }
 
         var title = new TextBlock
         {
-            Text = "Sonido",
+            Text = Lang.T("Sonido", "Sound"),
             Foreground = TextBrush,
             FontFamily = TextFont,
             FontSize = 13,
@@ -483,7 +485,7 @@ internal sealed class TopBar : Window
             new("") { Content = title },
             new("") { Content = row },
             MenuEntry.Separator(),
-            new("Configuración de sonido…", () => OpenUri("ms-settings:sound")),
+            new(Lang.T("Configuración de sonido…", "Sound Settings…"), () => OpenUri("ms-settings:sound")),
         ]);
     }
     private void ShowBatteryMenu(Border item)
@@ -492,10 +494,10 @@ internal sealed class TopBar : Window
         if (battery is not { } b) return;
         ShowMenu(item,
         [
-            new($"Batería: {b.Percent} %"),
-            new(b.Charging ? "Conectado a la corriente" : "Usando la batería"),
+            new(Lang.T($"Batería: {b.Percent} %", $"Battery: {b.Percent}%")),
+            new(b.Charging ? Lang.T("Conectado a la corriente", "Power adapter connected") : Lang.T("Usando la batería", "On battery power")),
             MenuEntry.Separator(),
-            new("Configuración de energía…", () => OpenUri("ms-settings:powersleep")),
+            new(Lang.T("Configuración de energía…", "Power Settings…"), () => OpenUri("ms-settings:powersleep")),
         ]);
     }
 

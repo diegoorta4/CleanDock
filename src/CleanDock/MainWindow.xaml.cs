@@ -134,7 +134,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"No se pudo leer la configuración:\n{DockConfig.FilePath}\n\n{ex.Message}",
+            MessageBox.Show(Lang.T("No se pudo leer la configuración:", "Couldn't read the settings:") + $"\n{DockConfig.FilePath}\n\n{ex.Message}",
                 "CleanDock", MessageBoxButton.OK, MessageBoxImage.Warning);
             _config = new DockConfig();
         }
@@ -144,6 +144,7 @@ public partial class MainWindow : Window
     /// <summary>Puts the current settings into effect (after loading them, or as the settings window changes them).</summary>
     private void ApplyConfig()
     {
+        Lang.Apply(_config);
         Theme.Apply(_config);
         _edge = _config.Edge;
         Genie.Edge = _edge;
@@ -483,7 +484,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"No se pudo abrir «{item.Name}»:\n{item.Target}\n\n{ex.Message}",
+            MessageBox.Show(Lang.T($"No se pudo abrir «{item.Name}»:", $"Couldn't open “{item.Name}”:") + $"\n{item.Target}\n\n{ex.Message}",
                 "CleanDock", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -520,18 +521,18 @@ public partial class MainWindow : Window
 
         var options = new List<MenuEntry>
         {
-            new("Mantener en el Dock", () => TogglePin(item)) { IsChecked = item.Pin is not null },
+            new(Lang.T("Mantener en el Dock", "Keep in Dock"), () => TogglePin(item)) { IsChecked = item.Pin is not null },
         };
         if (File.Exists(item.Target) || Directory.Exists(item.Target))
-            options.Add(new MenuEntry("Mostrar en el Explorador", () => ShowInExplorer(item.Target)));
-        entries.Add(new MenuEntry("Opciones") { Children = options });
+            options.Add(new MenuEntry(Lang.T("Mostrar en el Explorador", "Show in File Explorer"), () => ShowInExplorer(item.Target)));
+        entries.Add(new MenuEntry(Lang.T("Opciones", "Options")) { Children = options });
 
-        entries.Add(new MenuEntry(item.IsRunning ? "Nueva ventana" : "Abrir", () => Launch(item)));
+        entries.Add(new MenuEntry(item.IsRunning ? Lang.T("Nueva ventana", "New Window") : Lang.T("Abrir", "Open"), () => Launch(item)));
 
         if (item.IsRunning)
         {
             entries.Add(MenuEntry.Separator());
-            entries.Add(new MenuEntry("Salir", () => item.Windows.ForEach(AppWindows.Close)));
+            entries.Add(new MenuEntry(Lang.T("Salir", "Quit"), () => item.Windows.ForEach(AppWindows.Close)));
         }
 
         // The dock's own options (and quitting CleanDock), reachable from any icon.
@@ -547,10 +548,10 @@ public partial class MainWindow : Window
     /// </summary>
     private List<MenuEntry> BuildDockMenu() =>
     [
-        new("Configuración de CleanDock…", OpenSettings),
-        new("Abrir el Launchpad", OpenLaunchpad),
+        new(Lang.T("Configuración de CleanDock…", "CleanDock Settings…"), OpenSettings),
+        new(Lang.T("Abrir el Launchpad", "Open Launchpad"), OpenLaunchpad),
         MenuEntry.Separator(),
-        new("Salir de CleanDock", () => Application.Current.Shutdown()),
+        new(Lang.T("Salir de CleanDock", "Quit CleanDock"), () => Application.Current.Shutdown()),
     ];
 
     /// <summary>Opens a menu above an icon (or the dock), clear of a magnified icon.</summary>
@@ -569,7 +570,7 @@ public partial class MainWindow : Window
         Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
 
     /// <summary>CleanDock's settings window; every change takes effect at once.</summary>
-    private void OpenSettings() => OpenSettingsAt("Dock");
+    private void OpenSettings() => OpenSettingsAt("dock");
 
     private void OpenSettingsAt(string section)
     {
@@ -582,7 +583,7 @@ public partial class MainWindow : Window
         {
             // The file was edited by hand: read it again and reopen where the user was.
             LoadConfig();
-            OpenSettingsAt("Avanzado");
+            OpenSettingsAt("advanced");
         }, section);
     }
 
