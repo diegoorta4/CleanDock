@@ -541,56 +541,14 @@ public partial class MainWindow : Window
         return entries;
     }
 
-    /// <summary>The dock's own menu, from a right-click on its edges.</summary>
+    /// <summary>
+    /// The dock's own menu, from a right-click on its edges: kept short on purpose. Every option lives in
+    /// the settings window, sorted into sections.
+    /// </summary>
     private List<MenuEntry> BuildDockMenu() =>
     [
-        new("Ocultar automáticamente", () =>
-        {
-            _config.AutoHide = !_config.AutoHide;
-            _config.Save();
-        }) { IsChecked = _config.AutoHide },
-
-        new("Ampliación", () =>
-        {
-            _config.Magnification = _config.Magnification > 1 ? 1 : 1.6;
-            _config.Save();
-            LoadConfig();
-        }) { IsChecked = _config.Magnification > 1 },
-
-        new("Ocultar la barra de Windows", () =>
-        {
-            _config.HideTaskbar = !_config.HideTaskbar;
-            _config.Save();
-            if (_config.HideTaskbar) Taskbar.Hide();
-            else Taskbar.Restore();
-        }) { IsChecked = _config.HideTaskbar },
-
-        new("Mostrar la barra de menú", () =>
-        {
-            _config.ShowMenuBar = !_config.ShowMenuBar;
-            _config.Save();
-            TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, OpenSettings);
-        }) { IsChecked = _config.ShowMenuBar },
-
-        new("Barra de menú solo en el escritorio", () =>
-        {
-            _config.MenuBarOnlyOnDesktop = !_config.MenuBarOnlyOnDesktop;
-            _config.Save();
-            TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, OpenSettings);
-        }) { IsChecked = _config.MenuBarOnlyOnDesktop },
-
-        new("La tecla Windows abre el Launchpad", () =>
-        {
-            _config.LaunchpadOnWinKey = !_config.LaunchpadOnWinKey;
-            _config.Save();
-            ApplyWinKeySetting();
-        }) { IsChecked = _config.LaunchpadOnWinKey },
-
-        MenuEntry.Separator(),
         new("Configuración de CleanDock…", OpenSettings),
         new("Abrir el Launchpad", OpenLaunchpad),
-        new("Editar apps fijadas…", EditConfig),
-        new("Recargar", LoadConfig),
         MenuEntry.Separator(),
         new("Salir de CleanDock", () => Application.Current.Shutdown()),
     ];
@@ -611,14 +569,21 @@ public partial class MainWindow : Window
         Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
 
     /// <summary>CleanDock's settings window; every change takes effect at once.</summary>
-    private void OpenSettings()
+    private void OpenSettings() => OpenSettingsAt("Dock");
+
+    private void OpenSettingsAt(string section)
     {
         DockMenu.CloseAll();
         SettingsWindow.Open(_config, () =>
         {
             _config.Save();
             ApplyConfig();
-        }, EditConfig);
+        }, EditConfig, () =>
+        {
+            // The file was edited by hand: read it again and reopen where the user was.
+            LoadConfig();
+            OpenSettingsAt("Avanzado");
+        }, section);
     }
 
     private void EditConfig()

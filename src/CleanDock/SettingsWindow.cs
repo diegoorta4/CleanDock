@@ -22,14 +22,17 @@ internal sealed class SettingsWindow : Window
     private readonly DockConfig _config;
     private readonly Action _apply;
     private readonly Action _editFile;
+    private readonly Action _reload;
     private readonly DispatcherTimer _applySoon = new() { Interval = TimeSpan.FromMilliseconds(120) };
     private string _section = "Dock";
 
-    private SettingsWindow(DockConfig config, Action apply, Action editFile)
+    private SettingsWindow(DockConfig config, Action apply, Action editFile, Action reload, string section)
     {
         _config = config;
         _apply = apply;
         _editFile = editFile;
+        _reload = reload;
+        if (Sections.Any(s => s.Name == section)) _section = section;
 
         Title = "Configuración de CleanDock";
         Width = 760;
@@ -77,7 +80,7 @@ internal sealed class SettingsWindow : Window
     }
 
     /// <summary>Opens the window, or brings it forward if it's already open.</summary>
-    public static void Open(DockConfig config, Action apply, Action editFile)
+    public static void Open(DockConfig config, Action apply, Action editFile, Action reload, string section = "Dock")
     {
         if (_current is not null)
         {
@@ -85,7 +88,7 @@ internal sealed class SettingsWindow : Window
             Native.ForceForeground(new WindowInteropHelper(_current).Handle);
             return;
         }
-        _current = new SettingsWindow(config, apply, editFile);
+        _current = new SettingsWindow(config, apply, editFile, reload, section);
         _current.Show();
     }
 
@@ -159,7 +162,8 @@ internal sealed class SettingsWindow : Window
         ("Barra de menú", "", Color.FromRgb(0x5E, 0x5C, 0xE6)),
         ("Launchpad", "", Color.FromRgb(0xF2, 0x8A, 0x1C)),
         ("Apariencia", "", Color.FromRgb(0x34, 0x34, 0x3A)),
-        ("General", "", Color.FromRgb(0x8E, 0x8E, 0x93)),
+        ("Inicio", "\uE7E8", Color.FromRgb(0x30, 0xB1, 0x58)),
+        ("Avanzado", "\uE713", Color.FromRgb(0x8E, 0x8E, 0x93)),
     ];
 
     private FrameworkElement SectionButton(string name, string glyph, Color color)
@@ -255,17 +259,19 @@ internal sealed class SettingsWindow : Window
         switch (section)
         {
             case "Dock":
+                yield return Caption("Tamaño");
                 yield return GroupOf(
-                    Row("Tamaño", SliderRow((_config.IconSize - 32) / 64.0, "Pequeño", "Grande", v =>
+                    Row("Tamaño de los iconos", SliderRow((_config.IconSize - 32) / 64.0, "Pequeño", "Grande", v =>
                     {
                         _config.IconSize = (int)Math.Round(32 + v * 64);
                         ApplySoon();
                     })),
-                    Row("Ampliación", SliderRow((_config.Magnification - 1) / 1.5, "Nada", "Máxima", v =>
+                    Row("Ampliación al pasar el ratón", SliderRow((_config.Magnification - 1) / 1.5, "Nada", "Máxima", v =>
                     {
                         _config.Magnification = Math.Round(1 + v * 1.5, 2);
                         ApplySoon();
                     })));
+                yield return Caption("Posición");
                 yield return GroupOf(
                     Row("Posición en la pantalla", Segmented(
                         [("Izquierda", "left"), ("Abajo", "bottom"), ("Derecha", "right")], _config.Position, value =>
@@ -277,21 +283,31 @@ internal sealed class SettingsWindow : Window
                     {
                         _config.AutoHide = on;
                         _apply();
-                    })));
+                    }), "Se esconde y sale al llevar el ratón al borde."));
+                yield return Caption("Barra de tareas de Windows");
+                yield return GroupOf(
+                    Row("Ocultar la barra de tareas de Windows", Toggle(_config.HideTaskbar, on =>
+                    {
+                        _config.HideTaskbar = on;
+                        _apply();
+                    }), "El Dock ocupa su lugar. Vuelve a salir al cerrar CleanDock."));
                 break;
 
             case "Barra de menú":
+                yield return Caption("Barra de menú");
                 yield return GroupOf(
                     Row("Mostrar la barra de menú", Toggle(_config.ShowMenuBar, on =>
                     {
                         _config.ShowMenuBar = on;
                         _apply();
-                    })),
+                    }), "Arriba: la app de delante, el wifi, el volumen y la hora."),
                     Row("Solo en el escritorio", Toggle(_config.MenuBarOnlyOnDesktop, on =>
                     {
                         _config.MenuBarOnlyOnDesktop = on;
                         _apply();
-                    }), "Las ventanas la tapan; se ve donde se ve el fondo de pantalla."),
+                    }), "Las ventanas la tapan; se ve donde se ve el fondo de pantalla."));
+                yield return Caption("Aspecto");
+                yield return GroupOf(
                     Row("Difuminar lo que hay detrás", Toggle(_config.MenuBarBlur, on =>
                     {
                         _config.MenuBarBlur = on;
@@ -301,22 +317,26 @@ internal sealed class SettingsWindow : Window
 
             case "Launchpad":
                 var hidden = _config.HiddenApps.Count;
+                yield return Caption("Tecla Windows");
                 yield return GroupOf(
                     Row("La tecla Windows abre el Launchpad", Toggle(_config.LaunchpadOnWinKey, on =>
                     {
                         _config.LaunchpadOnWinKey = on;
                         _apply();
-                    }), "Si se desactiva, la tecla Windows abre el menú Inicio de siempre."),
+                    }), "Si se desactiva, la tecla Windows abre el menú Inicio de siempre."));
+                yield return Caption("Apps ocultas");
+                yield return GroupOf(
                     Row(hidden == 0 ? "No hay apps ocultas" : hidden == 1 ? "1 app oculta" : $"{hidden} apps ocultas",
                         PushButton("Volver a mostrarlas", hidden > 0, () =>
                         {
                             _config.HiddenApps.Clear();
                             _apply();
                             Build();
-                        })));
+                        }), "Se ocultan con clic derecho en una app del Launchpad."));
                 break;
 
             case "Apariencia":
+                yield return Caption("Tema");
                 yield return GroupOf(
                     Row("Aspecto", Segmented(
                         [("Claro", "light"), ("Oscuro", "dark"), ("Automático", "auto")], _config.Theme, value =>
@@ -324,6 +344,7 @@ internal sealed class SettingsWindow : Window
                             _config.Theme = value;
                             _apply();
                         }), "Automático sigue el modo claro u oscuro de Windows."));
+                yield return Caption("Cristal");
                 yield return GroupOf(
                     Row("Transparencia", SliderRow(_config.Transparency, "Menos", "Más", v =>
                     {
@@ -337,28 +358,48 @@ internal sealed class SettingsWindow : Window
                     }), "Del Dock y los menús. La barra de menú tiene el suyo en su sección."));
                 break;
 
-            case "General":
+            case "Inicio":
+                yield return Caption("Al encender el ordenador");
                 yield return GroupOf(
-                    Row("Abrir CleanDock al iniciar Windows", Toggle(AutoStart.IsOn, AutoStart.Set),
-                        "Se abre esta copia de CleanDock al encender el ordenador o iniciar sesión."),
-                    Row("Ocultar la barra de tareas de Windows", Toggle(_config.HideTaskbar, on =>
+                    Row("Abrir CleanDock automáticamente", Toggle(AutoStart.IsOn, AutoStart.Set),
+                        "CleanDock se abre solo al encender el ordenador o al iniciar sesión, con esta copia del programa."));
+                break;
+
+            case "Avanzado":
+                yield return Caption("Apps fijadas");
+                yield return GroupOf(
+                    Row("Editar el archivo de configuración", PushButton("Abrir…", true, _editFile),
+                        "Para cambiar las apps fijadas a mano. Se abre en el Bloc de notas."),
+                    Row("Aplicar los cambios del archivo", PushButton("Recargar", true, () =>
                     {
-                        _config.HideTaskbar = on;
-                        _apply();
-                    }), "Vuelve a salir al cerrar CleanDock."));
-                yield return GroupOf(
-                    Row("Apps fijadas y otros ajustes", PushButton("Editar el archivo…", true, _editFile)));
+                        Close();
+                        _reload();
+                    })));
                 yield return new TextBlock
                 {
-                    Text = "CleanDock · Un dock y una barra de menú para Windows",
+                    Text = $"CleanDock {Version} · Un dock y una barra de menú para Windows",
                     Foreground = Dim,
                     FontFamily = TextFont,
                     FontSize = 12,
-                    Margin = new Thickness(4, 8, 0, 0),
+                    Margin = new Thickness(4, 4, 0, 0),
                 };
                 break;
         }
     }
+
+    private static string Version =>
+        typeof(SettingsWindow).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "";
+
+    /// <summary>A small heading above a group, so each page reads in clear parts.</summary>
+    private static FrameworkElement Caption(string text) => new TextBlock
+    {
+        Text = text,
+        Foreground = Dim,
+        FontFamily = TextFont,
+        FontSize = 12,
+        FontWeight = FontWeights.SemiBold,
+        Margin = new Thickness(4, 0, 0, 6),
+    };
 
     private void ApplySoon()
     {
