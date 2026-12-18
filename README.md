@@ -22,10 +22,10 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
 - **Menu bar** at the top: the app in front, Wi-Fi, a volume slider, battery, search, the date and time, and a system menu (sleep, restart, shut down, lock). It can stay on the desktop only, under your windows.
 - **Menus** in a Mac-like style: right-click an app to pick one of its windows, keep it in the dock, show it in Explorer, open a new window or quit it.
 - **Launchpad** with the Windows key: every installed app in pages, with a search box (it ignores accents) and a right-click menu to keep an app in the dock, hide it or uninstall it. Windows shortcuts such as Win+E still work.
-- **Settings window**: size, magnification, position, light, dark or automatic theme, transparency and blur, and opening CleanDock when Windows starts.
+- **Settings window**: size, magnification, position, light, dark or automatic theme, transparency and blur, opening CleanDock when Windows starts, and the language.
 - **Hides the Windows taskbar** (optional), and always gives it back, even if CleanDock is closed from Task Manager.
 
-The app's menus are in Spanish for now.
+CleanDock speaks English and Spanish. It follows the language of Windows, and you can change it in **Settings › Language**.
 
 ## Build and run
 
@@ -36,7 +36,7 @@ dotnet build CleanDock.slnx
 dotnet run --project src/CleanDock
 ```
 
-To quit, right-click the edge of the dock and choose **Dock › Salir de CleanDock**. Settings live in `%AppData%\CleanDock\config.json`; most can be changed from **Dock › Configuración de CleanDock…**.
+To quit, right-click the edge of the dock and choose **Quit CleanDock**. Settings live in `%AppData%\CleanDock\config.json` and can be changed from **CleanDock Settings…** in the same menu.
 
 The website is in `docs/` and is served with GitHub Pages.
 
@@ -64,8 +64,10 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
 - **Barra de menú** arriba: la app de delante, el wifi, un deslizador de volumen, la batería, el buscador, la fecha y la hora, y un menú del sistema (suspender, reiniciar, apagar, bloquear). Puede quedarse solo en el escritorio, bajo las ventanas.
 - **Menús** al estilo del Mac: clic derecho en una app para elegir una de sus ventanas, mantenerla en el Dock, mostrarla en el Explorador, abrir otra ventana o salir.
 - **Launchpad** con la tecla Windows: todas las apps instaladas por páginas, con buscador (no distingue acentos) y un menú con clic derecho para mantener una app en el Dock, ocultarla o desinstalarla. Los atajos de Windows, como Win+E, siguen funcionando.
-- **Ventana de configuración**: tamaño, lupa, posición, tema claro, oscuro o automático, transparencia y difuminado, y abrir CleanDock al iniciar Windows.
+- **Ventana de configuración**: tamaño, lupa, posición, tema claro, oscuro o automático, transparencia y difuminado, abrir CleanDock al iniciar Windows y el idioma.
 - **Oculta la barra de tareas de Windows** (opcional) y siempre la devuelve, aunque CleanDock se cierre desde el Administrador de tareas.
+
+CleanDock está en español y en inglés. Sigue el idioma de Windows y se puede cambiar en **Configuración › Idioma**.
 
 ## Compilar y abrir
 
@@ -76,7 +78,7 @@ dotnet build CleanDock.slnx
 dotnet run --project src/CleanDock
 ```
 
-Para salir, clic derecho en el borde del dock y **Dock › Salir de CleanDock**. La configuración está en `%AppData%\CleanDock\config.json`; casi todo se cambia desde **Dock › Configuración de CleanDock…**.
+Para salir, clic derecho en el borde del dock y **Salir de CleanDock**. La configuración está en `%AppData%\CleanDock\config.json` y se cambia desde **Configuración de CleanDock…**, en el mismo menú.
 
 La página web está en `docs/` y se sirve con GitHub Pages.
 
