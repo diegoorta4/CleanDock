@@ -377,12 +377,20 @@ internal sealed class TopBar : Window
         new("Configuración de CleanDock…", _openSettings),
         MenuEntry.Separator(),
         new("Suspender", () => SetSuspendState(false, false, false)),
-        new("Reiniciar…", () => Confirm("¿Quieres reiniciar el equipo ahora?", "Reiniciar", () => RunHidden("shutdown.exe", "/r /t 0"))),
-        new("Apagar…", () => Confirm("¿Quieres apagar el equipo ahora?", "Apagar", () => RunHidden("shutdown.exe", "/s /t 0"))),
+        new("Reiniciar…", () => ConfirmDialog.Ask("¿Seguro que quieres reiniciar el equipo ahora?",
+            s => $"Si no haces nada, el equipo se reiniciará automáticamente en {Seconds(s)}.", "Reiniciar", "\uE72C", 60,
+            () => RunHidden("shutdown.exe", "/r /t 0"))),
+        new("Apagar…", () => ConfirmDialog.Ask("¿Seguro que quieres apagar el equipo ahora?",
+            s => $"Si no haces nada, el equipo se apagará automáticamente en {Seconds(s)}.", "Apagar", "\uE7E8", 60,
+            () => RunHidden("shutdown.exe", "/s /t 0"))),
         MenuEntry.Separator(),
         new("Bloquear pantalla", () => LockWorkStation()),
-        new("Cerrar sesión…", () => Confirm("¿Quieres cerrar la sesión? Las apps abiertas se cerrarán.", "Cerrar sesión", () => ExitWindowsEx(EWX_LOGOFF, 0))),
+        new("Cerrar sesión…", () => ConfirmDialog.Ask("¿Seguro que quieres cerrar la sesión y salir de todas las apps?",
+            s => $"Si no haces nada, la sesión se cerrará automáticamente en {Seconds(s)}.", "Cerrar sesión", "\uE77B", 60,
+            () => ExitWindowsEx(EWX_LOGOFF, 0))),
     ]);
+
+    private static string Seconds(int s) => s == 1 ? "1 segundo" : $"{s} segundos";
 
     private void ShowAppMenu(Border item)
     {
@@ -489,12 +497,6 @@ internal sealed class TopBar : Window
             MenuEntry.Separator(),
             new("Configuración de energía…", () => OpenUri("ms-settings:powersleep")),
         ]);
-    }
-
-    private static void Confirm(string question, string action, Action onYes)
-    {
-        if (MessageBox.Show(question, action, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
-            onYes();
     }
 
     private static void OpenUri(string uri)
