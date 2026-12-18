@@ -381,7 +381,10 @@ internal static class Genie
         }
     }
 
-    /// <summary>Whether a snapshot came out empty: every sampled pixel see-through or pure black.</summary>
+    /// <summary>
+    /// Whether a snapshot came out empty: every sampled pixel see-through or pure black, or all one flat color
+    /// (a browser that restored but hasn't painted its page yet shows only its background color).
+    /// </summary>
     private static bool IsBlank(BitmapSource image)
     {
         try
@@ -389,15 +392,23 @@ internal static class Genie
             var bgra = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
             var pixel = new byte[4];
             const int Steps = 24;
+            var dark = true;
+            int[] min = [255, 255, 255], max = [0, 0, 0];
             for (var i = 0; i < Steps; i++)
             for (var j = 0; j < Steps; j++)
             {
                 var x = (int)((i + 0.5) * bgra.PixelWidth / Steps);
                 var y = (int)((j + 0.5) * bgra.PixelHeight / Steps);
                 bgra.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
-                if (pixel[3] != 0 && pixel[0] + pixel[1] + pixel[2] > 6) return false;
+                if (pixel[3] != 0 && pixel[0] + pixel[1] + pixel[2] > 6) dark = false;
+                for (var c = 0; c < 3; c++)
+                {
+                    min[c] = Math.Min(min[c], pixel[c]);
+                    max[c] = Math.Max(max[c], pixel[c]);
+                }
             }
-            return true;
+            var flat = max[0] - min[0] < 10 && max[1] - min[1] < 10 && max[2] - min[2] < 10;
+            return dark || flat;
         }
         catch
         {

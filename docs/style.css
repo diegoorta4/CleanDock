@@ -132,7 +132,9 @@ h1 .grad {
   width: min(1120px, 100%);
 }
 
-.hero-shot img {
+.hero-shot img,
+.hero-shot video {
+  display: block;
   width: 100%;
   height: auto;
   border-radius: 14px;
