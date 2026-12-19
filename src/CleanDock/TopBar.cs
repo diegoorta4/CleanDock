@@ -200,7 +200,8 @@ internal sealed class TopBar : Window
         _batteryItem = Item(batteryContent, ShowBatteryMenu);
         var controlItem = Item(ControlCenterIcon(), item => ShowMenu(item, [new("") { Content = ControlCenter.Build(_screen, UpdateStatus) }]));
         var searchItem = Item(Glyph("", size: 14), _ => { if (!Launchpad.IsOpen) Spotlight.Toggle(_config(), _openSettings); }); // the magnifier opens Spotlight, like the Mac's
-        var clockItem = Item(_clock, _ => PressKeys(VK_LWIN, (byte)'N'), padding: new Thickness(10, 0, 12, 0));
+        // The date and time open a calendar, like the Mac's; Windows' notifications are a button in it.
+        var clockItem = Item(_clock, item => ShowMenu(item, [new("") { Content = CalendarPanel.Build(() => PressKeys(VK_LWIN, (byte)'N')) }]), padding: new Thickness(10, 0, 12, 0));
 
         var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 6, 0) };
         foreach (var item in new[] { _batteryItem, wifiItem, volumeItem, controlItem, searchItem, clockItem }) right.Children.Add(item);
