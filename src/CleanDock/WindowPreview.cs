@@ -119,6 +119,9 @@ internal sealed class WindowPreview : Window
             CloseCurrent();
             return;
         }
+        // The box shrinks away from the mouse, which was on the red dot: the space it took still counts as the
+        // previews, or they'd close at once as if the mouse had left them.
+        _held = Rect.Union(_held, new Rect(Left, Top, Width, Height));
         // The live pictures are placed in pixels: take them off, shrink the box, put them back.
         DetachThumbnails();
         FitToContent();
@@ -143,7 +146,9 @@ internal sealed class WindowPreview : Window
     }
 
     /// <summary>The open preview's screen rectangle in DIPs, or Rect.Empty.</summary>
-    public static Rect Bounds => _current is { } p ? new Rect(p.Left, p.Top, p.Width, p.Height) : Rect.Empty;
+    public static Rect Bounds => _current is { } p ? Rect.Union(p._held, new Rect(p.Left, p.Top, p.Width, p.Height)) : Rect.Empty;
+
+    private Rect _held = Rect.Empty; // where the box was before a window of it closed
 
     private FrameworkElement CreateTile(IntPtr hwnd, string appName, ImageSource? icon)
     {

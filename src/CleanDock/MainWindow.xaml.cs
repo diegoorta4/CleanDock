@@ -137,6 +137,13 @@ public partial class MainWindow : Window
             e.Handled = true;
         };
 
+        Root.MouseMove += (_, _) => DragIconMove();
+        Root.MouseLeftButtonUp += (_, _) => EndDrag();
+        Root.LostMouseCapture += (_, e) =>
+        {
+            if (e.OriginalSource == Root) EndDrag(); // another window took the mouse (not a button handing it over to start a drag)
+        };
+
         DockMenu.AllClosed += StartAnimating;
         _refreshTimer.Tick += (_, _) => Refresh();
         _tickTimer.Tick += (_, _) => OnTick();
@@ -154,6 +161,7 @@ public partial class MainWindow : Window
         if (_isMain)
         {
             WinKey.Tapped += OpenLaunchpad;
+            WinKey.TabPressed += OpenMissionControl;
             LoadConfig();
         }
         _refreshTimer.Start();
@@ -301,7 +309,9 @@ public partial class MainWindow : Window
 
     private void ApplyWinKeySetting()
     {
-        if (_config.LaunchpadOnWinKey) WinKey.Install();
+        WinKey.TakeTap = _config.LaunchpadOnWinKey;
+        WinKey.TakeTab = _config.MissionControlOnWinTab;
+        if (_config.LaunchpadOnWinKey || _config.MissionControlOnWinTab) WinKey.Install();
         else WinKey.Uninstall();
     }
 
@@ -309,7 +319,36 @@ public partial class MainWindow : Window
     {
         WindowPreview.CloseCurrent();
         DockMenu.CloseAll();
+        MissionControl.CloseAll();
         Launchpad.Toggle(_config, () => RefreshAll(force: true));
+    }
+
+    /// <summary>Every window spread out on its screen, to pick one (Windows+Tab, or the Dock menu).</summary>
+    private void OpenMissionControl()
+    {
+        WindowPreview.CloseCurrent();
+        DockMenu.CloseAll();
+        if (Launchpad.IsOpen) return;
+        MissionControl.Toggle(IconForWindow, BringDocksForward);
+    }
+
+    /// <summary>The icon of a window's app, as the dock shows it.</summary>
+    private ImageSource? IconForWindow(AppWindow window)
+    {
+        var target = window.AppId is not null ? Shell.AppsFolderPrefix + window.AppId : window.ExePath;
+        var item = _views.FirstOrDefault(v => v.Item.Windows.Contains(window.Hwnd))?.Item;
+        return item is not null ? IconFor(item) : IconFor(new DockItem { Key = target, Name = "", Target = target });
+    }
+
+    /// <summary>The docks stay above Mission Control, like the Mac's.</summary>
+    private static void BringDocksForward()
+    {
+        foreach (var dock in Docks)
+        {
+            var icons = new WindowInteropHelper(dock).Handle;
+            SetWindowPos(dock._glass.Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            SetWindowPos(icons, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
     }
 
     // ---------------------------------------------------------------- Items
@@ -317,6 +356,8 @@ public partial class MainWindow : Window
     /// <summary>Re-reads the open windows and redraws the icons if anything changed.</summary>
     private void Refresh(bool force = false, bool rebuild = false)
     {
+        if (_dragging) return; // the order is the user's until the icon is let go
+
         var (pinned, others) = DockItems.Build(_config, AppWindows.Enumerate());
         var items = pinned.Concat(others).ToList();
         if (_config.TrashInDock)
@@ -379,6 +420,13 @@ public partial class MainWindow : Window
         {
             if (old.Remove(item.Key, out var view))
             {
+                view.Item = item;
+            }
+            else if (item.IsRunning && old.Values.FirstOrDefault(v => v.Item.Windows.Any(item.Windows.Contains)) is { } same)
+            {
+                // The same open app under another name (just pinned or unpinned): its icon stays where it is.
+                old.Remove(same.Item.Key);
+                view = same;
                 view.Item = item;
             }
             else if (_leaving.FirstOrDefault(v => v.Item.Key.Equals(item.Key, StringComparison.OrdinalIgnoreCase)) is { } back)
@@ -479,9 +527,17 @@ public partial class MainWindow : Window
         }
 
         var view = new IconView(item, button, scale, bounce) { Dot = dot, Image = image };
+        button.RenderTransform = view.Shift;
         if (item.IsTrash) AcceptDrops(view);
+        else AllowDragging(view);
         button.Click += (_, _) =>
         {
+            if (_dragMoved)
+            {
+                _dragMoved = false; // the end of a drag, not a click
+                return;
+            }
+            MissionControl.CloseAll(giveFocusBack: false); // the dock works over Mission Control, which steps aside
             var wasOpen = WindowPreview.OpenFor == view.Item.Key && _previewOwner == this;
             WindowPreview.CloseCurrent();
             // An app with several windows shows them all to pick one; clicking again closes them.
@@ -629,6 +685,185 @@ public partial class MainWindow : Window
 
         _config.Save();
         RefreshAll(force: true);
+    }
+
+    // ---------------------------------------------------------------- Dragging icons
+
+    private IconView? _pressed;   // the icon the mouse went down on
+    private Point _pressPoint;    // where, on screen in DIPs
+    private IconView? _dragView;  // the icon being dragged
+    private bool _dragging;
+    private bool _dragMoved;      // a drag just ended: the button's click that may follow isn't a click
+    private bool _dragOut;        // pulled out of the dock
+    private DragGhost? _ghost;
+    private List<string> _orderBefore = [];
+
+    /// <summary>
+    /// Like the Mac: drag an icon along the dock to move it (the others make room), and an open app that isn't
+    /// kept in the dock is kept where it's dropped. Drag a kept app out of the dock and let go to remove it.
+    /// </summary>
+    private void AllowDragging(IconView view)
+    {
+        var button = view.Button;
+        button.PreviewMouseLeftButtonDown += (_, _) =>
+        {
+            _pressed = view;
+            _pressPoint = MouseDip();
+            _dragMoved = false;
+        };
+        button.PreviewMouseMove += (_, e) =>
+        {
+            if (_dragging || _pressed != view || e.LeftButton != MouseButtonState.Pressed) return;
+            var now = MouseDip();
+            if (Math.Abs(now.X - _pressPoint.X) + Math.Abs(now.Y - _pressPoint.Y) > 6) StartDrag(view);
+        };
+        button.PreviewMouseLeftButtonUp += (_, _) =>
+        {
+            if (!_dragging) _pressed = null;
+        };
+    }
+
+    private Point MouseDip()
+    {
+        GetCursorPos(out var cursor);
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        return new Point(cursor.X / scale, cursor.Y / scale);
+    }
+
+    private void StartDrag(IconView view)
+    {
+        _dragging = true;
+        _dragMoved = true;
+        _dragView = view;
+        _dragOut = false;
+        _orderBefore = _views.Select(v => v.Item.Key).ToList();
+        WindowPreview.CloseCurrent();
+        DockMenu.CloseAll();
+
+        // The icon lifts off into a window of its own; its place in the dock stays, empty, and moves with it.
+        _ghost = new DragGhost(view.Image.Source, _config.IconSize * Math.Max(1, view.Current));
+        _ghost.MoveTo(MouseDip());
+        _ghost.Show();
+        view.Image.Opacity = 0;
+        view.Dot.Opacity = 0;
+        Mouse.Capture(Root); // the mouse is ours wherever it goes, until it's let go
+        DragIconMove();
+    }
+
+    private void DragIconMove()
+    {
+        if (!_dragging || _dragView is not { } view) return;
+        var mouse = MouseDip();
+        _ghost?.MoveTo(mouse);
+
+        // Out of the dock: far enough away from it, towards the screen or off its ends.
+        var size = _config.IconSize;
+        var zone = ScreenRect(Panel);
+        zone.Inflate(size * 0.8, size * 0.8);
+        _dragOut = !zone.Contains(mouse);
+        _ghost?.SetRemoving(_dragOut && view.Item.Pin is not null);
+
+        var root = ScreenRect(Root);
+        _hovering = !_dragOut;
+        _mouseX = Horizontal ? mouse.X - (root.Left + root.Width / 2) : mouse.Y - (root.Top + root.Height / 2);
+        if (!_dragOut) MoveSlot(view);
+        StartAnimating();
+    }
+
+    /// <summary>Moves the dragged icon's empty place to under the mouse; the icons in between glide aside.</summary>
+    private void MoveSlot(IconView view)
+    {
+        var slot = _config.IconSize + 6;
+        var gap = _views.Count > 0 && _views[^1].Item.IsTrash ? TrashGap : 0;
+        var total = _views.Count * slot + gap;
+        // Kept apps come first: the dragged one goes among them (an open app joins them where it's dropped).
+        var kept = _views.Count(v => v != view && v.Item.Pin is not null);
+        var to = Math.Clamp((int)Math.Floor((_mouseX + total / 2) / slot), 0, kept);
+        var from = _views.IndexOf(view);
+        if (to == from) return;
+
+        _views.RemoveAt(from);
+        _views.Insert(to, view);
+        // The icons it passed slide over by one place, starting from where they were.
+        var step = from < to ? slot : -slot;
+        for (var i = Math.Min(from, to); i <= Math.Max(from, to); i++)
+        {
+            if (_views[i] == view) continue;
+            if (Horizontal) _views[i].Shift.X += step;
+            else _views[i].Shift.Y += step;
+        }
+
+        AppsPanel.Children.Remove(view.Button);
+        var next = to + 1 < _views.Count ? AppsPanel.Children.IndexOf(_views[to + 1].Button) : -1;
+        if (next >= 0) AppsPanel.Children.Insert(next, view.Button);
+        else AppsPanel.Children.Insert(AppsPanel.Children.IndexOf(_views[to - 1].Button) + 1, view.Button);
+    }
+
+    /// <summary>An icon's step aside fades out; true while it's still moving.</summary>
+    private static bool EaseShift(IconView view)
+    {
+        var moving = false;
+        if (Math.Abs(view.Shift.X) > 0.3) { view.Shift.X *= 0.72; moving = true; } else view.Shift.X = 0;
+        if (Math.Abs(view.Shift.Y) > 0.3) { view.Shift.Y *= 0.72; moving = true; } else view.Shift.Y = 0;
+        return moving;
+    }
+
+    private void EndDrag()
+    {
+        if (!_dragging || _dragView is not { } view) return;
+        _dragging = false;
+        _pressed = null;
+        _dragView = null;
+        if (Mouse.Captured == Root) Mouse.Capture(null);
+        var ghost = _ghost;
+        _ghost = null;
+
+        void Land()
+        {
+            view.Image.Opacity = 1;
+            view.Dot.Opacity = 1;
+        }
+
+        if (_dragOut && view.Item.Pin is { } pin)
+        {
+            // Let go outside the dock: out it goes, in a puff.
+            ghost?.Poof();
+            _config.Apps.Remove(pin);
+            _config.Save();
+            RefreshAll(force: true);
+            if (_views.Contains(view)) Land(); // still open: it stays, as an open app
+            return;
+        }
+
+        if (!_dragOut)
+        {
+            if (view.Item.Pin is null)
+            {
+                // An open app dropped in the dock is kept there, where it was dropped.
+                var at = Math.Min(_views.IndexOf(view), _config.Apps.Count);
+                _config.Apps.Insert(at, new PinnedApp { Name = view.Item.Name, Path = view.Item.Target, Arguments = view.Item.Arguments });
+                _config.Save();
+            }
+            else if (!_views.Select(v => v.Item.Key).SequenceEqual(_orderBefore))
+            {
+                _config.Apps = _views.Where(v => v.Item.Pin is not null).Select(v => v.Item.Pin!).ToList();
+                _config.Save();
+            }
+        }
+        // Read again from the settings: the new order, or (an app that isn.t kept, let go outside) the old one.
+        RefreshAll(force: true);
+        UpdateLayout();
+        if (ghost is not null) ghost.FlyTo(IconRectDip(view), Land);
+        else Land();
+        StartAnimating();
+    }
+
+    /// <summary>Where an icon is on screen, in DIPs.</summary>
+    private Rect IconRectDip(IconView view)
+    {
+        var px = IconRect(view.Item);
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        return new Rect(px.X / scale, px.Y / scale, px.Width / scale, px.Height / scale);
     }
 
     // ---------------------------------------------------------------- The Trash
@@ -782,6 +1017,7 @@ public partial class MainWindow : Window
     [
         new(Lang.T("Configuración de CleanDock…", "CleanDock Settings…"), OpenSettings),
         new(Lang.T("Abrir el Launchpad", "Open Launchpad"), OpenLaunchpad),
+        new(Lang.T("Abrir Mission Control", "Open Mission Control"), OpenMissionControl),
         MenuEntry.Separator(),
         new(Lang.T("Salir de CleanDock", "Quit CleanDock"), () => Application.Current.Shutdown()),
     ];
@@ -904,6 +1140,7 @@ public partial class MainWindow : Window
 
             if (view.UpdatePresence()) busy = true;
             ApplySize(view, size);
+            if (EaseShift(view)) busy = true;
 
             // Bounces away from the screen edge.
             var lift = BounceLift(view.Item);
@@ -1118,7 +1355,7 @@ public partial class MainWindow : Window
             };
             // An open menu or preview keeps up only a dock that is up already (the one it came from), not the other screens' docks.
             var holding = _hideTarget == 0 && (DockMenu.IsOpen || (WindowPreview.OpenFor is not null && _previewOwner == this));
-            if (atBottomEdge || overDock || attention || holding) _lastActive = DateTime.Now;
+            if (atBottomEdge || overDock || attention || holding || _dragging) _lastActive = DateTime.Now;
 
             var idle = DateTime.Now - _lastActive > TimeSpan.FromMilliseconds(600);
             target = idle ? (Horizontal ? Panel.ActualHeight : Panel.ActualWidth) + BottomGap + 2 : 0;
@@ -1161,12 +1398,13 @@ public partial class MainWindow : Window
         var onPreview = bounds.Contains(mouse);
         if (onPreview) _previewEntered = true;
 
-        // The strip between the icon and the previews, crossed on the way to them.
+        // The band from the previews down to the bottom of the icon, as wide as the previews: crossed on the way
+        // to them. Down to the icon's far edge, so a quick move up can't skip over it between two looks.
         var gap = _edge switch
         {
-            DockEdge.Left => new Rect(_previewAnchor.Right - 4, bounds.Top, Math.Max(0, bounds.Left - _previewAnchor.Right + 4), bounds.Height),
-            DockEdge.Right => new Rect(bounds.Right, bounds.Top, Math.Max(0, _previewAnchor.Left - bounds.Right + 4), bounds.Height),
-            _ => new Rect(bounds.Left, bounds.Bottom, bounds.Width, Math.Max(0, _previewAnchor.Top - bounds.Bottom + 4)),
+            DockEdge.Left => new Rect(_previewAnchor.Left, bounds.Top, Math.Max(0, bounds.Left - _previewAnchor.Left), bounds.Height),
+            DockEdge.Right => new Rect(bounds.Right, bounds.Top, Math.Max(0, _previewAnchor.Right - bounds.Right), bounds.Height),
+            _ => new Rect(bounds.Left, bounds.Bottom, bounds.Width, Math.Max(0, _previewAnchor.Bottom - bounds.Bottom)),
         };
         var travellingUp = !_previewEntered && (hovered?.Item.Key == openFor || gap.Contains(mouse));
         if (onPreview || travellingUp || DockMenu.IsOpen) return;
@@ -1219,6 +1457,9 @@ public partial class MainWindow : Window
         public Button Button { get; } = button;
         public ScaleTransform Scale { get; } = scale;
         public TranslateTransform Lift { get; } = lift;
+
+        /// <summary>A step aside that eases back to nothing: icons making room for a dragged one glide over.</summary>
+        public TranslateTransform Shift { get; } = new();
         public Ellipse Dot { get; init; } = new();
         public Image Image { get; init; } = new();
         public double Current { get; set; } = 1;
@@ -1248,6 +1489,11 @@ public partial class MainWindow : Window
     private const int SM_CXSCREEN = 0;
     private const int SM_CYSCREEN = 1;
     private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOMOVE = 0x0002;
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
     private const uint SWP_NOZORDER = 0x0004;
     private const uint SWP_NOACTIVATE = 0x0010;
 

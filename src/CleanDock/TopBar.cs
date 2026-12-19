@@ -62,6 +62,7 @@ internal sealed class TopBar : Window
     private DateTime _closedAt;
 
     private IntPtr _foregroundHook;
+    private IntPtr _minimizeHook;
     private WinEventDelegate? _foregroundProc;
 
     static TopBar()
@@ -221,6 +222,7 @@ internal sealed class TopBar : Window
             _timer.Stop();
             _edgeTimer.Stop();
             if (_foregroundHook != IntPtr.Zero) UnhookWinEvent(_foregroundHook);
+            if (_minimizeHook != IntPtr.Zero) UnhookWinEvent(_minimizeHook);
             RemoveAppBar();
         };
 
@@ -228,8 +230,14 @@ internal sealed class TopBar : Window
         Closed += (_, _) => DockMenu.AllClosed -= OnMenusClosed;
 
         // The app in front changes: update the name at once.
-        _foregroundProc = (_, _, _, _, _, _, _) => UpdateActiveApp();
+        _foregroundProc = (_, _, _, _, _, _, _) =>
+        {
+            UpdateActiveApp();
+            _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(400); UpdateActiveApp(); }); // once a minimize has finished
+        };
         _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+        // A window minimized or restored: Windows often keeps a minimized window "in front", so look again then.
+        _minimizeHook = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
 
         _timer.Tick += (_, _) =>
         {
@@ -372,11 +380,12 @@ internal sealed class TopBar : Window
     private void UpdateActiveApp()
     {
         var hwnd = AppWindows.Foreground();
-        if (hwnd == IntPtr.Zero || AppWindows.IsOwn(hwnd)) return; // CleanDock's own windows don't count
+        if (hwnd != IntPtr.Zero && AppWindows.IsOwn(hwnd)) return; // CleanDock's own windows don't count
 
         DockItem? item = null;
         string name;
-        if (AppWindows.IsDesktop(hwnd))
+        // Nothing in front, or only a minimized window (Windows leaves it "in front"): the desktop, like the Finder.
+        if (hwnd == IntPtr.Zero || AppWindows.IsDesktop(hwnd) || AppWindows.IsMinimized(hwnd))
         {
             name = Lang.T("Escritorio", "Desktop");
         }
@@ -675,6 +684,47 @@ internal sealed class TopBar : Window
 
     private APPBARDATA NewData() => new() { cbSize = (uint)Marshal.SizeOf<APPBARDATA>(), hWnd = _hwnd };
 
+    private readonly DispatcherTimer _fullScreenTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(500) };
+    private bool _steppedAside;
+
+    /// <summary>Hidden while a full-screen app covers this bar's screen; shown again when it no longer does.</summary>
+    private void SetStepAside(bool aside)
+    {
+        if (aside == _steppedAside) return;
+        _steppedAside = aside;
+        ShowWindow(_hwnd, aside ? SW_HIDE : SW_SHOWNOACTIVATE);
+        if (aside)
+        {
+            _fullScreenTimer.Tick -= FullScreenCheck;
+            _fullScreenTimer.Tick += FullScreenCheck;
+            _fullScreenTimer.Start();
+        }
+        else
+        {
+            _fullScreenTimer.Stop();
+            SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+    }
+
+    private void FullScreenCheck(object? sender, EventArgs e)
+    {
+        if (!ForegroundCoversScreen()) SetStepAside(false);
+    }
+
+    /// <summary>Whether the window in front covers this bar's whole screen (the desktop itself doesn't count).</summary>
+    private bool ForegroundCoversScreen()
+    {
+        var hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero || AppWindows.IsDesktop(hwnd) || !GetWindowRect(hwnd, out var r)) return false;
+        var b = _screen.Bounds;
+        return r.Left <= b.X && r.Top <= b.Y && r.Right >= b.X + b.Width && r.Bottom >= b.Y + b.Height;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg == _callbackMessage && _callbackMessage != 0)
@@ -685,9 +735,10 @@ internal sealed class TopBar : Window
                     PlaceAppBar();
                     break;
                 case ABN_FULLSCREENAPP:
-                    // A game or video full screen (or the Launchpad): step aside until it ends.
-                    ShowWindow(_hwnd, lParam != IntPtr.Zero ? SW_HIDE : SW_SHOWNOACTIVATE);
-                    if (lParam == IntPtr.Zero) SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    // A game or video full screen (or the Launchpad): step aside until it ends. Windows sometimes
+                    // says so for a window that doesn't cover this screen, and then never says it ended: so the
+                    // bar checks for itself (FullScreenCheck), and comes back once nothing covers its screen.
+                    SetStepAside(lParam != IntPtr.Zero && ForegroundCoversScreen());
                     break;
             }
             handled = true;
@@ -711,6 +762,7 @@ internal sealed class TopBar : Window
     private static readonly IntPtr HWND_TOPMOST = new(-1), HWND_NOTOPMOST = new(-2), HWND_TOP = IntPtr.Zero;
     private const uint GW_HWNDPREV = 3;
     private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+    private const uint EVENT_SYSTEM_MINIMIZESTART = 0x0016, EVENT_SYSTEM_MINIMIZEEND = 0x0017;
     private const uint WINEVENT_OUTOFCONTEXT = 0;
     private const byte VK_LWIN = 0x5B;
     private const uint KEYEVENTF_KEYUP = 0x2;

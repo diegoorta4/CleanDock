@@ -23,6 +23,16 @@ internal static class WinKey
     /// <summary>Raised, on CleanDock's main thread, when the Windows key was tapped on its own.</summary>
     public static event Action? Tapped;
 
+    /// <summary>Raised, on CleanDock's main thread, for Windows+Tab (taken from Windows' Task View).</summary>
+    public static event Action? TabPressed;
+
+    /// <summary>What the hook takes over: the Windows key on its own, and Windows+Tab.</summary>
+    public static bool TakeTap { get; set; } = true;
+    public static bool TakeTab { get; set; }
+
+    private static bool _tabDown;
+    private static bool _coverWin; // a shortcut of ours was taken: Windows must not open Start when the key goes up
+
     public static bool IsInstalled => _hook != IntPtr.Zero;
 
     public static void Install()
@@ -56,6 +66,16 @@ internal static class WinKey
                     _winDown = true;
                     _usedInShortcut = false;
                 }
+                else if (key.vkCode == VK_TAB && _winDown && TakeTab && (down || up))
+                {
+                    // Windows+Tab opens Mission Control instead of Task View: Windows never sees the Tab.
+                    // Then the Windows key looks tapped on its own to Windows, so it's covered like a tap below.
+                    if (down && !_tabDown) Application.Current.Dispatcher.BeginInvoke(() => TabPressed?.Invoke());
+                    _tabDown = down;
+                    _usedInShortcut = true;
+                    _coverWin = true;
+                    return (IntPtr)1;
+                }
                 else if (!isWin && down && _winDown)
                 {
                     _usedInShortcut = true;
@@ -63,12 +83,14 @@ internal static class WinKey
                 else if (isWin && up && _winDown)
                 {
                     _winDown = false;
-                    if (!_usedInShortcut)
+                    var tapped = !_usedInShortcut && TakeTap;
+                    if (tapped || _coverWin)
                     {
                         keybd_event(VK_UNASSIGNED, 0, 0, IntPtr.Zero);
                         keybd_event(VK_UNASSIGNED, 0, KEYEVENTF_KEYUP, IntPtr.Zero);
-                        Application.Current.Dispatcher.BeginInvoke(() => Tapped?.Invoke());
                     }
+                    if (tapped) Application.Current.Dispatcher.BeginInvoke(() => Tapped?.Invoke());
+                    _coverWin = false;
                 }
             }
         }
@@ -83,6 +105,7 @@ internal static class WinKey
     private const int WM_SYSKEYUP = 0x0105;
     private const uint VK_LWIN = 0x5B;
     private const uint VK_RWIN = 0x5C;
+    private const uint VK_TAB = 0x09;
     private const byte VK_UNASSIGNED = 0xE8;
     private const uint KEYEVENTF_KEYUP = 0x0002;
     private const uint LLKHF_INJECTED = 0x10;

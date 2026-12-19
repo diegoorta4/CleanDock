@@ -37,6 +37,9 @@ public sealed class DockConfig
     /// <summary>The Windows key opens CleanDock's Launchpad instead of the Start menu.</summary>
     public bool LaunchpadOnWinKey { get; set; } = true;
 
+    /// <summary>Windows+Tab opens Mission Control (every window spread out) instead of Windows' Task View.</summary>
+    public bool MissionControlOnWinTab { get; set; } = true;
+
     /// <summary>Show the menu bar across the top of the screen.</summary>
     public bool ShowMenuBar { get; set; } = true;
 
