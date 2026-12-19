@@ -26,12 +26,19 @@ public partial class MainWindow : Window
     private readonly GlassWindow _glass = new();
     private readonly List<IconView> _views = [];
     private readonly List<IconView> _leaving = []; // icons shrinking away
-    private readonly Dictionary<string, ImageSource?> _icons = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, ImageSource?> _icons = new(StringComparer.OrdinalIgnoreCase);
+
+    // One dock per screen, all alike. The main one (on the main screen) holds the settings and does what's done
+    // once for all: the taskbar, the menu bar, the Windows key, the genie, windows asking for attention.
+    private static readonly List<MainWindow> Docks = [];
+    private static MainWindow? Main => Docks.FirstOrDefault(d => d._isMain);
+    private readonly bool _isMain;
+    private ScreenInfo _screen;
     // Normal priority: at the default (Background) a busy animation could starve them, freezing the dock.
     private readonly DispatcherTimer _refreshTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(600) };
     private readonly DispatcherTimer _tickTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(50) };
 
-    private DockConfig _config = new();
+    private static DockConfig _config = new();
     private string _signature = "";
     private Int32Rect _glassRect;
     private int _lastX = int.MinValue, _lastY = int.MinValue;
@@ -53,49 +60,63 @@ public partial class MainWindow : Window
     private double _slideDuration = 1;
     private DateTime _lastActive = DateTime.Now;
 
-    // Window previews: which icon the mouse rests on, since when, and how long to keep an open preview.
-    private IconView? _previewCandidate;
-    private DateTime _candidateSince;
+    // Window previews, opened by clicking an app with several windows.
+    private static MainWindow? _previewOwner; // the dock whose icon opened the previews (there's one per screen)
     private Rect _previewAnchor;
     private bool _previewEntered;
-    private string? _previewSuppressedFor;
 
-    public MainWindow()
+    /// <summary>The main dock, on the main screen; it makes the others.</summary>
+    public MainWindow() : this(null)
     {
+    }
+
+    private MainWindow(ScreenInfo? screen)
+    {
+        _isMain = screen is null;
+        _screen = screen ?? Screens.Primary;
+        Docks.Add(this);
         InitializeComponent();
 
         // An owned window always sits above its owner, which keeps the icons above the glass.
         // WPF only accepts an owner that has already been shown.
         _glass.Show();
         Owner = _glass;
-        // The genie plays just under the dock, so windows pour in behind the icons.
-        Genie.Below = _glass.Handle;
-        Genie.IconFor = hwnd =>
+        if (_isMain)
         {
-            var view = _views.FirstOrDefault(v => v.Item.Windows.Contains(hwnd));
-            if (view is null)
+            // A window minimized from its own button pours into its icon on the dock of its screen.
+            Genie.IconFor = hwnd =>
             {
-                Refresh(); // a window that opened since the last look
-                view = _views.FirstOrDefault(v => v.Item.Windows.Contains(hwnd));
-            }
-            return view is null ? null : IconRect(view.Item);
-        };
-        Genie.WatchMinimizes();
-        Genie.Prepare();
-        WindowPreview.ActivateWindow = ActivateWindow;
+                var dock = DockFor(hwnd);
+                var view = dock._views.FirstOrDefault(v => v.Item.Windows.Contains(hwnd));
+                if (view is null)
+                {
+                    dock.Refresh(); // a window that opened since the last look
+                    view = dock._views.FirstOrDefault(v => v.Item.Windows.Contains(hwnd));
+                }
+                if (view is null) return null;
+                dock.UseForGenie();
+                return dock.IconRect(view.Item);
+            };
+            Genie.WatchMinimizes();
+            Genie.Prepare();
+
+            // A screen plugged in or out, or moved: a dock and a menu bar for each one, in its new place.
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(ScreensChanged);
+            SystemParameters.StaticPropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(SystemParameters.WorkArea)) Dispatcher.BeginInvoke(ScreensChanged);
+            };
+            UseForGenie();
+        }
 
         SourceInitialized += (_, _) =>
         {
             var hwnd = new WindowInteropHelper(this).Handle;
             Native.MakeToolWindow(hwnd);
-            WatchAttention(hwnd);
+            if (_isMain) WatchAttention(hwnd);
         };
         SizeChanged += (_, _) => PositionAtBottom();
         Panel.LayoutUpdated += (_, _) => PlaceWindows();
-        SystemParameters.StaticPropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(SystemParameters.WorkArea)) PositionAtBottom();
-        };
 
         Panel.MouseMove += (_, e) =>
         {
@@ -117,13 +138,87 @@ public partial class MainWindow : Window
         };
 
         DockMenu.AllClosed += StartAnimating;
-        WinKey.Tapped += OpenLaunchpad;
         _refreshTimer.Tick += (_, _) => Refresh();
         _tickTimer.Tick += (_, _) => OnTick();
+        Closed += (_, _) =>
+        {
+            _refreshTimer.Stop();
+            _tickTimer.Stop();
+            DockMenu.AllClosed -= StartAnimating;
+            _glass.Close();
+        };
 
-        LoadConfig();
+        if (_isMain)
+        {
+            WinKey.Tapped += OpenLaunchpad;
+            LoadConfig();
+        }
         _refreshTimer.Start();
         _tickTimer.Start();
+    }
+
+    /// <summary>The dock on the screen a window is on (the main one if that screen has none).</summary>
+    private static MainWindow DockFor(IntPtr hwnd)
+    {
+        var screen = Screens.FromWindow(hwnd);
+        return Docks.FirstOrDefault(d => d._screen.Device == screen.Device) ?? Main ?? Docks[0];
+    }
+
+    /// <summary>The genie plays just under this dock, so windows pour in behind its icons.</summary>
+    private void UseForGenie() => Genie.Below = _glass.Handle;
+
+    /// <summary>Every dock reads the windows again (after pinning an app, emptying the Trash…).</summary>
+    private static void RefreshAll(bool force = false)
+    {
+        foreach (var dock in Docks.ToList()) dock.Refresh(force);
+    }
+
+    private static void AnimateAll()
+    {
+        foreach (var dock in Docks) dock.StartAnimating();
+    }
+
+    /// <summary>
+    /// A dock for each other screen, if the setting says so; the ones whose screen is gone close.
+    /// The main dock always stays, on the main screen.
+    /// </summary>
+    private static void SyncScreens()
+    {
+        if (Main is not { } main) return;
+        var screens = Screens.All();
+        main._screen = screens[0];
+        var others = _config.DockOnAllScreens ? screens.Skip(1).ToList() : [];
+
+        foreach (var dock in Docks.Where(d => !d._isMain).ToList())
+        {
+            if (others.FirstOrDefault(s => s.Device == dock._screen.Device) is { } screen)
+            {
+                dock._screen = screen;
+            }
+            else
+            {
+                Docks.Remove(dock);
+                dock.Close();
+            }
+        }
+        foreach (var screen in others.Where(s => Docks.All(d => d._screen.Device != s.Device)))
+        {
+            var dock = new MainWindow(screen);
+            dock.ApplyDockConfig();
+            dock.Show();
+        }
+    }
+
+    /// <summary>The screens changed: the docks and the menu bars follow.</summary>
+    private static void ScreensChanged()
+    {
+        SyncScreens();
+        foreach (var dock in Docks)
+        {
+            dock._lastX = dock._lastY = int.MinValue;
+            dock.PositionAtBottom();
+        }
+        TopBar.SyncScreens();
     }
 
     private void LoadConfig()
@@ -146,18 +241,26 @@ public partial class MainWindow : Window
     {
         Lang.Apply(_config);
         Theme.Apply(_config);
-        _edge = _config.Edge;
-        Genie.Edge = _edge;
-        ApplyLayout();
+        Genie.Edge = _config.Edge;
 
         if (_config.HideTaskbar) Taskbar.Hide();
         else Taskbar.Restore();
         ApplyWinKeySetting();
         VolumeHud.Enable(_config.VolumeHud);
-        TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, OpenSettings);
+        TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, _config.MenuBarOnAllScreens, () => _config, OpenLaunchpad, OpenSettings);
         TopBar.UpdateGlass();
 
         _icons.Clear();
+        ApplyDockConfig();
+        SyncScreens(); // new docks set themselves up as they're made
+        foreach (var dock in Docks.Where(d => !d._isMain)) dock.ApplyDockConfig();
+    }
+
+    /// <summary>The settings for one dock: its edge, size and icons, from scratch.</summary>
+    private void ApplyDockConfig()
+    {
+        _edge = _config.Edge;
+        ApplyLayout();
         _hideOffset = _hideTarget = _slideFrom = 0;
         Refresh(force: true, rebuild: true);
         PositionAtBottom();
@@ -203,7 +306,7 @@ public partial class MainWindow : Window
     {
         WindowPreview.CloseCurrent();
         DockMenu.CloseAll();
-        Launchpad.Toggle(_config, () => Refresh(force: true));
+        Launchpad.Toggle(_config, () => RefreshAll(force: true));
     }
 
     // ---------------------------------------------------------------- Items
@@ -376,7 +479,15 @@ public partial class MainWindow : Window
         if (item.IsTrash) AcceptDrops(view);
         button.Click += (_, _) =>
         {
+            var wasOpen = WindowPreview.OpenFor == view.Item.Key && _previewOwner == this;
             WindowPreview.CloseCurrent();
+            // An app with several windows shows them all to pick one; clicking again closes them.
+            if (!view.Item.IsTrash && view.Item.Windows.Count >= 2)
+            {
+                if (!wasOpen) ShowPreview(view);
+                StartAnimating();
+                return;
+            }
             OnIconClick(view.Item);
         };
         button.MouseRightButtonUp += (_, e) =>
@@ -430,6 +541,7 @@ public partial class MainWindow : Window
         }
 
         var foreground = AppWindows.Foreground();
+        UseForGenie(); // into (or out of) the icon on this dock, the one clicked
         if (item.Windows.Contains(foreground) && !AppWindows.IsMinimized(foreground))
         {
             // Into the icon, genie style.
@@ -453,8 +565,15 @@ public partial class MainWindow : Window
     private void ActivateWindow(IntPtr hwnd)
     {
         var view = _views.FirstOrDefault(v => v.Item.Windows.Contains(hwnd));
-        if (view is not null && AppWindows.IsMinimized(hwnd)) Genie.Restore(hwnd, IconRect(view.Item));
-        else AppWindows.Activate(hwnd);
+        if (view is not null && AppWindows.IsMinimized(hwnd))
+        {
+            UseForGenie();
+            Genie.Restore(hwnd, IconRect(view.Item));
+        }
+        else
+        {
+            AppWindows.Activate(hwnd);
+        }
     }
 
     /// <summary>Where an item's icon is on screen, in pixels (as currently magnified).</summary>
@@ -480,8 +599,8 @@ public partial class MainWindow : Window
         // Like the Mac, the icon bounces until the app has opened.
         if (!item.IsRunning)
         {
-            _bounces[item.Key] = new Bounce(DateTime.Now);
-            StartAnimating();
+            _bounces[item.Key] = new Bounce(DateTime.Now); // on every screen's dock
+            AnimateAll();
         }
 
         try
@@ -506,7 +625,7 @@ public partial class MainWindow : Window
         else _config.Apps.Add(new PinnedApp { Name = item.Name, Path = item.Target, Arguments = item.Arguments });
 
         _config.Save();
-        Refresh(force: true);
+        RefreshAll(force: true);
     }
 
     // ---------------------------------------------------------------- The Trash
@@ -562,7 +681,7 @@ public partial class MainWindow : Window
             Lang.T("¿Seguro que quieres eliminar para siempre los elementos de la papelera?", "Are you sure you want to permanently erase the items in the Trash?"),
             _ => Lang.T("No se puede deshacer.", "You can't undo this action."),
             Lang.T("Vaciar papelera", "Empty Trash"), "\uE74D", 0,
-            () => RecycleBin.Empty(() => Dispatcher.BeginInvoke(() => Refresh())));
+            () => RecycleBin.Empty(() => Dispatcher.BeginInvoke(() => RefreshAll())));
     }
 
     /// <summary>Files and folders dropped on the Trash go to the Recycle Bin (they can be taken back out).</summary>
@@ -599,7 +718,7 @@ public partial class MainWindow : Window
                 if (_config.TrashSound) Sounds.Crumple();
                 _trashHop = Environment.TickCount64; // a small hop as the files land
                 StartAnimating();
-                RecycleBin.Send(paths, () => Dispatcher.BeginInvoke(() => Refresh()));
+                RecycleBin.Send(paths, () => Dispatcher.BeginInvoke(() => RefreshAll()));
             }
             // Nothing for the program the files came from to do: a "move" would have it delete them itself, for good.
             e.Effects = DragDropEffects.None;
@@ -642,7 +761,7 @@ public partial class MainWindow : Window
         if (item.IsRunning)
         {
             entries.Add(MenuEntry.Separator());
-            entries.Add(new MenuEntry(Lang.T("Salir", "Quit"), () => item.Windows.ForEach(AppWindows.Close)));
+            entries.Add(new MenuEntry(Lang.T($"Cerrar {item.Name}", $"Close {item.Name}"), () => item.Windows.ForEach(AppWindows.Close)));
         }
 
         // The dock's own options (and quitting CleanDock), reachable from any icon.
@@ -685,15 +804,16 @@ public partial class MainWindow : Window
     private void OpenSettingsAt(string section)
     {
         DockMenu.CloseAll();
+        var main = Main ?? this; // the main dock holds the settings for all of them
         SettingsWindow.Open(_config, () =>
         {
             _config.Save();
-            ApplyConfig();
+            main.ApplyConfig();
         }, EditConfig, () =>
         {
             // The file was edited by hand: read it again and reopen where the user was.
-            LoadConfig();
-            OpenSettingsAt("advanced");
+            main.LoadConfig();
+            main.OpenSettingsAt("advanced");
         }, section);
     }
 
@@ -705,11 +825,11 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- Layout and animation
 
-    /// <summary>Spans the bottom of the primary screen's work area; the icons are centered inside.</summary>
+    /// <summary>Spans the bottom of its screen's work area; the icons are centered inside.</summary>
     private void PositionAtBottom()
     {
         // Along the whole edge; the icons are centered inside.
-        var area = SystemParameters.WorkArea;
+        var area = _screen.WorkDip;
         if (Horizontal && Width != area.Width) Width = area.Width;
         if (!Horizontal && Height != area.Height) Height = area.Height;
         PlaceWindows();
@@ -724,7 +844,7 @@ public partial class MainWindow : Window
         var iconsHwnd = new WindowInteropHelper(this).Handle;
         if (!IsLoaded || iconsHwnd == IntPtr.Zero || _glass.Handle == IntPtr.Zero) return;
 
-        var area = SystemParameters.WorkArea;
+        var area = _screen.WorkDip;
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         int Px(double dip) => (int)Math.Round(dip * scale);
 
@@ -881,7 +1001,7 @@ public partial class MainWindow : Window
     // ---------------------------------------------------------------- Windows asking for attention
 
     /// <summary>Windows that asked for attention (flashing on the Windows taskbar) and haven't had it yet.</summary>
-    private readonly HashSet<IntPtr> _attention = [];
+    private static readonly HashSet<IntPtr> _attention = [];
     private uint _shellHookMessage;
 
     /// <summary>Windows tells shell hook windows when a window flashes, as it does to the taskbar.</summary>
@@ -897,8 +1017,8 @@ public partial class MainWindow : Window
                 case HSHELL_FLASH:
                     if (lParam != IntPtr.Zero && _attention.Add(AppWindows.RootOwner(lParam)))
                     {
-                        Refresh(); // it may be a window that just opened
-                        StartAnimating();
+                        RefreshAll(); // it may be a window that just opened
+                        AnimateAll(); // it hops on every screen's dock
                     }
                     break;
                 case HSHELL_WINDOWACTIVATED or HSHELL_RUDEAPPACTIVATED:
@@ -944,7 +1064,7 @@ public partial class MainWindow : Window
 
     [DllImport("user32.dll")]
     private static extern bool DeregisterShellHookWindow(IntPtr hwnd);
-    private readonly Dictionary<string, Bounce> _bounces = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, Bounce> _bounces = new(StringComparer.OrdinalIgnoreCase);
 
     private sealed class Bounce(DateTime start)
     {
@@ -983,13 +1103,19 @@ public partial class MainWindow : Window
         }
         else
         {
+            // The edge of this dock's own screen: going down on another screen opens that screen's dock.
+            var b = _screen.Bounds;
+            var onScreenX = cursor.X >= b.X && cursor.X < b.X + b.Width;
+            var onScreenY = cursor.Y >= b.Y && cursor.Y < b.Y + b.Height;
             var atBottomEdge = _edge switch
             {
-                DockEdge.Left => cursor.X <= 1,
-                DockEdge.Right => cursor.X >= GetSystemMetrics(SM_CXSCREEN) - 2,
-                _ => cursor.Y >= GetSystemMetrics(SM_CYSCREEN) - 2,
+                DockEdge.Left => onScreenY && cursor.X <= b.X + 1,
+                DockEdge.Right => onScreenY && cursor.X >= b.X + b.Width - 2,
+                _ => onScreenX && cursor.Y >= b.Y + b.Height - 2,
             };
-            if (atBottomEdge || overDock || attention || DockMenu.IsOpen || WindowPreview.OpenFor is not null) _lastActive = DateTime.Now;
+            // An open menu or preview keeps up only a dock that is up already (the one it came from), not the other screens' docks.
+            var holding = _hideTarget == 0 && (DockMenu.IsOpen || (WindowPreview.OpenFor is not null && _previewOwner == this));
+            if (atBottomEdge || overDock || attention || holding) _lastActive = DateTime.Now;
 
             var idle = DateTime.Now - _lastActive > TimeSpan.FromMilliseconds(600);
             target = idle ? (Horizontal ? Panel.ActualHeight : Panel.ActualWidth) + BottomGap + 2 : 0;
@@ -1005,37 +1131,28 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>A live picture of each of the app's windows, to click the one wanted.</summary>
+    private void ShowPreview(IconView view)
+    {
+        _previewAnchor = ScreenRect(view.Button, grow: _config.IconSize * (view.Current - 1));
+        _previewOwner = this; // only this dock keeps an eye on them; the others leave them alone
+        WindowPreview.ActivateWindow = ActivateWindow; // a minimized window comes out of this dock's icon
+        WindowPreview.Show(view.Item, IconFor(view.Item), _previewAnchor, _edge);
+        _previewEntered = false;
+    }
+
     /// <summary>
-    /// Resting on an app with several windows shows a live picture of each to pick from.
-    /// They close the moment the mouse is no longer on them. Before the mouse first reaches them,
-    /// the icon and the small gap between icon and previews count too, so it can travel up.
+    /// Previews opened with a click close the moment the mouse is no longer on them. Before the mouse
+    /// first reaches them, the icon and the small gap between icon and previews count too, so it can travel up.
     /// </summary>
     private void UpdatePreview(Point mouse, bool overDock)
     {
+        var openFor = WindowPreview.OpenFor;
+        if (openFor is null || _previewOwner != this) return;
+
         var hovered = overDock && !DockMenu.IsOpen
             ? _views.FirstOrDefault(v => ScreenRect(v.Button, grow: _config.IconSize * (v.Current - 1)).Contains(mouse))
             : null;
-
-        if (hovered != _previewCandidate)
-        {
-            _previewCandidate = hovered;
-            _candidateSince = DateTime.Now;
-        }
-
-        // After previews close, resting on the same icon doesn't reopen them until the mouse leaves it.
-        if (hovered?.Item.Key != _previewSuppressedFor) _previewSuppressedFor = null;
-
-        var openFor = WindowPreview.OpenFor;
-        if (hovered is { Item.Windows.Count: >= 2 } && openFor != hovered.Item.Key && hovered.Item.Key != _previewSuppressedFor
-            && DateTime.Now - _candidateSince > TimeSpan.FromMilliseconds(350))
-        {
-            _previewAnchor = ScreenRect(hovered.Button, grow: _config.IconSize * (hovered.Current - 1));
-            WindowPreview.Show(hovered.Item, IconFor(hovered.Item), _previewAnchor, _edge);
-            _previewEntered = false;
-            return;
-        }
-
-        if (openFor is null) return;
 
         var bounds = WindowPreview.Bounds;
         var onPreview = bounds.Contains(mouse);
@@ -1052,7 +1169,6 @@ public partial class MainWindow : Window
         if (onPreview || travellingUp || DockMenu.IsOpen) return;
 
         WindowPreview.CloseCurrent();
-        if (hovered?.Item.Key == openFor) _previewSuppressedFor = openFor;
         StartAnimating();
     }
     /// <summary>

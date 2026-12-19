@@ -23,7 +23,14 @@ internal sealed class TopBar : Window
 {
     public const double BarHeight = 28;
 
-    private static TopBar? _current;
+    // One bar per screen (or only on the main one), all alike; and what they were made with, to make them again.
+    private static readonly List<TopBar> Bars = [];
+    private static bool _show, _onAllScreens;
+    private static bool _desktopMode;
+    private static Func<DockConfig>? _makeConfig;
+    private static Action? _makeLaunchpad, _makeSettings;
+
+    private ScreenInfo _screen;
 
     private static readonly FontFamily TextFont = new("Segoe UI Variable Text, Segoe UI");
     private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
@@ -64,45 +71,78 @@ internal sealed class TopBar : Window
         Lang.Changed += Remake;
         static void Remake()
         {
-            if (_current is not { } old) return;
-            var (config, launchpad, settings, autoHide) = (old._config, old._openLaunchpad, old._openSettings, old._autoHide);
-            old.Close();
-            _current = new TopBar(config, launchpad, settings, autoHide);
-            _current.Show();
+            foreach (var old in Bars.ToList()) old.Close();
+            Bars.Clear();
+            SyncScreens();
         }
     }
 
-    /// <summary>Blurs what's behind the bar, or not, as its own setting says.</summary>
+    /// <summary>Blurs what's behind the bars, or not, as their own setting says.</summary>
     public static void UpdateGlass()
     {
-        if (_current is { } bar && bar._hwnd != IntPtr.Zero)
-            Native.MakeFrostedGlass(bar._hwnd, roundCorners: false, blur: bar._config().MenuBarBlur);
+        foreach (var bar in Bars)
+            if (bar._hwnd != IntPtr.Zero) Native.MakeFrostedGlass(bar._hwnd, roundCorners: false, blur: bar._config().MenuBarBlur);
     }
 
-    /// <summary>Shows or removes the bar, and turns showing it only on the desktop on or off.</summary>
-    public static void Apply(bool show, bool autoHide, Func<DockConfig> config, Action openLaunchpad, Action openSettings)
+    /// <summary>
+    /// Shows or removes the bar, on every screen or only the main one, and turns showing it only on the desktop on or off.
+    /// </summary>
+    public static void Apply(bool show, bool autoHide, bool onAllScreens, Func<DockConfig> config, Action openLaunchpad, Action openSettings)
     {
-        if (show && _current is null)
+        (_show, _desktopMode, _onAllScreens) = (show, autoHide, onAllScreens);
+        (_makeConfig, _makeLaunchpad, _makeSettings) = (config, openLaunchpad, openSettings);
+        SyncScreens();
+    }
+
+    /// <summary>A bar for each screen that should have one (after a screen is plugged in or out, too).</summary>
+    public static void SyncScreens()
+    {
+        if (_makeConfig is null || _makeLaunchpad is null || _makeSettings is null) return;
+        var screens = !_show ? [] : _onAllScreens ? Screens.All() : [Screens.Primary];
+
+        foreach (var bar in Bars.ToList())
         {
-            _current = new TopBar(config, openLaunchpad, openSettings, autoHide);
-            _current.Show();
+            if (screens.FirstOrDefault(s => s.Device == bar._screen.Device) is { } screen)
+            {
+                bar.MoveTo(screen);
+                bar.SetAutoHide(_desktopMode);
+            }
+            else
+            {
+                Bars.Remove(bar);
+                bar.Close();
+            }
         }
-        else if (!show && _current is not null)
+        foreach (var screen in screens.Where(s => Bars.All(b => b._screen.Device != s.Device)))
         {
-            _current.Close();
-            _current = null;
-        }
-        else
-        {
-            _current?.SetAutoHide(autoHide);
+            var bar = new TopBar(screen, _makeConfig, _makeLaunchpad, _makeSettings, _desktopMode);
+            Bars.Add(bar);
+            bar.Show();
         }
     }
 
     /// <summary>Gives the screen space back to Windows (on exit or a crash).</summary>
-    public static void Unregister() => _current?.RemoveAppBar();
-
-    private TopBar(Func<DockConfig> config, Action openLaunchpad, Action openSettings, bool autoHide)
+    public static void Unregister()
     {
+        foreach (var bar in Bars) bar.RemoveAppBar();
+    }
+
+    /// <summary>The same screen, maybe somewhere else or another size now.</summary>
+    private void MoveTo(ScreenInfo screen)
+    {
+        var moved = !screen.Bounds.Equals(_screen.Bounds);
+        _screen = screen; // the work area may change (its own app bar does that) without the bar having to move
+        if (!moved) return;
+        Left = screen.BoundsDip.Left;
+        Top = screen.BoundsDip.Top;
+        Width = screen.BoundsDip.Width;
+        if (_autoHide) PositionBar();
+        else if (_registered) PlaceAppBar();
+    }
+
+    private TopBar(ScreenInfo screen, Func<DockConfig> config, Action openLaunchpad, Action openSettings, bool autoHide)
+    {
+        _screen = screen;
         _autoHide = autoHide;
         _config = config;
         _openLaunchpad = openLaunchpad;
@@ -117,9 +157,9 @@ internal sealed class TopBar : Window
         ResizeMode = ResizeMode.NoResize;
         UseLayoutRounding = true;
         Title = "CleanDock menu bar";
-        Left = 0;
-        Top = 0;
-        Width = SystemParameters.PrimaryScreenWidth;
+        Left = screen.BoundsDip.Left;
+        Top = screen.BoundsDip.Top;
+        Width = screen.BoundsDip.Width;
         Height = BarHeight;
 
         // ---- Left: logo, then the app in front
@@ -558,25 +598,29 @@ internal sealed class TopBar : Window
     {
         if (!_autoHide || _hwnd == IntPtr.Zero) return;
         var desktop = DesktopWindow();
-        if (desktop == IntPtr.Zero || GetWindow(desktop, GW_HWNDPREV) == _hwnd) return;
+        if (desktop == IntPtr.Zero) return;
+        // Fine while it is among the bars stacked right above the desktop (one per screen).
+        for (var w = GetWindow(desktop, GW_HWNDPREV); w != IntPtr.Zero && Bars.Any(b => b._hwnd == w); w = GetWindow(w, GW_HWNDPREV))
+            if (w == _hwnd) return;
         PositionBar();
     }
 
     private void PositionBar()
     {
         if (_hwnd == IntPtr.Zero) return;
-        var width = GetSystemMetrics(SM_CXSCREEN);
+        var (x, y, width) = (_screen.Bounds.X, _screen.Bounds.Y, _screen.Bounds.Width);
         if (!_autoHide)
         {
-            SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, width, HeightPx, SWP_NOACTIVATE);
+            SetWindowPos(_hwnd, HWND_TOPMOST, x, y, width, HeightPx, SWP_NOACTIVATE);
             return;
         }
 
         // Right above the desktop: placed below whatever sits just above it.
         var desktop = DesktopWindow();
         var above = desktop == IntPtr.Zero ? IntPtr.Zero : GetWindow(desktop, GW_HWNDPREV);
-        if (above == _hwnd) above = IntPtr.Zero;
-        SetWindowPos(_hwnd, HWND_NOTOPMOST, 0, 0, width, HeightPx, SWP_NOACTIVATE);
+        SetWindowPos(_hwnd, HWND_NOTOPMOST, x, y, width, HeightPx, SWP_NOACTIVATE);
+        if (above == _hwnd) return; // already there
+        // Below the window above the desktop (another screen's bar, maybe): right above the desktop too.
         if (above != IntPtr.Zero) SetWindowPos(_hwnd, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         else if (desktop != IntPtr.Zero) SetWindowPos(_hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
@@ -608,7 +652,8 @@ internal sealed class TopBar : Window
         var height = (int)Math.Round(BarHeight * scale);
         var data = NewData();
         data.uEdge = ABE_TOP;
-        data.rc = new RECT { Left = 0, Top = 0, Right = GetSystemMetrics(SM_CXSCREEN), Bottom = height };
+        var screen = _screen.Bounds; // along the top of its own screen
+        data.rc = new RECT { Left = screen.X, Top = screen.Y, Right = screen.X + screen.Width, Bottom = screen.Y + height };
 
         if (_registered)
         {

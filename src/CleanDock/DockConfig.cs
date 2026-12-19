@@ -46,6 +46,12 @@ public sealed class DockConfig
     /// <summary>Blur what's behind the menu bar (on its own, apart from the dock's glass).</summary>
     public bool MenuBarBlur { get; set; } = true;
 
+    /// <summary>A dock on every screen, all alike; off: only on the main screen.</summary>
+    public bool DockOnAllScreens { get; set; } = true;
+
+    /// <summary>A menu bar on every screen; off: only on the main screen.</summary>
+    public bool MenuBarOnAllScreens { get; set; } = true;
+
     /// <summary>Which edge of the screen the dock sits on: "bottom", "left" or "right".</summary>
     public string Position { get; set; } = "bottom";
 

@@ -136,9 +136,10 @@ internal sealed class VolumeHud : Window
             : "\uE995";
         DrawBar(level, Theme.Brush(ink), Theme.Brush(light ? Color.FromArgb(0x26, 0, 0, 0) : Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)));
 
-        // Low in the middle of the screen, like the Mac (the main screen, where the dock is).
-        Left = SystemParameters.PrimaryScreenWidth / 2 - Side / 2;
-        Top = SystemParameters.PrimaryScreenHeight * 0.72 - Side / 2;
+        // Low in the middle of the screen, like the Mac: the screen the mouse is on.
+        var screen = Screens.AtCursor().BoundsDip;
+        Left = screen.Left + screen.Width / 2 - Side / 2;
+        Top = screen.Top + screen.Height * 0.72 - Side / 2;
 
         _hideSoon.Stop();
         _hideSoon.Start();

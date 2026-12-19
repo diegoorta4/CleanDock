@@ -78,10 +78,12 @@ internal sealed class Launchpad : Window
         ShowInTaskbar = false;
         Topmost = true;
         ResizeMode = ResizeMode.NoResize;
-        Left = 0;
-        Top = 0;
-        Width = SystemParameters.PrimaryScreenWidth;
-        Height = SystemParameters.PrimaryScreenHeight;
+        // Full screen, on the screen the mouse is on.
+        var screen = Screens.AtCursor().BoundsDip;
+        Left = screen.Left;
+        Top = screen.Top;
+        Width = screen.Width;
+        Height = screen.Height;
         UseLayoutRounding = true;
 
         // Search box

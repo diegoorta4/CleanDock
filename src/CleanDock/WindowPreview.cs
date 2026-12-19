@@ -20,6 +20,10 @@ internal sealed class WindowPreview : Window
 
     private readonly List<(IntPtr Source, Border Box)> _tiles = [];
     private readonly List<IntPtr> _thumbnails = [];
+    private readonly StackPanel _row = new() { Orientation = Orientation.Horizontal };
+    private readonly Border _content;
+    private Rect _anchor;
+    private DockEdge _edge;
 
     /// <summary>The dock item the open preview belongs to, or null.</summary>
     public static string? OpenFor => _current?._itemKey;
@@ -38,23 +42,20 @@ internal sealed class WindowPreview : Window
         ResizeMode = ResizeMode.NoResize;
         UseLayoutRounding = true;
 
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var hwnd in item.Windows) row.Children.Add(CreateTile(hwnd, item.Name, icon));
+        foreach (var hwnd in item.Windows) _row.Children.Add(CreateTile(hwnd, item.Name, icon));
 
-        var content = new Border
+        var content = _content = new Border
         {
             CornerRadius = new CornerRadius(Native.WindowCornerRadius),
             Background = Theme.Brush(Theme.PanelFill),
             BorderBrush = Theme.Brush(Theme.PanelBorder),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(6),
-            Child = row,
+            Child = _row,
         };
         TextOptions.SetTextFormattingMode(content, TextFormattingMode.Display);
 
-        content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Width = Math.Ceiling(content.DesiredSize.Width);
-        Height = Math.Ceiling(content.DesiredSize.Height);
+        FitToContent();
         Content = content;
 
         SourceInitialized += (_, _) =>
@@ -64,11 +65,14 @@ internal sealed class WindowPreview : Window
             Native.MakeFrostedGlass(hwnd);
         };
         Loaded += (_, _) => AttachThumbnails();
-        Closed += (_, _) =>
-        {
-            foreach (var thumb in _thumbnails) DwmUnregisterThumbnail(thumb);
-            _thumbnails.Clear();
-        };
+        Closed += (_, _) => DetachThumbnails();
+    }
+
+    private void FitToContent()
+    {
+        _content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Width = Math.Ceiling(_content.DesiredSize.Width);
+        Height = Math.Ceiling(_content.DesiredSize.Height);
     }
 
     /// <summary>
@@ -78,21 +82,55 @@ internal sealed class WindowPreview : Window
     public static void Show(DockItem item, ImageSource? icon, Rect anchor, DockEdge edge = DockEdge.Bottom)
     {
         CloseCurrent();
-        var preview = new WindowPreview(item, icon);
-        var area = SystemParameters.WorkArea;
-        if (edge == DockEdge.Bottom)
+        var preview = new WindowPreview(item, icon) { _anchor = anchor, _edge = edge };
+        preview.Place();
+        _current = preview;
+        preview.Show();
+    }
+
+    /// <summary>Next to its icon, inside the screen of that icon.</summary>
+    private void Place()
+    {
+        var area = Screens.WorkAreaAt(new Point(_anchor.Left + _anchor.Width / 2, _anchor.Top + _anchor.Height / 2));
+        if (_edge == DockEdge.Bottom)
         {
-            preview.Left = Math.Clamp(anchor.Left + (anchor.Width - preview.Width) / 2, area.Left + 4, area.Right - preview.Width - 4);
-            preview.Top = Math.Max(area.Top + 4, anchor.Top - preview.Height - 8);
+            Left = Math.Clamp(_anchor.Left + (_anchor.Width - Width) / 2, area.Left + 4, area.Right - Width - 4);
+            Top = Math.Max(area.Top + 4, _anchor.Top - Height - 8);
         }
         else
         {
-            var left = edge == DockEdge.Left ? anchor.Right + 8 : anchor.Left - preview.Width - 8;
-            preview.Left = Math.Clamp(left, area.Left + 4, area.Right - preview.Width - 4);
-            preview.Top = Math.Clamp(anchor.Top + (anchor.Height - preview.Height) / 2, area.Top + 4, area.Bottom - preview.Height - 4);
+            var left = _edge == DockEdge.Left ? _anchor.Right + 8 : _anchor.Left - Width - 8;
+            Left = Math.Clamp(left, area.Left + 4, area.Right - Width - 4);
+            Top = Math.Clamp(_anchor.Top + (_anchor.Height - Height) / 2, area.Top + 4, area.Bottom - Height - 4);
         }
-        _current = preview;
-        preview.Show();
+    }
+
+    /// <summary>
+    /// The red dot of a tile: the window is asked to close (it may still ask to save), and its tile goes away.
+    /// The last one closes the previews.
+    /// </summary>
+    private void CloseWindow(IntPtr hwnd, FrameworkElement tile)
+    {
+        AppWindows.Close(hwnd);
+        _tiles.RemoveAll(t => t.Source == hwnd);
+        _row.Children.Remove(tile);
+        if (_tiles.Count == 0)
+        {
+            CloseCurrent();
+            return;
+        }
+        // The live pictures are placed in pixels: take them off, shrink the box, put them back.
+        DetachThumbnails();
+        FitToContent();
+        Place();
+        UpdateLayout();
+        AttachThumbnails();
+    }
+
+    private void DetachThumbnails()
+    {
+        foreach (var thumb in _thumbnails) DwmUnregisterThumbnail(thumb);
+        _thumbnails.Clear();
     }
 
     /// <summary>What clicking a tile does; the dock sets it so minimized windows come out of their icon.</summary>
@@ -119,16 +157,23 @@ internal sealed class WindowPreview : Window
             Child = new Image { Source = icon, Width = 48, Height = 48, Opacity = 0.9 },
         };
 
-        var stack = new StackPanel();
-        stack.Children.Add(new TextBlock
+        // The title, with a red dot on its right that closes the window (the cross shows on hover, as on the Mac).
+        var header = new DockPanel { LastChildFill = true };
+        var dot = CloseDot();
+        DockPanel.SetDock(dot, Dock.Right);
+        header.Children.Add(dot);
+        header.Children.Add(new TextBlock
         {
             Text = string.IsNullOrWhiteSpace(title) ? appName : title,
             Foreground = Theme.Brush(Theme.TextColor),
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"),
             FontSize = 12,
-            MaxWidth = BoxWidth,
+            VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
         });
+
+        var stack = new StackPanel { Width = BoxWidth };
+        stack.Children.Add(header);
         stack.Children.Add(box);
 
         var tile = new Border
@@ -147,9 +192,47 @@ internal sealed class WindowPreview : Window
             CloseCurrent();
             ActivateWindow(hwnd);
         };
+        dot.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true; // not the tile's click, which would bring the window forward
+            CloseWindow(hwnd, tile);
+        };
 
         _tiles.Add((hwnd, box));
         return tile;
+    }
+
+    /// <summary>A small red circle; its cross appears with the pointer over it.</summary>
+    private static FrameworkElement CloseDot()
+    {
+        var cross = new TextBlock
+        {
+            Text = "\uE8BB", // the close glyph of Segoe Fluent Icons
+            FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+            FontSize = 6.5,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Color.FromArgb(0xB0, 0x4D, 0x00, 0x00)),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Visibility = Visibility.Hidden,
+        };
+        var dot = new Border
+        {
+            Width = 12,
+            Height = 12,
+            CornerRadius = new CornerRadius(6),
+            Background = new SolidColorBrush(Color.FromRgb(0xFF, 0x5F, 0x57)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x00, 0x00, 0x00)),
+            BorderThickness = new Thickness(0.5),
+            Margin = new Thickness(6, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = cross,
+            Cursor = Cursors.Arrow,
+            ToolTip = null,
+        };
+        dot.MouseEnter += (_, _) => cross.Visibility = Visibility.Visible;
+        dot.MouseLeave += (_, _) => cross.Visibility = Visibility.Hidden;
+        return dot;
     }
 
     /// <summary>Asks Windows to draw each window's live picture into its box, keeping its proportions.</summary>

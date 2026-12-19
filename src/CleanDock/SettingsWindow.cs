@@ -305,7 +305,12 @@ internal sealed class SettingsWindow : Window
                     {
                         _config.AutoHide = on;
                         _apply();
-                    }), Lang.T("Se esconde y sale al llevar el ratón al borde.", "It hides, and comes back when the pointer reaches the edge.")));
+                    }), Lang.T("Se esconde y sale al llevar el ratón al borde.", "It hides, and comes back when the pointer reaches the edge.")),
+                    Row(Lang.T("En todas las pantallas", "On every display"), Toggle(_config.DockOnAllScreens, on =>
+                    {
+                        _config.DockOnAllScreens = on;
+                        _apply();
+                    }), Lang.T("Un Dock igual en cada pantalla; sale el de la pantalla donde está el ratón.", "The same Dock on each display; the one where the pointer is comes out.")));
                 yield return Caption(Lang.T("Barra de tareas de Windows", "Windows taskbar"));
                 yield return GroupOf(
                     Row(Lang.T("Ocultar la barra de tareas de Windows", "Hide the Windows taskbar"), Toggle(_config.HideTaskbar, on =>
@@ -349,7 +354,12 @@ internal sealed class SettingsWindow : Window
                     {
                         _config.MenuBarOnlyOnDesktop = on;
                         _apply();
-                    }), Lang.T("Las ventanas la tapan; se ve donde se ve el fondo de pantalla.", "Windows cover it; it shows wherever the wallpaper shows.")));
+                    }), Lang.T("Las ventanas la tapan; se ve donde se ve el fondo de pantalla.", "Windows cover it; it shows wherever the wallpaper shows.")),
+                    Row(Lang.T("En todas las pantallas", "On every display"), Toggle(_config.MenuBarOnAllScreens, on =>
+                    {
+                        _config.MenuBarOnAllScreens = on;
+                        _apply();
+                    }), Lang.T("Si no, solo en la pantalla principal.", "Otherwise, only on the main display.")));
                 yield return Caption(Lang.T("Aspecto", "Look"));
                 yield return GroupOf(
                     Row(Lang.T("Difuminar lo que hay detrás", "Blur what's behind"), Toggle(_config.MenuBarBlur, on =>

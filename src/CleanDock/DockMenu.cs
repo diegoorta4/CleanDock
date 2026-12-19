@@ -59,7 +59,7 @@ internal sealed class DockMenu : Window
     {
         CloseAll();
         var menu = new DockMenu(entries);
-        var area = SystemParameters.WorkArea;
+        var area = Screens.WorkAreaAt(new Point(anchor.Left + anchor.Width / 2, anchor.Top + anchor.Height / 2)); // the screen the anchor is on
         var left = alignLeft ? anchor.Left : anchor.Left + (anchor.Width - menu.Width) / 2;
         menu.Left = Math.Clamp(left, area.Left + 4, area.Right - menu.Width - 4);
         menu.Top = below
@@ -83,7 +83,7 @@ internal sealed class DockMenu : Window
 
         CloseAll();
         var menu = new DockMenu(entries);
-        var area = SystemParameters.WorkArea;
+        var area = Screens.WorkAreaAt(new Point(anchor.Left + anchor.Width / 2, anchor.Top + anchor.Height / 2));
         var left = edge == DockEdge.Left ? anchor.Right + 8 : anchor.Left - menu.Width - 8;
         menu.Left = Math.Clamp(left, area.Left + 4, area.Right - menu.Width - 4);
         menu.Top = Math.Clamp(anchor.Top + (anchor.Height - menu.Height) / 2, area.Top + 4, area.Bottom - menu.Height - 4);
@@ -256,7 +256,7 @@ internal sealed class DockMenu : Window
 
         var child = new DockMenu(entries);
         var rowTop = row.TranslatePoint(new Point(0, 0), this).Y;
-        var area = SystemParameters.WorkArea;
+        var area = Screens.WorkAreaAt(new Point(Left + Width / 2, Top + rowTop)); // the screen its parent menu is on
         var right = Left + Width - 3;
         child.Left = right + child.Width <= area.Right ? right : Left - child.Width + 3;
         child.Top = Math.Clamp(Top + rowTop - 5, area.Top + 4, area.Bottom - child.Height - 4);
