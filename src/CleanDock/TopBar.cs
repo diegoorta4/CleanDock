@@ -230,10 +230,14 @@ internal sealed class TopBar : Window
         };
         _edgeTimer.Tick += (_, _) => WatchTopEdge();
         _edgeTimer.Start();
+        _peekTimer.Tick += (_, _) => WatchPeek();
+        _peekTimer.Start();
         Closed += (_, _) =>
         {
             _timer.Stop();
             _edgeTimer.Stop();
+            _peekTimer.Stop();
+            _slideTimer.Stop();
             if (_foregroundHook != IntPtr.Zero) UnhookWinEvent(_foregroundHook);
             if (_minimizeHook != IntPtr.Zero) UnhookWinEvent(_minimizeHook);
             RemoveAppBar();
@@ -639,7 +643,7 @@ internal sealed class TopBar : Window
     /// <summary>A few times a second: puts the bar back just above the desktop if something moved it.</summary>
     private void WatchTopEdge()
     {
-        if (!_autoHide || _hwnd == IntPtr.Zero) return;
+        if (!_autoHide || _hwnd == IntPtr.Zero || _peeking) return;
         var desktop = DesktopWindow();
         if (desktop == IntPtr.Zero) return;
         // Fine while it is among the bars stacked right above the desktop (one per screen).
@@ -726,6 +730,12 @@ internal sealed class TopBar : Window
     {
         if (aside == _steppedAside) return;
         _steppedAside = aside;
+        if (_peeking)
+        {
+            // Slid down over a full-screen app: stays while the pointer is on it; it's put right when it slides away.
+            if (!aside && !ForegroundCoversScreen()) EndPeek(slide: false);
+            return;
+        }
         ShowWindow(_hwnd, aside ? SW_HIDE : SW_SHOWNOACTIVATE);
         if (aside)
         {
@@ -754,6 +764,133 @@ internal sealed class TopBar : Window
         return r.Left <= b.X && r.Top <= b.Y && r.Right >= b.X + b.Width && r.Bottom >= b.Y + b.Height;
     }
 
+    // ---------------------------------------------------------------- Over a full-screen app
+
+    // With an app full screen the bar is out of sight (stepped aside, or under the app on the desktop layer).
+    // Pushing the pointer against the top edge for a moment slides it down over the app, like the Mac's;
+    // moving away slides it back up. Never during a game: not while a mouse button is down, the pointer is
+    // hidden or held inside a rectangle (games hold it), or the app in front is one of CleanDock's.
+    private readonly DispatcherTimer _peekTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(40) };
+    private readonly DispatcherTimer _slideTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(10) };
+    private bool _peeking;
+    private DateTime _atEdgeSince = DateTime.MaxValue;
+    private DateTime _awaySince = DateTime.MaxValue;
+    private System.Diagnostics.Stopwatch _slideClock = new();
+    private bool _slidingIn;
+
+    private void WatchPeek()
+    {
+        if (_hwnd == IntPtr.Zero || !GetCursorPos(out var p)) return;
+        var b = _screen.Bounds;
+        var onScreen = p.X >= b.X && p.X < b.X + b.Width && p.Y >= b.Y && p.Y < b.Y + b.Height;
+
+        if (!_peeking)
+        {
+            var atEdge = onScreen && p.Y <= b.Y + 1 && _config().MenuBarInFullScreen && !_slideTimer.IsEnabled
+                         && (_steppedAside || _autoHide) && ForegroundCoversScreen() && MayPeek();
+            if (!atEdge) { _atEdgeSince = DateTime.MaxValue; return; }
+            if (_atEdgeSince == DateTime.MaxValue) _atEdgeSince = DateTime.Now;
+            else if (DateTime.Now - _atEdgeSince > TimeSpan.FromMilliseconds(150)) StartPeek();
+            return;
+        }
+
+        // Already sliding back up: let it finish (starting it again every tick made it flicker up and down).
+        if (_slideTimer.IsEnabled && !_slidingIn) return;
+
+        // Out: once the pointer has been off the bar a moment (and none of its menus is open).
+        var over = onScreen && p.Y <= b.Y + HeightPx + 12;
+        if (over || DockMenu.IsOpen) { _awaySince = DateTime.MaxValue; return; }
+        if (_awaySince == DateTime.MaxValue) _awaySince = DateTime.Now;
+        else if (DateTime.Now - _awaySince > TimeSpan.FromMilliseconds(350)) EndPeek(slide: true);
+    }
+
+    /// <summary>Not while a game has the mouse: a button held, the pointer hidden or caught in the game's window, or CleanDock in front.</summary>
+    private static bool MayPeek()
+    {
+        if ((GetAsyncKeyState(0x01) & 0x8000) != 0 || (GetAsyncKeyState(0x02) & 0x8000) != 0) return false;
+        var info = new CURSORINFO { cbSize = Marshal.SizeOf<CURSORINFO>() };
+        if (GetCursorInfo(ref info) && (info.flags & 1) == 0) return false; // hidden
+        if (GetClipCursor(out var clip))
+        {
+            var left = GetSystemMetrics(76); var top = GetSystemMetrics(77); // the whole virtual screen
+            var width = GetSystemMetrics(78); var height = GetSystemMetrics(79);
+            if (clip.Left > left || clip.Top > top || clip.Right < left + width || clip.Bottom < top + height) return false;
+        }
+        var front = GetForegroundWindow();
+        return front == IntPtr.Zero || !AppWindows.IsOwn(front);
+    }
+
+    private void StartPeek()
+    {
+        _peeking = true;
+        _awaySince = DateTime.MaxValue;
+        _atEdgeSince = DateTime.MaxValue;
+        var b = _screen.Bounds;
+        SetWindowPos(_hwnd, HWND_TOPMOST, b.X, b.Y - HeightPx, b.Width, HeightPx, SWP_NOACTIVATE);
+        ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
+        Slide(inward: true);
+    }
+
+    /// <summary>Back out of sight: slid up, then hidden again (still full screen) or put back in its place.</summary>
+    private void EndPeek(bool slide)
+    {
+        if (!_peeking) return;
+        if (slide)
+        {
+            Slide(inward: false);
+            return;
+        }
+        FinishPeek();
+    }
+
+    private void FinishPeek()
+    {
+        _peeking = false;
+        _slideTimer.Stop();
+        var b = _screen.Bounds;
+        if (_steppedAside) ShowWindow(_hwnd, SW_HIDE);
+        if (_autoHide) PositionBar();
+        else
+        {
+            SetWindowPos(_hwnd, HWND_TOPMOST, b.X, b.Y, b.Width, HeightPx, SWP_NOACTIVATE);
+            if (_registered && !_steppedAside) PlaceAppBar();
+        }
+    }
+
+    private void Slide(bool inward)
+    {
+        _slidingIn = inward;
+        _slideClock = System.Diagnostics.Stopwatch.StartNew();
+        _slideTimer.Tick -= SlideStep;
+        _slideTimer.Tick += SlideStep;
+        _slideTimer.Start();
+    }
+
+    private void SlideStep(object? sender, EventArgs e)
+    {
+        const double duration = 200;
+        var t = Math.Min(1, _slideClock.Elapsed.TotalMilliseconds / duration);
+        var eased = 1 - Math.Pow(1 - t, 3); // quick, then gentle
+        var shown = _slidingIn ? eased : 1 - eased;
+        var b = _screen.Bounds;
+        SetWindowPos(_hwnd, HWND_TOPMOST, b.X, b.Y - (int)Math.Round(HeightPx * (1 - shown)), 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+        if (t < 1) return;
+        _slideTimer.Stop();
+        if (!_slidingIn) FinishPeek();
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CURSORINFO { public int cbSize; public int flags; public IntPtr hCursor; public POINT ptScreenPos; }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorInfo(ref CURSORINFO info);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetClipCursor(out RECT rect);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int key);
+
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 
@@ -772,7 +909,9 @@ internal sealed class TopBar : Window
                     // A game or video full screen (or the Launchpad): step aside until it ends. Windows sometimes
                     // says so for a window that doesn't cover this screen, and then never says it ended: so the
                     // bar checks for itself (FullScreenCheck), and comes back once nothing covers its screen.
-                    SetStepAside(lParam != IntPtr.Zero && ForegroundCoversScreen());
+                    // Only what's really in front counts: a bar slid down over the app can make Windows say the
+                    // full screen ended while the app still covers the screen.
+                    SetStepAside(ForegroundCoversScreen());
                     break;
             }
             handled = true;

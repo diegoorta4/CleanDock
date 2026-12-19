@@ -379,6 +379,11 @@ internal sealed class SettingsWindow : Window
                         _config.MenuBarOnlyOnDesktop = on;
                         _apply();
                     }), Lang.T("Las ventanas la tapan; se ve donde se ve el fondo de pantalla.", "Windows cover it; it shows wherever the wallpaper shows.")),
+                    Row(Lang.T("Mostrarla en pantalla completa", "Show it in full screen"), Toggle(_config.MenuBarInFullScreen, on =>
+                    {
+                        _config.MenuBarInFullScreen = on;
+                        _apply();
+                    }), Lang.T("Lleva el ratón al borde de arriba para verla, con la hora. No sale mientras juegas.", "Push the pointer against the top edge to see it, with the time. Not while you play.")),
                     Row(Lang.T("En todas las pantallas", "On every display"), Toggle(_config.MenuBarOnAllScreens, on =>
                     {
                         _config.MenuBarOnAllScreens = on;

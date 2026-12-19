@@ -94,6 +94,9 @@ public sealed class DockConfig
     /// <summary>A dock on every screen, all alike; off: only on the main screen.</summary>
     public bool DockOnAllScreens { get; set; } = true;
 
+    /// <summary>With an app full screen, pushing the pointer against the top edge slides the menu bar down over it, like the Mac.</summary>
+    public bool MenuBarInFullScreen { get; set; } = true;
+
     /// <summary>A menu bar on every screen; off: only on the main screen.</summary>
     public bool MenuBarOnAllScreens { get; set; } = true;
 
