@@ -122,6 +122,17 @@ internal sealed class TopBar : Window
         }
     }
 
+    /// <summary>
+    /// Explorer restarted (relaunched from Force Quit, or after a crash) and forgot the space the bars had kept:
+    /// they're made again, and keep it again.
+    /// </summary>
+    public static void Recreate()
+    {
+        foreach (var bar in Bars.ToList()) bar.Close();
+        Bars.Clear();
+        SyncScreens();
+    }
+
     /// <summary>Gives the screen space back to Windows (on exit or a crash).</summary>
     public static void Unregister()
     {
@@ -428,6 +439,8 @@ internal sealed class TopBar : Window
         MenuEntry.Separator(),
         new(Lang.T("Configuración del sistema…", "System Settings…"), () => OpenUri("ms-settings:")),
         new(Lang.T("Configuración de CleanDock…", "CleanDock Settings…"), _openSettings),
+        MenuEntry.Separator(),
+        new(Lang.T("Forzar salida…", "Force Quit…"), ForceQuit.Open),
         MenuEntry.Separator(),
         new(Lang.T("Suspender", "Sleep"), () => SetSuspendState(false, false, false)),
         new(Lang.T("Reiniciar…", "Restart…"), () => ConfirmDialog.Ask(Lang.T("¿Seguro que quieres reiniciar el equipo ahora?", "Are you sure you want to restart your computer now?"),

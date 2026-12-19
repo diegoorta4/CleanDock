@@ -113,7 +113,11 @@ public partial class MainWindow : Window
         {
             var hwnd = new WindowInteropHelper(this).Handle;
             Native.MakeToolWindow(hwnd);
-            if (_isMain) WatchAttention(hwnd);
+            if (_isMain)
+            {
+                WatchAttention(hwnd);
+                WatchShortcutsAndExplorer(hwnd);
+            }
         };
         SizeChanged += (_, _) => PositionAtBottom();
         Panel.LayoutUpdated += (_, _) => PlaceWindows();
@@ -1269,6 +1273,36 @@ public partial class MainWindow : Window
         });
         Closed += (_, _) => DeregisterShellHookWindow(hwnd);
     }
+
+    /// <summary>
+    /// Ctrl+Alt+Esc opens Force Quit (the Mac's is Cmd+Option+Esc). And when Explorer starts again, Windows
+    /// tells every window with "TaskbarCreated": the menu bars keep their space again.
+    /// </summary>
+    private void WatchShortcutsAndExplorer(IntPtr hwnd)
+    {
+        RegisterHotKey(hwnd, ForceQuitHotKey, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_ESCAPE);
+        var taskbarCreated = RegisterWindowMessage("TaskbarCreated");
+        HwndSource.FromHwnd(hwnd)?.AddHook((IntPtr _, int msg, IntPtr wParam, IntPtr _, ref bool _) =>
+        {
+            if (msg == WM_HOTKEY && wParam.ToInt32() == ForceQuitHotKey) ForceQuit.Open();
+            else if (taskbarCreated != 0 && msg == taskbarCreated) Dispatcher.BeginInvoke(TopBar.Recreate);
+            return IntPtr.Zero;
+        });
+        Closed += (_, _) => UnregisterHotKey(hwnd, ForceQuitHotKey);
+    }
+
+    private const int ForceQuitHotKey = 0xCD01;
+    private const int WM_HOTKEY = 0x0312;
+    private const uint MOD_ALT = 0x1;
+    private const uint MOD_CONTROL = 0x2;
+    private const uint MOD_NOREPEAT = 0x4000;
+    private const uint VK_ESCAPE = 0x1B;
+
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr hwnd, int id);
 
     /// <summary>Lets go of windows that got their attention: in front now, or gone.</summary>
     private void ForgetAttended()
