@@ -6,9 +6,24 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
 
 **[Website](https://diegoorta4.github.io/CleanDock/) · [Download CleanDock.exe](https://github.com/diegoorta4/CleanDock/releases/latest/download/CleanDock.exe)**: one file, nothing to install.
 
-![The dock](capturas/dock-fase-1.png)
+## Screenshots
 
-![Launchpad](capturas/launchpad.png)
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="capturas/mission-control.jpg" alt="Mission Control with Windows + Tab"><br><sub>Mission Control with Windows + Tab</sub></td>
+    <td width="50%" align="center"><img src="capturas/dock-left.jpg" alt="The dock on the left (or right, or bottom)"><br><sub>The dock on the left (or right, or bottom)</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="capturas/stacks.jpg" alt="Stacks: a folder's files fan out from the dock"><br><sub>Stacks: a folder's files fan out from the dock</sub></td>
+    <td width="50%" align="center"><img src="capturas/quick-look.jpg" alt="Quick Look: press Space in File Explorer"><br><sub>Quick Look: press Space in File Explorer</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="capturas/hot-corners.jpg" alt="Hot Corners: pick what each corner does"><br><sub>Hot Corners: pick what each corner does</sub></td>
+    <td width="50%" align="center"><img src="capturas/volume.jpg" alt="The Mac-style volume overlay"><br><sub>The Mac-style volume overlay</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="capturas/calendar.png" alt="The calendar and clock under the menu bar's date" width="560"><br><sub>The calendar and clock under the menu bar's date</sub></p>
 
 ## Features
 
@@ -39,25 +54,6 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
 - **Hides the Windows taskbar** (optional), and always gives it back, even if CleanDock is closed from Task Manager.
 
 CleanDock speaks English and Spanish. It follows the language of Windows, and you can change it in **Settings › Language**.
-
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src="capturas/mission-control.jpg" alt="Mission Control with Windows + Tab"><br><sub>Mission Control with Windows + Tab</sub></td>
-    <td width="50%" align="center"><img src="capturas/dock-left.jpg" alt="The dock on the left (or right, or bottom)"><br><sub>The dock on the left (or right, or bottom)</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="capturas/stacks.jpg" alt="Stacks: a folder's files fan out from the dock"><br><sub>Stacks: a folder's files fan out from the dock</sub></td>
-    <td width="50%" align="center"><img src="capturas/quick-look.jpg" alt="Quick Look: press Space in File Explorer"><br><sub>Quick Look: press Space in File Explorer</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="capturas/hot-corners.jpg" alt="Hot Corners: pick what each corner does"><br><sub>Hot Corners: pick what each corner does</sub></td>
-    <td width="50%" align="center"><img src="capturas/volume.jpg" alt="The Mac-style volume overlay"><br><sub>The Mac-style volume overlay</sub></td>
-  </tr>
-</table>
-
-<p align="center"><img src="capturas/calendar.png" alt="The calendar and clock under the menu bar's date" width="560"><br><sub>The calendar and clock under the menu bar's date</sub></p>
 
 ## Build and run
 
