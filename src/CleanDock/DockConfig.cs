@@ -40,6 +40,9 @@ public sealed class DockConfig
     /// <summary>Windows+Tab opens Mission Control (every window spread out) instead of Windows' Task View.</summary>
     public bool MissionControlOnWinTab { get; set; } = true;
 
+    /// <summary>Alt+Space opens Spotlight (apps, settings, files and sums), instead of the window's own menu.</summary>
+    public bool SpotlightOnAltSpace { get; set; } = true;
+
     /// <summary>Show the menu bar across the top of the screen.</summary>
     public bool ShowMenuBar { get; set; } = true;
 

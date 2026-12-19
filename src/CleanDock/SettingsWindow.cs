@@ -386,6 +386,14 @@ internal sealed class SettingsWindow : Window
                         _apply();
                     }), Lang.T("Todas las ventanas abiertas a la vista, para elegir una. Si se desactiva, Windows + Tab abre la Vista de tareas de Windows.",
                         "Every open window in view, to pick one. When off, Windows + Tab opens Windows' Task View.")));
+                yield return Caption("Spotlight");
+                yield return GroupOf(
+                    Row(Lang.T("Alt + Espacio abre Spotlight", "Alt + Space opens Spotlight"), Toggle(_config.SpotlightOnAltSpace, on =>
+                    {
+                        _config.SpotlightOnAltSpace = on;
+                        _apply();
+                    }), Lang.T("Busca apps, ajustes, archivos y cuentas. También con la lupa de la barra de menú.",
+                        "Finds apps, settings, files and sums. Also from the magnifier in the menu bar.")));
                 yield return Caption(Lang.T("Apps ocultas", "Hidden apps"));
                 yield return GroupOf(
                     Row(hidden == 0 ? Lang.T("No hay apps ocultas", "No hidden apps") : hidden == 1 ? Lang.T("1 app oculta", "1 hidden app") : Lang.T($"{hidden} apps ocultas", $"{hidden} hidden apps"),

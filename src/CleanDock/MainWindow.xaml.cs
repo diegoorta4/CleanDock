@@ -317,6 +317,7 @@ public partial class MainWindow : Window
         WinKey.TakeTab = _config.MissionControlOnWinTab;
         if (_config.LaunchpadOnWinKey || _config.MissionControlOnWinTab) WinKey.Install();
         else WinKey.Uninstall();
+        ApplySpotlightKey();
     }
 
     private void OpenLaunchpad()
@@ -1280,18 +1281,51 @@ public partial class MainWindow : Window
     /// </summary>
     private void WatchShortcutsAndExplorer(IntPtr hwnd)
     {
+        _mainHwnd = hwnd;
         RegisterHotKey(hwnd, ForceQuitHotKey, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_ESCAPE);
+        ApplySpotlightKey();
         var taskbarCreated = RegisterWindowMessage("TaskbarCreated");
         HwndSource.FromHwnd(hwnd)?.AddHook((IntPtr _, int msg, IntPtr wParam, IntPtr _, ref bool _) =>
         {
             if (msg == WM_HOTKEY && wParam.ToInt32() == ForceQuitHotKey) ForceQuit.Open();
+            else if (msg == WM_HOTKEY && wParam.ToInt32() == SpotlightHotKey) OpenSpotlight();
             else if (taskbarCreated != 0 && msg == taskbarCreated) Dispatcher.BeginInvoke(TopBar.Recreate);
             return IntPtr.Zero;
         });
-        Closed += (_, _) => UnregisterHotKey(hwnd, ForceQuitHotKey);
+        Closed += (_, _) =>
+        {
+            UnregisterHotKey(hwnd, ForceQuitHotKey);
+            UnregisterHotKey(hwnd, SpotlightHotKey);
+        };
+    }
+
+    private IntPtr _mainHwnd;
+    private bool _spotlightKey;
+
+    /// <summary>Alt+Space for Spotlight, if the setting says so (taken from the window menu it usually opens).</summary>
+    private void ApplySpotlightKey()
+    {
+        if (_mainHwnd == IntPtr.Zero) return;
+        if (_config.SpotlightOnAltSpace && !_spotlightKey)
+            _spotlightKey = RegisterHotKey(_mainHwnd, SpotlightHotKey, MOD_ALT | MOD_NOREPEAT, VK_SPACE);
+        else if (!_config.SpotlightOnAltSpace && _spotlightKey)
+        {
+            UnregisterHotKey(_mainHwnd, SpotlightHotKey);
+            _spotlightKey = false;
+        }
+    }
+
+    private void OpenSpotlight()
+    {
+        WindowPreview.CloseCurrent();
+        MissionControl.CloseAll(giveFocusBack: false);
+        if (Launchpad.IsOpen) return;
+        Spotlight.Toggle(_config, OpenSettings);
     }
 
     private const int ForceQuitHotKey = 0xCD01;
+    private const int SpotlightHotKey = 0xCD02;
+    private const uint VK_SPACE = 0x20;
     private const int WM_HOTKEY = 0x0312;
     private const uint MOD_ALT = 0x1;
     private const uint MOD_CONTROL = 0x2;
