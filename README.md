@@ -28,6 +28,7 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
 - **Control Centre** in the menu bar: Wi-Fi and Bluetooth switches, dark mode, screenshot, cast, the screen's brightness (when the screen allows it), the volume, and what's playing with its buttons.
 - **Force Quit** from the logo menu or with Ctrl+Alt+Esc: the open apps, with the ones not responding marked, to end one at once.
 - **Spotlight** with Alt+Space or the menu bar's magnifier: apps, Windows settings, files and folders from the search index, quick sums and a web search, as you type.
+- **Stacks**: folders next to the Trash (add them in Settings › Stacks). Click one and its files fan out or open in a grid, newest first; click a file to open it or drag it out.
 - **Menus** in a Mac-like style: right-click an app to pick one of its windows, keep it in the dock, show it in Explorer, open a new window or close it.
 - **Launchpad** with the Windows key: every installed app in pages, with a search box (it ignores accents) and a right-click menu to keep an app in the dock, hide it or uninstall it. Windows shortcuts such as Win+E still work.
 - **Mission Control** with Windows + Tab: every open window spread out on its screen as a live thumbnail; click one to bring it forward.
@@ -79,6 +80,7 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
 - **Centro de control** en la barra de menú: interruptores de wifi y Bluetooth, modo oscuro, captura, proyectar, el brillo de la pantalla (si la pantalla lo permite), el volumen y lo que suena, con sus botones.
 - **Forzar salida** desde el menú del logo o con Ctrl+Alt+Esc: las apps abiertas, con las que no responden marcadas, para cerrar una al momento.
 - **Spotlight** con Alt+Espacio o la lupa de la barra de menú: apps, ajustes de Windows, archivos y carpetas del índice de búsqueda, cuentas rápidas y búsqueda en la web, mientras escribes.
+- **Carpetas rápidas**: carpetas junto a la papelera (se añaden en Configuración › Carpetas rápidas). Al pulsar una, sus archivos salen en abanico o en cuadrícula, los más nuevos primero; clic para abrir un archivo o arrástralo fuera.
 - **Menús** al estilo del Mac: clic derecho en una app para elegir una de sus ventanas, mantenerla en el Dock, mostrarla en el Explorador, abrir otra ventana o salir.
 - **Launchpad** con la tecla Windows: todas las apps instaladas por páginas, con buscador (no distingue acentos) y un menú con clic derecho para mantener una app en el Dock, ocultarla o desinstalarla. Los atajos de Windows, como Win+E, siguen funcionando.
 - **Mission Control** con Windows + Tab: todas las ventanas abiertas repartidas por su pantalla en miniatura y en directo; pulsa una para traerla delante.
