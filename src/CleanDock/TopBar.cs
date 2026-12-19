@@ -472,6 +472,7 @@ internal sealed class TopBar : Window
         slider.ValueChanged += value =>
         {
             SystemStatus.SetVolume((float)value);
+            VolumeHud.Sync(); // its panel already shows the level
             UpdateStatus();
         };
 

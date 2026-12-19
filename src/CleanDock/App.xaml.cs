@@ -78,6 +78,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         WinKey.Uninstall();
+        VolumeHud.UninstallKeys();
         Genie.StopWatching();
         RestoreDesktop();
         _singleInstance?.Dispose();

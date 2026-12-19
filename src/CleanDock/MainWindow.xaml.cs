@@ -153,6 +153,7 @@ public partial class MainWindow : Window
         if (_config.HideTaskbar) Taskbar.Hide();
         else Taskbar.Restore();
         ApplyWinKeySetting();
+        VolumeHud.Enable(_config.VolumeHud);
         TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, () => _config, OpenLaunchpad, OpenSettings);
         TopBar.UpdateGlass();
 

@@ -376,6 +376,14 @@ internal sealed class SettingsWindow : Window
                         _config.Blur = on;
                         _apply();
                     }), Lang.T("Del Dock y los menús. La barra de menú tiene el suyo en su sección.", "Of the Dock and menus. The menu bar has its own in its section.")));
+                yield return Caption(Lang.T("Volumen", "Volume"));
+                yield return GroupOf(
+                    Row(Lang.T("Mostrar el volumen al cambiarlo", "Show the volume when it changes"), Toggle(_config.VolumeHud, on =>
+                    {
+                        _config.VolumeHud = on;
+                        _apply();
+                    }), Lang.T("Un aviso como el del Mac en lugar del de Windows, con las teclas de volumen o de cualquier otra forma.",
+                               "A Mac-style overlay instead of Windows' own, with the volume keys or any other way.")));
                 break;
 
             case "startup":
