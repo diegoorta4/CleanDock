@@ -2,7 +2,12 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Windows' own APIs (radios for Wi-Fi and Bluetooth, the media playing) for the Control Centre. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <!-- The build stays where it always was (Windows starts the dev copy from there). -->
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin\$(Configuration)\net10.0-windows\</OutputPath>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
@@ -14,10 +19,8 @@
     <Description>A macOS-style dock and menu bar for Windows 11</Description>
   </PropertyGroup>
 
-  <!-- The Microsoft Store build (store/build-msix.ps1 passes -p:Store=true): Windows APIs for the package's startup task. -->
+  <!-- The Microsoft Store build (store/build-msix.ps1 passes -p:Store=true): the package's startup task. -->
   <PropertyGroup Condition="'$(Store)' == 'true'">
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <DefineConstants>$(DefineConstants);STORE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>

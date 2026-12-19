@@ -198,11 +198,12 @@ internal sealed class TopBar : Window
         var volumeItem = Item(_volume, ShowVolumeMenu);
 
         _batteryItem = Item(batteryContent, ShowBatteryMenu);
+        var controlItem = Item(ControlCenterIcon(), item => ShowMenu(item, [new("") { Content = ControlCenter.Build(_screen, UpdateStatus) }]));
         var searchItem = Item(Glyph("", size: 14), _ => _openLaunchpad());
         var clockItem = Item(_clock, _ => PressKeys(VK_LWIN, (byte)'N'), padding: new Thickness(10, 0, 12, 0));
 
         var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 6, 0) };
-        foreach (var item in new[] { _batteryItem, wifiItem, volumeItem, searchItem, clockItem }) right.Children.Add(item);
+        foreach (var item in new[] { _batteryItem, wifiItem, volumeItem, controlItem, searchItem, clockItem }) right.Children.Add(item);
 
         var grid = new Grid { Background = Theme.Brush(Theme.BarFill) };
         grid.Children.Add(left);
@@ -304,6 +305,25 @@ internal sealed class TopBar : Window
         VerticalAlignment = VerticalAlignment.Center,
         Margin = margin ?? new Thickness(0),
     };
+
+    /// <summary>The Control Centre's icon: two little switches, one on to the right and one to the left.</summary>
+    private static FrameworkElement ControlCenterIcon()
+    {
+        var canvas = new Canvas { Width = 16, Height = 14, VerticalAlignment = VerticalAlignment.Center };
+        void Switch(double top, bool knobRight)
+        {
+            var pill = new Rectangle { Width = 16, Height = 6, RadiusX = 3, RadiusY = 3, Stroke = TextBrush, StrokeThickness = 1.2 };
+            Canvas.SetTop(pill, top);
+            canvas.Children.Add(pill);
+            var knob = new Ellipse { Width = 6, Height = 6, Fill = TextBrush };
+            Canvas.SetTop(knob, top);
+            Canvas.SetLeft(knob, knobRight ? 10 : 0);
+            canvas.Children.Add(knob);
+        }
+        Switch(0.5, knobRight: true);
+        Switch(7.5, knobRight: false);
+        return canvas;
+    }
 
     private static TextBlock Glyph(string glyph, double size = 15) => new()
     {

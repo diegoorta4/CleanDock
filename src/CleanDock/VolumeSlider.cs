@@ -78,7 +78,12 @@ internal sealed class VolumeSlider : Grid
         };
     }
 
-    public double Value => _value;
+    /// <summary>Where the knob is, 0 to 1; setting it moves the knob without raising <see cref="ValueChanged"/>.</summary>
+    public double Value
+    {
+        get => _value;
+        set => SetValue(value, notify: false);
+    }
 
     private void Follow(Point point)
     {
