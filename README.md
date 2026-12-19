@@ -19,6 +19,9 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
   - The genie effect when windows minimize or come back, also with the window's own minimize button.
   - Optional auto-hide with a smooth slide.
   - Live window thumbnails when an app has two or more windows open.
+  - A Trash at the end, so the desktop can stay clean: drop files on it to send them to the Recycle Bin (with a little hop and a crumple sound you can turn off). Settings can also hide the Recycle Bin from the desktop.
+  - When a window asks for attention, its icon bounces until you look at it.
+- **Volume overlay** like the Mac's: a frosted square with 16 steps whenever the volume changes, in place of the Windows pop-up.
 - **Menu bar** at the top: the app in front, Wi-Fi, a volume slider, battery, search, the date and time, and a system menu (sleep, restart, shut down, lock). It can stay on the desktop only, under your windows.
 - **Menus** in a Mac-like style: right-click an app to pick one of its windows, keep it in the dock, show it in Explorer, open a new window or quit it.
 - **Launchpad** with the Windows key: every installed app in pages, with a search box (it ignores accents) and a right-click menu to keep an app in the dock, hide it or uninstall it. Windows shortcuts such as Win+E still work.
@@ -61,6 +64,9 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
   - Efecto genio al minimizar y restaurar ventanas, también con el botón de minimizar de la propia ventana.
   - Ocultar automáticamente (opcional), con un deslizamiento suave.
   - Miniaturas en directo de las ventanas cuando una app tiene dos o más abiertas.
+  - Una papelera al final, para dejar el escritorio limpio: suelta archivos encima para mandarlos a la papelera (con un saltito y un sonido de papel arrugado que se puede quitar). La configuración también puede ocultar la papelera del escritorio.
+  - Cuando una ventana pide atención, su icono rebota hasta que la miras.
+- **Aviso de volumen** como el del Mac: un cuadrado de cristal con 16 pasos cada vez que cambia el volumen, en lugar del aviso de Windows.
 - **Barra de menú** arriba: la app de delante, el wifi, un deslizador de volumen, la batería, el buscador, la fecha y la hora, y un menú del sistema (suspender, reiniciar, apagar, bloquear). Puede quedarse solo en el escritorio, bajo las ventanas.
 - **Menús** al estilo del Mac: clic derecho en una app para elegir una de sus ventanas, mantenerla en el Dock, mostrarla en el Explorador, abrir otra ventana o salir.
 - **Launchpad** con la tecla Windows: todas las apps instaladas por páginas, con buscador (no distingue acentos) y un menú con clic derecho para mantener una app en el Dock, ocultarla o desinstalarla. Los atajos de Windows, como Win+E, siguen funcionando.

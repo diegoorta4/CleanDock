@@ -9,7 +9,7 @@
     <AssemblyName>CleanDock</AssemblyName>
     <RootNamespace>CleanDock</RootNamespace>
     <Product>CleanDock</Product>
-    <Version>0.1.3</Version>
+    <Version>0.1.4</Version>
     <ApplicationIcon>CleanDock.ico</ApplicationIcon>
     <Description>A macOS-style dock and menu bar for Windows 11</Description>
   </PropertyGroup>
