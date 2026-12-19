@@ -41,6 +41,9 @@ public partial class App : Application
         };
         AppDomain.CurrentDomain.ProcessExit += (_, _) => RestoreDesktop();
         SessionEnding += (_, _) => RestoreDesktop();
+#if STORE
+        StorePackage.WatchForRemoval(() => Dispatcher.Invoke(RestoreDesktop));
+#endif
 
         base.OnStartup(e);
         MainWindow = new MainWindow();

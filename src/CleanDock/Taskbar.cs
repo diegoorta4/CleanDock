@@ -79,7 +79,7 @@ internal static class Taskbar
     }
 
     // The user's setting, on disk while the taskbar is hidden: it outlives CleanDock if CleanDock is killed.
-    private static string StateFile => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(DockConfig.FilePath)!, "taskbar-state.txt");
+    internal static string StateFile => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(DockConfig.FilePath)!, "taskbar-state.txt");
 
     private static int? SavedStateOnDisk()
     {

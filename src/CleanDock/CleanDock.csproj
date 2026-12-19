@@ -14,4 +14,15 @@
     <Description>A macOS-style dock and menu bar for Windows 11</Description>
   </PropertyGroup>
 
+  <!-- The Microsoft Store build (store/build-msix.ps1 passes -p:Store=true): Windows APIs for the package's startup task. -->
+  <PropertyGroup Condition="'$(Store)' == 'true'">
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <DefineConstants>$(DefineConstants);STORE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The package's watchdog (see Watchdog.StartOutsidePackage); the plain .exe doesn't need it. -->
+    <None Update="watchdog.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="'$(Store)' == 'true'" />
+  </ItemGroup>
+
 </Project>
