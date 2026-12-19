@@ -167,6 +167,7 @@ internal sealed class SettingsWindow : Window
     private static readonly (string Id, string Glyph, Color Color)[] Sections =
     [
         ("dock", "", Color.FromRgb(0x2F, 0x7B, 0xF6)),
+        ("trash", "\uE74D", Color.FromRgb(0x63, 0x6B, 0x7A)),
         ("menubar", "", Color.FromRgb(0x5E, 0x5C, 0xE6)),
         ("launchpad", "", Color.FromRgb(0xF2, 0x8A, 0x1C)),
         ("appearance", "", Color.FromRgb(0x34, 0x34, 0x3A)),
@@ -178,6 +179,7 @@ internal sealed class SettingsWindow : Window
     private static string SectionName(string id) => id switch
     {
         "dock" => "Dock",
+        "trash" => Lang.T("Papelera", "Trash"),
         "menubar" => Lang.T("Barra de menú", "Menu Bar"),
         "launchpad" => "Launchpad",
         "appearance" => Lang.T("Apariencia", "Appearance"),
@@ -311,7 +313,10 @@ internal sealed class SettingsWindow : Window
                         _config.HideTaskbar = on;
                         _apply();
                     }), Lang.T("El Dock ocupa su lugar. Vuelve a salir al cerrar CleanDock.", "The Dock takes its place. It comes back when CleanDock closes.")));
-                yield return Caption(Lang.T("Papelera", "Trash"));
+                break;
+
+            case "trash":
+                yield return Caption(Lang.T("En el Dock", "In the Dock"));
                 yield return GroupOf(
                     Row(Lang.T("Papelera en el Dock", "Trash in the Dock"), Toggle(_config.TrashInDock, on =>
                     {
@@ -319,6 +324,13 @@ internal sealed class SettingsWindow : Window
                         _apply();
                     }), Lang.T("Al final, como en el Mac. Arrastra archivos encima para mandarlos a la papelera.",
                                "At the end, like the Mac. Drag files onto it to send them to the Recycle Bin.")),
+                    Row(Lang.T("Sonido al tirar archivos", "Sound when throwing files away"), Toggle(_config.TrashSound, on =>
+                    {
+                        _config.TrashSound = on;
+                        _apply();
+                    }), Lang.T("Un papel arrugándose al soltarlos en la papelera.", "Paper crumpling as they land in the Trash.")));
+                yield return Caption(Lang.T("Escritorio", "Desktop"));
+                yield return GroupOf(
                     Row(Lang.T("Ocultar la papelera del escritorio", "Hide the Recycle Bin from the desktop"),
                         Toggle(RecycleBin.HiddenFromDesktop, RecycleBin.HideFromDesktop),
                         Lang.T("Para un escritorio limpio. Es un ajuste de Windows: sigue así aunque cierres CleanDock.",

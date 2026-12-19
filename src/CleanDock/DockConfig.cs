@@ -66,6 +66,9 @@ public sealed class DockConfig
     /// <summary>The Trash (the Recycle Bin) at the end of the dock, like the Mac.</summary>
     public bool TrashInDock { get; set; } = true;
 
+    /// <summary>The paper-crumpling sound when files are dropped on the Trash.</summary>
+    public bool TrashSound { get; set; } = true;
+
     /// <summary>The Mac-style volume overlay when the volume changes (it takes over the volume keys).</summary>
     public bool VolumeHud { get; set; } = true;
 

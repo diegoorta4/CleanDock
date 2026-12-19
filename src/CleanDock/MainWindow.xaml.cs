@@ -513,7 +513,23 @@ public partial class MainWindow : Window
 
     /// <summary>The extra room between the apps and the Trash.</summary>
     private const double TrashGap = 8;
+    private const double TrashHopMs = 420;
     private bool _trashFull;
+    private bool _trashDragOver;
+    private long _trashHop = -1;
+
+    /// <summary>How high (in icon heights) the Trash is in its hop after files land on it.</summary>
+    private double TrashHopLift()
+    {
+        if (_trashHop < 0) return 0;
+        var t = (Environment.TickCount64 - _trashHop) / TrashHopMs;
+        if (t >= 1)
+        {
+            _trashHop = -1;
+            return 0;
+        }
+        return 0.22 * Math.Sin(Math.PI * t) * (1 - 0.3 * t);
+    }
 
     /// <summary>Empty or full, like the Recycle Bin on the desktop.</summary>
     private void UpdateTrashIcon()
@@ -559,16 +575,32 @@ public partial class MainWindow : Window
             var files = e.Data.GetDataPresent(DataFormats.FileDrop);
             e.Effects = files ? DragDropEffects.Move : DragDropEffects.None;
             view.Image.Opacity = files ? 0.6 : 1; // it darkens under the files, like the Mac's
+            if (_trashDragOver != files)
+            {
+                _trashDragOver = files; // and opens up a little to take them
+                StartAnimating();
+            }
             e.Handled = true;
         }
         button.DragEnter += Over;
         button.DragOver += Over;
-        button.DragLeave += (_, _) => view.Image.Opacity = 1;
+        button.DragLeave += (_, _) =>
+        {
+            view.Image.Opacity = 1;
+            _trashDragOver = false;
+            StartAnimating();
+        };
         button.Drop += (_, e) =>
         {
             view.Image.Opacity = 1;
+            _trashDragOver = false;
             if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths)
+            {
+                if (_config.TrashSound) Sounds.Crumple();
+                _trashHop = Environment.TickCount64; // a small hop as the files land
+                StartAnimating();
                 RecycleBin.Send(paths, () => Dispatcher.BeginInvoke(() => Refresh()));
+            }
             // Nothing for the program the files came from to do: a "move" would have it delete them itself, for good.
             e.Effects = DragDropEffects.None;
             e.Handled = true;
@@ -753,6 +785,11 @@ public partial class MainWindow : Window
             // Bounces away from the screen edge.
             var lift = BounceLift(view.Item);
             if (lift == 0 && WantsAttention(view.Item)) lift = AttentionLift();
+            if (lift == 0 && view.Item.IsTrash && _trashHop >= 0)
+            {
+                lift = TrashHopLift();
+                busy = true;
+            }
             lift *= size;
             view.Lift.Y = _edge == DockEdge.Bottom ? -lift : 0;
             view.Lift.X = _edge == DockEdge.Left ? lift : _edge == DockEdge.Right ? -lift : 0;
@@ -798,6 +835,12 @@ public partial class MainWindow : Window
     /// measured from the center): measuring the moving icons instead made the sizes chase each other forever.
     /// </summary>
     private double TargetScale(int index, IconView view)
+    {
+        var scale = MagnifiedScale(index, view);
+        return view.Item.IsTrash && _trashDragOver ? Math.Max(scale, 1) * 1.18 : scale;
+    }
+
+    private double MagnifiedScale(int index, IconView view)
     {
         if (DockMenu.IsOpen || WindowPreview.OpenFor is not null) return view.Current; // hold still, like the Mac
         if (!_hovering || _config.Magnification <= 1) return 1;
