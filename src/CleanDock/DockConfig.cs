@@ -45,6 +45,17 @@ public sealed class StackFolder
     }
 }
 
+/// <summary>A folder of apps in the Launchpad (drag one app onto another to make one).</summary>
+public sealed class LaunchpadFolder
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
+
+    public string Name { get; set; } = "";
+
+    /// <summary>The apps' Start menu ids, in the folder's order.</summary>
+    public List<string> Apps { get; set; } = [];
+}
+
 /// <summary>Dock settings, stored as JSON in %AppData%\CleanDock\config.json.</summary>
 public sealed class DockConfig
 {
@@ -117,6 +128,12 @@ public sealed class DockConfig
 
     public List<PinnedApp> Apps { get; set; } = [];
 
+    /// <summary>The Launchpad's own order: app ids and "folder:&lt;id&gt;"; apps not listed follow by name. Empty: all by name.</summary>
+    public List<string> LaunchpadOrder { get; set; } = [];
+
+    /// <summary>The Launchpad's folders of apps.</summary>
+    public List<LaunchpadFolder> LaunchpadFolders { get; set; } = [];
+
     /// <summary>What pushing the pointer into each corner of the screen does; nothing, to start with.</summary>
     public HotCornerSettings HotCorners { get; set; } = new();
 
@@ -165,6 +182,9 @@ public sealed class DockConfig
             if (config.Theme is not ("dark" or "light" or "auto")) config.Theme = "dark";
             if (config.Language is not ("es" or "en" or "auto")) config.Language = "auto";
             config.Stacks ??= [];
+            config.LaunchpadOrder ??= [];
+            config.LaunchpadFolders ??= [];
+            config.LaunchpadFolders.RemoveAll(f => f is null || f.Apps is null || f.Apps.Count == 0);
             config.HotCorners ??= new HotCornerSettings();
             config.HotCorners.Clean();
             foreach (var stack in config.Stacks)
