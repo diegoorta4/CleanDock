@@ -503,6 +503,17 @@ internal sealed class SettingsWindow : Window
                 break;
 
             case "advanced":
+                if (Updater.Available)
+                {
+                    yield return Caption(Lang.T("Actualizaciones", "Updates"));
+                    yield return GroupOf(
+                        Row(Lang.T("Buscar versiones nuevas", "Check for new versions"), Toggle(_config.CheckForUpdates, on =>
+                        {
+                            _config.CheckForUpdates = on;
+                            _apply();
+                        }), Lang.T("Una vez al día pregunta a GitHub por la última versión. No envía nada tuyo.", "Once a day it asks GitHub for the latest version. Nothing of yours is sent.")),
+                        Row(Lang.T("Comprobar ahora", "Check now"), PushButton(Lang.T("Comprobar", "Check"), true, () => Updater.Check(manual: true))));
+                }
                 yield return Caption(Lang.T("Apps fijadas", "Pinned apps"));
                 yield return GroupOf(
                     Row(Lang.T("Editar el archivo de configuración", "Edit the settings file"), PushButton(Lang.T("Abrir…", "Open…"), true, _editFile),

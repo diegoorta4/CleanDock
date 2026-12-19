@@ -39,6 +39,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _tickTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(50) };
 
     private static DockConfig _config = new();
+
+    /// <summary>The settings now in use.</summary>
+    internal static DockConfig Config => _config;
     private string _signature = "";
     private Int32Rect _glassRect;
     private int _lastX = int.MinValue, _lastY = int.MinValue;

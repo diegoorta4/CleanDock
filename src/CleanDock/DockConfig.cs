@@ -126,6 +126,9 @@ public sealed class DockConfig
     /// <summary>The Mac-style volume overlay when the volume changes (it takes over the volume keys).</summary>
     public bool VolumeHud { get; set; } = true;
 
+    /// <summary>Once a day, ask GitHub whether there's a newer CleanDock, and offer to update (not in the Store version: the Store updates it).</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
     /// <summary>Ids of apps the user hid from the Launchpad.</summary>
     public HashSet<string> HiddenApps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

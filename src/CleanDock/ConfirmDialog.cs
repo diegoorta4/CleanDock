@@ -32,14 +32,15 @@ internal sealed class ConfirmDialog : Window
     /// <param name="action">The blue button.</param>
     /// <param name="glyph">A Segoe Fluent Icons character for the icon on top.</param>
     /// <param name="seconds">Seconds until it answers by itself with the action; 0 for never.</param>
-    public static void Ask(string title, Func<int, string> detail, string action, string glyph, int seconds, Action onYes)
+    /// <param name="cancel">The other button's text (Cancel if null); empty: only the action's button.</param>
+    public static void Ask(string title, Func<int, string> detail, string action, string glyph, int seconds, Action onYes, string? cancel = null)
     {
         _current?.Close();
-        _current = new ConfirmDialog(title, detail, action, glyph, seconds, onYes);
+        _current = new ConfirmDialog(title, detail, action, glyph, seconds, onYes, cancel);
         _current.Show();
     }
 
-    private ConfirmDialog(string title, Func<int, string> detail, string action, string glyph, int seconds, Action onYes)
+    private ConfirmDialog(string title, Func<int, string> detail, string action, string glyph, int seconds, Action onYes, string? cancelText)
     {
         _onYes = onYes;
         _detail = detail;
@@ -112,11 +113,18 @@ internal sealed class ConfirmDialog : Window
         buttons.ColumnDefinitions.Add(new ColumnDefinition());
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
         buttons.ColumnDefinitions.Add(new ColumnDefinition());
-        var cancel = Button(Lang.T("Cancelar", "Cancel"), primary: false, light, () => Answer(false));
         var yes = Button(action, primary: true, light, () => Answer(true));
-        Grid.SetColumn(cancel, 0);
-        Grid.SetColumn(yes, 2);
-        buttons.Children.Add(cancel);
+        if (cancelText == "")
+        {
+            Grid.SetColumnSpan(yes, 3); // one button, the whole width
+        }
+        else
+        {
+            var cancel = Button(cancelText ?? Lang.T("Cancelar", "Cancel"), primary: false, light, () => Answer(false));
+            Grid.SetColumn(cancel, 0);
+            Grid.SetColumn(yes, 2);
+            buttons.Children.Add(cancel);
+        }
         buttons.Children.Add(yes);
         content.Children.Add(buttons);
 

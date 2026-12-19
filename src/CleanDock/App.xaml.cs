@@ -18,6 +18,9 @@ public partial class App : Application
             return;
         }
 
+        // Just updated: wait for the old copy to quit, then clear away its file.
+        Updater.FinishUpdate(e.Args);
+
         // Only one dock at a time.
         _singleInstance = new Mutex(true, @"Local\CleanDock.SingleInstance", out var isFirst);
         if (!isFirst)
@@ -51,6 +54,9 @@ public partial class App : Application
 
         // If the dock is ever killed, the watchdog gives back the Windows taskbar.
         Watchdog.Start();
+
+        // Once a day, a new version on GitHub is offered (not in the Store version).
+        Updater.Start(() => CleanDock.MainWindow.Config);
 
         // Read the installed apps and their icons in spare moments, so the Launchpad opens at once.
         AppCatalog.WarmUp(Dispatcher);
