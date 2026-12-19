@@ -65,6 +65,7 @@ internal sealed class DockMenu : Window
         menu.Top = below
             ? Math.Min(area.Bottom - menu.Height - 4, anchor.Bottom + 4)
             : Math.Max(area.Top + 4, anchor.Top - menu.Height - 8);
+        menu._growsUp = !below;
         menu.Open();
         InstallHooks();
     }
@@ -141,10 +142,22 @@ internal sealed class DockMenu : Window
         Closed += (_, _) => OpenMenus.Remove(this);
     }
 
+    /// <summary>A menu above its anchor grows upward when its content grows (the Control Centre's brightness and music tiles come in late).</summary>
+    private bool _growsUp;
+
     private void Open()
     {
         OpenMenus.Add(this);
         Show();
+        // Placed at its first size; from now on it follows its content, so tiles that appear later are not cut off.
+        SizeChanged += (_, e) =>
+        {
+            if (!e.HeightChanged || e.PreviousSize.Height == 0) return;
+            var area = Screens.WorkAreaAt(new Point(Left + Width / 2, Top + 10));
+            if (_growsUp) Top -= e.NewSize.Height - e.PreviousSize.Height;
+            Top = Math.Max(area.Top + 4, Math.Min(Top, area.Bottom - 4 - e.NewSize.Height));
+        };
+        SizeToContent = SizeToContent.Height;
     }
 
     private static FrameworkElement CreateSeparator() => new Border
