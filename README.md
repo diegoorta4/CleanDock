@@ -31,6 +31,7 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
 - **Stacks**: folders next to the Trash (add them in Settings › Stacks). Click one and its files fan out or open in a grid, newest first; click a file to open it or drag it out.
 - **Hot Corners**: push the pointer into a screen corner to open Mission Control, show the desktop, open Launchpad or Spotlight, show notifications, turn the display off or lock the screen (Settings › Hot Corners).
 - **Quick Look**: select a file in File Explorer and press Space to preview it large (photos, PDFs, video, music, text); the arrow keys move to the next one.
+- **Updates**: once a day CleanDock asks GitHub whether there is a new version and offers to install it; it closes and opens again by itself (Settings › Advanced). The Store version is updated by the Store.
 - **Menus** in a Mac-like style: right-click an app to pick one of its windows, keep it in the dock, show it in Explorer, open a new window or close it.
 - **Launchpad** with the Windows key: every installed app in pages, with a search box (it ignores accents) and a right-click menu to keep an app in the dock, hide it or uninstall it. Drag icons to rearrange them, or drop one app onto another to make a folder. Windows shortcuts such as Win+E still work.
 - **Mission Control** with Windows + Tab: every open window spread out on its screen as a live thumbnail; click one to bring it forward.
@@ -85,6 +86,7 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
 - **Carpetas rápidas**: carpetas junto a la papelera (se añaden en Configuración › Carpetas rápidas). Al pulsar una, sus archivos salen en abanico o en cuadrícula, los más nuevos primero; clic para abrir un archivo o arrástralo fuera.
 - **Esquinas activas**: lleva el ratón a una esquina para abrir Mission Control, ver el escritorio, abrir el Launchpad o Spotlight, ver las notificaciones, apagar la pantalla o bloquearla (Configuración › Esquinas activas).
 - **Vista rápida**: selecciona un archivo en el Explorador y pulsa Espacio para verlo en grande (fotos, PDF, vídeo, música, texto); con las flechas pasas al siguiente.
+- **Actualizaciones**: una vez al día CleanDock pregunta a GitHub si hay una versión nueva y te ofrece instalarla; se cierra y se vuelve a abrir solo (Configuración › Avanzado). La versión de la Store la actualiza la Store.
 - **Menús** al estilo del Mac: clic derecho en una app para elegir una de sus ventanas, mantenerla en el Dock, mostrarla en el Explorador, abrir otra ventana o salir.
 - **Launchpad** con la tecla Windows: todas las apps instaladas por páginas, con buscador (no distingue acentos) y un menú con clic derecho para mantener una app en el Dock, ocultarla o desinstalarla. Arrastra los iconos para ordenarlos, o suelta una app sobre otra para hacer una carpeta. Los atajos de Windows, como Win+E, siguen funcionando.
 - **Mission Control** con Windows + Tab: todas las ventanas abiertas repartidas por su pantalla en miniatura y en directo; pulsa una para traerla delante.
