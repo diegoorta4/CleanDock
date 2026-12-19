@@ -170,6 +170,7 @@ internal sealed class SettingsWindow : Window
         ("stacks", "\uE8B7", Color.FromRgb(0x1E, 0x9B, 0xD7)),
         ("trash", "\uE74D", Color.FromRgb(0x63, 0x6B, 0x7A)),
         ("menubar", "", Color.FromRgb(0x5E, 0x5C, 0xE6)),
+        ("corners", "\uE740", Color.FromRgb(0xAF, 0x52, 0xDE)),
         ("launchpad", "", Color.FromRgb(0xF2, 0x8A, 0x1C)),
         ("appearance", "", Color.FromRgb(0x34, 0x34, 0x3A)),
         ("startup", "\uE7E8", Color.FromRgb(0x30, 0xB1, 0x58)),
@@ -184,6 +185,7 @@ internal sealed class SettingsWindow : Window
         "trash" => Lang.T("Papelera", "Trash"),
         "menubar" => Lang.T("Barra de menú", "Menu Bar"),
         "launchpad" => "Launchpad",
+        "corners" => Lang.T("Esquinas activas", "Hot Corners"),
         "appearance" => Lang.T("Apariencia", "Appearance"),
         "startup" => Lang.T("Inicio", "Startup"),
         "language" => Lang.T("Idioma", "Language"),
@@ -391,6 +393,15 @@ internal sealed class SettingsWindow : Window
                     }), Lang.T("Sin difuminar, el escritorio se ve nítido a través de la barra.", "Without blur, the desktop shows sharp through the bar.")));
                 break;
 
+            case "corners":
+                yield return Caption(Lang.T("Al llevar el ratón a una esquina", "When the pointer reaches a corner"));
+                yield return GroupOf(CornersPicture());
+                var tip = Small(Lang.T("Lleva el ratón a una esquina de la pantalla para hacer lo que elijas. No funciona mientras juegas o ves un vídeo a pantalla completa.",
+                                       "Push the pointer into a corner of the screen to do what you pick. Not while a game or a video fills the screen."), new Thickness(4, -6, 0, 0));
+                tip.TextWrapping = TextWrapping.Wrap;
+                yield return tip;
+                break;
+
             case "launchpad":
                 var hidden = _config.HiddenApps.Count;
                 yield return Caption(Lang.T("Tecla Windows", "Windows key"));
@@ -498,6 +509,74 @@ internal sealed class SettingsWindow : Window
                 };
                 break;
         }
+    }
+
+    /// <summary>A small screen with a menu button at each corner, like the Mac's hot corners sheet.</summary>
+    private FrameworkElement CornersPicture()
+    {
+        var grid = new Grid { Margin = new Thickness(10, 16, 10, 16) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        // The screen: a wallpaper, a menu bar and a dock.
+        var wallpaper = new LinearGradientBrush(Color.FromRgb(0x3B, 0x5B, 0xDB), Color.FromRgb(0xC0, 0x4E, 0xB8), 35);
+        var screen = new Grid { Width = 150, Height = 96 };
+        screen.Children.Add(new Border { CornerRadius = new CornerRadius(6), Background = wallpaper, BorderBrush = Line, BorderThickness = new Thickness(3) });
+        screen.Children.Add(new Border { Height = 7, Margin = new Thickness(3, 3, 3, 0), VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(3, 3, 0, 0), Background = new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)) });
+        screen.Children.Add(new Border { Width = 60, Height = 10, Margin = new Thickness(0, 0, 0, 7), VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)) });
+        Grid.SetColumn(screen, 1);
+        Grid.SetRowSpan(screen, 2);
+        grid.Children.Add(screen);
+
+        foreach (var corner in HotCornerSettings.Corners)
+        {
+            var button = CornerButton(corner);
+            var left = corner.EndsWith("Left");
+            button.HorizontalAlignment = left ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            button.VerticalAlignment = corner.StartsWith("top") ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+            button.Margin = new Thickness(left ? 0 : 12, 0, left ? 12 : 0, 0);
+            Grid.SetColumn(button, left ? 0 : 2);
+            Grid.SetRow(button, corner.StartsWith("top") ? 0 : 1);
+            grid.Children.Add(button);
+        }
+        return grid;
+    }
+
+    /// <summary>The corner's action, opening a menu of the others.</summary>
+    private FrameworkElement CornerButton(string corner)
+    {
+        var text = new TextBlock { Foreground = Text, FontFamily = TextFont, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 150 };
+        var arrow = new TextBlock { Text = "\uE70D", FontFamily = IconFont, FontSize = 9, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 1, 0, 0) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(text);
+        row.Children.Add(arrow);
+        var button = new Border
+        {
+            CornerRadius = new CornerRadius(6),
+            Background = ControlOff,
+            Padding = new Thickness(10, 4, 8, 5),
+            Cursor = Cursors.Hand,
+            Child = row,
+        };
+        void Show() => text.Text = HotCornerSettings.ActionName(_config.HotCorners.For(corner));
+        Show();
+        button.MouseLeftButtonUp += (_, _) =>
+        {
+            var scale = Screens.Scale;
+            var origin = button.PointToScreen(new Point(0, 0));
+            var anchor = new Rect(origin.X / scale, origin.Y / scale, button.ActualWidth, button.ActualHeight);
+            var current = _config.HotCorners.For(corner);
+            DockMenu.Show(HotCornerSettings.Actions.Select(action => new MenuEntry(HotCornerSettings.ActionName(action), () =>
+            {
+                _config.HotCorners.Set(corner, action);
+                Show();
+                _apply();
+            }) { IsChecked = action == current }).ToList(), anchor, below: true, alignLeft: true);
+        };
+        return button;
     }
 
     /// <summary>Picks a folder and adds it as a stack (once: the same folder twice is one stack).</summary>

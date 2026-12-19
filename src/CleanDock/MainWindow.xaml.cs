@@ -319,6 +319,22 @@ public partial class MainWindow : Window
         if (_config.LaunchpadOnWinKey || _config.MissionControlOnWinTab) WinKey.Install();
         else WinKey.Uninstall();
         ApplySpotlightKey();
+        HotCorners.Apply(() => _config.HotCorners, RunHotCorner);
+    }
+
+    /// <summary>What a hot corner does (the pointer pushed into a corner of a screen).</summary>
+    private void RunHotCorner(string action)
+    {
+        switch (action)
+        {
+            case "missionControl": OpenMissionControl(); break;
+            case "launchpad": OpenLaunchpad(); break;
+            case "spotlight": OpenSpotlight(); break;
+            case "desktop": HotCorners.ShowDesktop(); break;
+            case "notifications": HotCorners.ShowNotifications(); break;
+            case "displaySleep": HotCorners.SleepDisplays(); break;
+            case "lock": HotCorners.Lock(); break;
+        }
     }
 
     private void OpenLaunchpad()

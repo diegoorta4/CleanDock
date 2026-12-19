@@ -114,6 +114,9 @@ public sealed class DockConfig
 
     public List<PinnedApp> Apps { get; set; } = [];
 
+    /// <summary>What pushing the pointer into each corner of the screen does; nothing, to start with.</summary>
+    public HotCornerSettings HotCorners { get; set; } = new();
+
     /// <summary>Folders by the Trash; none unless the user adds some (Settings › Stacks).</summary>
     public List<StackFolder> Stacks { get; set; } = [];
 
@@ -159,6 +162,8 @@ public sealed class DockConfig
             if (config.Theme is not ("dark" or "light" or "auto")) config.Theme = "dark";
             if (config.Language is not ("es" or "en" or "auto")) config.Language = "auto";
             config.Stacks ??= [];
+            config.HotCorners ??= new HotCornerSettings();
+            config.HotCorners.Clean();
             foreach (var stack in config.Stacks)
             {
                 if (stack.Sort is not ("added" or "modified" or "name" or "kind")) stack.Sort = "added";
