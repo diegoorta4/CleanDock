@@ -140,12 +140,15 @@ public partial class MainWindow : Window
         DockMenu.AllClosed += StartAnimating;
         _refreshTimer.Tick += (_, _) => Refresh();
         _tickTimer.Tick += (_, _) => OnTick();
+        // On exit the glass closes first and takes this dock (its owned window) with it: then it must not be closed again.
+        var glassClosing = false;
+        _glass.Closing += (_, _) => glassClosing = true;
         Closed += (_, _) =>
         {
             _refreshTimer.Stop();
             _tickTimer.Stop();
             DockMenu.AllClosed -= StartAnimating;
-            _glass.Close();
+            if (!glassClosing) _glass.Close(); // a screen's dock that went away with its screen
         };
 
         if (_isMain)
