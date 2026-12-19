@@ -11,6 +11,7 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 | `Assets/` | Los iconos del paquete (menú Inicio, mosaicos, logo de la Store), sacados del icono de la app. |
 | `build-msix.ps1` | Crea `out/CleanDock_<versión>_x64.msix`, el archivo que se sube. |
 | `listing/screenshots/en`, `listing/screenshots/es` | Capturas para la ficha, en PNG y a 1920×1080 o 1520×860. |
+| `listing/boxart-1080.png`, `listing/boxart-2160.png` | «Arte de caja 1:1» de Descripciones › Logotipos de Store. El póster 9:16 solo hace falta para Xbox. |
 | Este archivo | Los pasos y los textos para pegar en Partner Center. |
 
 ## Pasos

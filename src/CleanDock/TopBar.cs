@@ -255,23 +255,25 @@ internal sealed class TopBar : Window
         VerticalAlignment = VerticalAlignment.Center,
     };
 
-    /// <summary>CleanDock's own logo: a rounded window with a dock along its bottom.</summary>
+    /// <summary>
+    /// CleanDock's own logo, the app icon in one colour: dock icons growing towards the middle, like the
+    /// magnification, with the "open" dot under the big one.
+    /// </summary>
     private static UIElement Logo()
     {
-        var canvas = new Canvas { Width = 15, Height = 14, VerticalAlignment = VerticalAlignment.Center };
-        canvas.Children.Add(new Rectangle
+        var canvas = new Canvas { Width = 17, Height = 13, VerticalAlignment = VerticalAlignment.Center };
+        const double baseline = 9.2;
+        foreach (var (left, size, opacity) in new[] { (0.0, 4.2, 0.75), (5.2, 6.6, 1.0), (12.8, 4.2, 0.75) })
         {
-            Width = 15,
-            Height = 14,
-            RadiusX = 4,
-            RadiusY = 4,
-            Stroke = TextBrush,
-            StrokeThickness = 1.6,
-        });
-        var dock = new Rectangle { Width = 9, Height = 2.6, RadiusX = 1.3, RadiusY = 1.3, Fill = TextBrush };
-        Canvas.SetLeft(dock, 3);
-        Canvas.SetTop(dock, 8.2);
-        canvas.Children.Add(dock);
+            var square = new Rectangle { Width = size, Height = size, RadiusX = size * 0.27, RadiusY = size * 0.27, Fill = TextBrush, Opacity = opacity };
+            Canvas.SetLeft(square, left);
+            Canvas.SetTop(square, baseline - size);
+            canvas.Children.Add(square);
+        }
+        var dot = new Ellipse { Width = 2, Height = 2, Fill = TextBrush };
+        Canvas.SetLeft(dot, 7.5);
+        Canvas.SetTop(dot, 10.6);
+        canvas.Children.Add(dot);
         return canvas;
     }
 
