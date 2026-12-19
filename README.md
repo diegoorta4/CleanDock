@@ -24,7 +24,7 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
   - When a window asks for attention, its icon bounces until you look at it.
   - With several displays, a dock and a menu bar on each one, with the same settings; auto-hide brings out the dock of the display the mouse is on.
 - **Volume overlay** like the Mac's: a frosted square with 16 steps whenever the volume changes, in place of the Windows pop-up.
-- **Menu bar** at the top: the app in front, Wi-Fi, a volume slider, battery, search, the date and time, and a system menu (sleep, restart, shut down, lock). It can stay on the desktop only, under your windows.
+- **Menu bar** at the top: the app in front, Wi-Fi, a volume slider, battery, search, the date and time, and a system menu (sleep, restart, shut down, lock). It can stay on the desktop only, under your windows. Click the date for a calendar with a Mac-style clock; with an app full screen, push the pointer against the top edge and the bar slides down.
 - **Control Centre** in the menu bar: Wi-Fi and Bluetooth switches, dark mode, screenshot, cast, the screen's brightness (when the screen allows it), the volume, and what's playing with its buttons.
 - **Force Quit** from the logo menu or with Ctrl+Alt+Esc: the open apps, with the ones not responding marked, to end one at once.
 - **Spotlight** with Alt+Space or the menu bar's magnifier: apps, Windows settings, files and folders from the search index, quick sums and a web search, as you type.
@@ -78,7 +78,7 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
   - Cuando una ventana pide atención, su icono rebota hasta que la miras.
   - Con varias pantallas, un dock y una barra de menú en cada una, con la misma configuración; al ocultarse, sale el dock de la pantalla donde está el ratón.
 - **Aviso de volumen** como el del Mac: un cuadrado de cristal con 16 pasos cada vez que cambia el volumen, en lugar del aviso de Windows.
-- **Barra de menú** arriba: la app de delante, el wifi, un deslizador de volumen, la batería, el buscador, la fecha y la hora, y un menú del sistema (suspender, reiniciar, apagar, bloquear). Puede quedarse solo en el escritorio, bajo las ventanas.
+- **Barra de menú** arriba: la app de delante, el wifi, un deslizador de volumen, la batería, el buscador, la fecha y la hora, y un menú del sistema (suspender, reiniciar, apagar, bloquear). Puede quedarse solo en el escritorio, bajo las ventanas. Pulsa la fecha para ver un calendario con un reloj como el del Mac; con una app a pantalla completa, lleva el ratón al borde de arriba y la barra baja.
 - **Centro de control** en la barra de menú: interruptores de wifi y Bluetooth, modo oscuro, captura, proyectar, el brillo de la pantalla (si la pantalla lo permite), el volumen y lo que suena, con sus botones.
 - **Forzar salida** desde el menú del logo o con Ctrl+Alt+Esc: las apps abiertas, con las que no responden marcadas, para cerrar una al momento.
 - **Spotlight** con Alt+Espacio o la lupa de la barra de menú: apps, ajustes de Windows, archivos y carpetas del índice de búsqueda, cuentas rápidas y búsqueda en la web, mientras escribes.
