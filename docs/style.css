@@ -242,3 +242,28 @@ footer {
 
 footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
 footer a { color: var(--muted); }
+
+/* ---- Guides */
+
+.guides .card { text-decoration: none; display: block; transition: background 0.15s ease, transform 0.15s ease; }
+.guides .card:hover { background: rgba(255, 255, 255, 0.08); transform: translateY(-2px); }
+.guides .card .more { display: inline-block; margin-top: 12px; color: #93c5fd; font-size: 15px; font-weight: 600; }
+
+.article { max-width: 780px; margin: 0 auto; padding: 70px 0 20px; }
+.article .crumbs { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+.article .crumbs a { color: var(--muted); }
+.article h1 { font-size: clamp(34px, 5vw, 52px); text-align: left; margin: 0 0 18px; }
+.article .lead { margin: 0 0 30px; text-align: left; }
+.article h2 { text-align: left; font-size: clamp(24px, 3vw, 30px); margin: 46px 0 12px; }
+.article h3 { font-size: 19px; margin: 26px 0 6px; }
+.article p, .article li { color: #d3d6e2; }
+.article ol, .article ul { padding-left: 24px; }
+.article li { margin: 8px 0; }
+.article figure { margin: 28px 0; }
+.article .note { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 16px 20px; color: var(--muted); font-size: 16px; }
+.article .actions { justify-content: flex-start; margin: 30px 0; }
+.article table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 16px; }
+.article th, .article td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--card-border); color: #d3d6e2; }
+.article th { color: var(--text); }
+.article .related { margin-top: 60px; }
+.article .related ul { list-style: none; padding: 0; }

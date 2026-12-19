@@ -29,12 +29,29 @@
     "description": "A macOS-style dock and menu bar for Windows 11, with magnifying icons, the genie effect, a Launchpad and light and dark glass themes.",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Windows 11",
-    "softwareVersion": "1.1.0",
+    "softwareVersion": "1.2.0",
     "url": "https://diegoorta4.github.io/CleanDock/",
     "downloadUrl": "https://github.com/diegoorta4/CleanDock/releases/latest/download/CleanDock.exe",
     "image": "https://diegoorta4.github.io/CleanDock/img/icon-512.png",
     "screenshot": "https://diegoorta4.github.io/CleanDock/img/hero.jpg",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "Is CleanDock free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can download it for free from the CleanDock website. It will also come to the Microsoft Store." } },
+      { "@type": "Question", "name": "How do I get a Mac dock on Windows 11?", "acceptedAnswer": { "@type": "Answer", "text": "Download CleanDock.exe, open it, and a macOS-style dock appears at the bottom of the screen. Right-click an app and choose Options, Keep in Dock to pin it." } },
+      { "@type": "Question", "name": "Will I get my Windows taskbar back?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. CleanDock hides the taskbar only while it runs and gives it back exactly as it was when it closes, even if it is closed from Task Manager. You can also keep the taskbar by turning off Hide the Windows taskbar in Settings, Dock." } },
+      { "@type": "Question", "name": "Does it work with two or more monitors?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It puts a dock and a menu bar on every screen, with the same apps and settings." } },
+      { "@type": "Question", "name": "Can I keep the Start menu on the Windows key?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Turn off The Windows key opens Launchpad in CleanDock Settings, Launchpad." } },
+      { "@type": "Question", "name": "Is it safe?", "acceptedAnswer": { "@type": "Answer", "text": "CleanDock collects no data and doesn't connect to the internet. Windows SmartScreen may warn the first time because the app is new and not signed yet; choose More info, then Run anyway." } },
+      { "@type": "Question", "name": "Which versions of Windows does it work on?", "acceptedAnswer": { "@type": "Answer", "text": "Windows 11, 64-bit." } },
+      { "@type": "Question", "name": "Is it made by Apple?", "acceptedAnswer": { "@type": "Answer", "text": "No. CleanDock is an independent app inspired by the macOS dock. It uses no Apple code, icons, fonts or images." } }
+    ]
   }
   </script>
 
@@ -47,7 +64,7 @@
     <a class="brand" href="./"><img src="img/icon-512.png" alt="" width="30" height="30">CleanDock</a>
     <div class="links">
       <a class="hide-small" href="#features">Features</a>
-      <a class="hide-small" href="#screenshots">Screenshots</a>
+      <a class="hide-small" href="#guides">Guides</a>
       <a class="hide-small" href="#faq">FAQ</a>
       <a href="https://github.com/diegoorta4/CleanDock">GitHub</a>
       <a href="es/" hreflang="es" lang="es">Español</a>
@@ -143,6 +160,16 @@
           <h3>It tells you when an app needs you</h3>
           <p>When a window asks for your attention, its icon bounces in the dock until you look, even if the dock is hidden.</p>
         </div>
+        <div class="card">
+          <div class="icon c1"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="4" width="8" height="6" rx="1.5"/><rect x="3" y="14" width="8" height="6" rx="1.5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/></svg></div>
+          <h3>Mission Control</h3>
+          <p>Press Windows + Tab and every open window spreads out on its screen, live. Click the one you want and it comes to the front.</p>
+        </div>
+        <div class="card">
+          <div class="icon c2"><svg viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M4 12h16"/></svg></div>
+          <h3>Drag to arrange the dock</h3>
+          <p>Drag icons to put them in your order. Drop an open app in the dock to keep it, or pull an icon out and it's gone in a puff.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -186,6 +213,30 @@
     </div>
   </section>
 
+  <section id="guides">
+    <div class="wrap">
+      <h2>Guides</h2>
+      <p class="section-lead">Step by step, from the first download to a desktop that feels like a Mac.</p>
+      <div class="grid guides">
+        <a class="card" href="mac-dock-windows-11.html">
+          <h3>How to get a Mac dock on Windows 11</h3>
+          <p>Download, pin your apps and set up the dock in two minutes.</p>
+          <span class="more">Read the guide ›</span>
+        </a>
+        <a class="card" href="make-windows-11-look-like-macos.html">
+          <h3>How to make Windows 11 look like macOS</h3>
+          <p>Dock, menu bar, Launchpad, a clean desktop and the genie effect.</p>
+          <span class="more">Read the guide ›</span>
+        </a>
+        <a class="card" href="mydockfinder-alternative.html">
+          <h3>A free alternative to MyDockFinder</h3>
+          <p>What CleanDock offers, feature by feature, at no cost.</p>
+          <span class="more">Read the guide ›</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
   <section id="faq">
     <div class="wrap faq">
       <h2>Questions</h2>
@@ -212,7 +263,23 @@
       </details>
       <details>
         <summary>How do I close or remove it?</summary>
-        <p>Right-click the edge of the dock and choose <b>Dock › Salir de CleanDock</b>. To remove it, delete CleanDock.exe and, if you want, the <code>%AppData%\CleanDock</code> folder.</p>
+        <p>Right-click the edge of the dock and choose <b>Dock › Quit CleanDock</b>. To remove it, delete CleanDock.exe and, if you want, the <code>%AppData%\CleanDock</code> folder.</p>
+      </details>
+      <details>
+        <summary>Will I get my Windows taskbar back?</summary>
+        <p>Yes. CleanDock hides the taskbar only while it runs and gives it back exactly as it was when it closes, even if it's closed from Task Manager. If you'd rather keep it, turn off <b>Hide the Windows taskbar</b> in <b>Settings › Dock</b>.</p>
+      </details>
+      <details>
+        <summary>Does it work with two or more monitors?</summary>
+        <p>Yes. It puts a dock and a menu bar on every screen, with the same apps and settings. With auto-hide, the dock of the screen your mouse is on comes out.</p>
+      </details>
+      <details>
+        <summary>Can I keep the Start menu on the Windows key?</summary>
+        <p>Yes. Turn off <b>The Windows key opens Launchpad</b> in <b>Settings › Launchpad</b>.</p>
+      </details>
+      <details>
+        <summary>Is it safe?</summary>
+        <p>CleanDock collects no data and doesn't connect to the internet; its source code is on GitHub. Windows SmartScreen may warn the first time because the app is new and not signed yet: choose <b>More info › Run anyway</b>.</p>
       </details>
       <details>
         <summary>Is it made by Apple?</summary>

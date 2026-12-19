@@ -18,6 +18,7 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
   - Magnification under the mouse, icons that bounce while an app opens and grow or shrink as apps come and go.
   - The genie effect when windows minimize or come back, also with the window's own minimize button.
   - Optional auto-hide with a smooth slide.
+  - Drag icons to reorder them; drop an open app to keep it in the dock, or pull an icon out to remove it (in a puff).
   - Live window thumbnails when you click an app with two or more windows open, each with a red dot to close it.
   - A Trash at the end, so the desktop can stay clean: drop files on it to send them to the Recycle Bin (with a little hop and a crumple sound you can turn off). Settings can also hide the Recycle Bin from the desktop.
   - When a window asks for attention, its icon bounces until you look at it.
@@ -26,6 +27,7 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
 - **Menu bar** at the top: the app in front, Wi-Fi, a volume slider, battery, search, the date and time, and a system menu (sleep, restart, shut down, lock). It can stay on the desktop only, under your windows.
 - **Menus** in a Mac-like style: right-click an app to pick one of its windows, keep it in the dock, show it in Explorer, open a new window or close it.
 - **Launchpad** with the Windows key: every installed app in pages, with a search box (it ignores accents) and a right-click menu to keep an app in the dock, hide it or uninstall it. Windows shortcuts such as Win+E still work.
+- **Mission Control** with Windows + Tab: every open window spread out on its screen as a live thumbnail; click one to bring it forward.
 - **Settings window**: size, magnification, position, light, dark or automatic theme, transparency and blur, opening CleanDock when Windows starts, and the language.
 - **Hides the Windows taskbar** (optional), and always gives it back, even if CleanDock is closed from Task Manager.
 
@@ -64,6 +66,7 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
   - Efecto lupa al pasar el ratón, iconos que rebotan mientras se abre una app y que crecen o se encogen al entrar y salir.
   - Efecto genio al minimizar y restaurar ventanas, también con el botón de minimizar de la propia ventana.
   - Ocultar automáticamente (opcional), con un deslizamiento suave.
+  - Arrastra los iconos para ordenarlos; suelta una app abierta para fijarla en el Dock, o saca un icono para quitarlo (con una nubecita).
   - Miniaturas en directo de las ventanas al pulsar una app con dos o más abiertas, cada una con un punto rojo para cerrarla.
   - Una papelera al final, para dejar el escritorio limpio: suelta archivos encima para mandarlos a la papelera (con un saltito y un sonido de papel arrugado que se puede quitar). La configuración también puede ocultar la papelera del escritorio.
   - Cuando una ventana pide atención, su icono rebota hasta que la miras.
@@ -72,6 +75,7 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
 - **Barra de menú** arriba: la app de delante, el wifi, un deslizador de volumen, la batería, el buscador, la fecha y la hora, y un menú del sistema (suspender, reiniciar, apagar, bloquear). Puede quedarse solo en el escritorio, bajo las ventanas.
 - **Menús** al estilo del Mac: clic derecho en una app para elegir una de sus ventanas, mantenerla en el Dock, mostrarla en el Explorador, abrir otra ventana o salir.
 - **Launchpad** con la tecla Windows: todas las apps instaladas por páginas, con buscador (no distingue acentos) y un menú con clic derecho para mantener una app en el Dock, ocultarla o desinstalarla. Los atajos de Windows, como Win+E, siguen funcionando.
+- **Mission Control** con Windows + Tab: todas las ventanas abiertas repartidas por su pantalla en miniatura y en directo; pulsa una para traerla delante.
 - **Ventana de configuración**: tamaño, lupa, posición, tema claro, oscuro o automático, transparencia y difuminado, abrir CleanDock al iniciar Windows y el idioma.
 - **Oculta la barra de tareas de Windows** (opcional) y siempre la devuelve, aunque CleanDock se cierre desde el Administrador de tareas.
 
