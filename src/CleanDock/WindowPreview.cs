@@ -208,7 +208,7 @@ internal sealed class WindowPreview : Window
     }
 
     /// <summary>A small red circle; its cross appears with the pointer over it.</summary>
-    private static FrameworkElement CloseDot()
+    internal static FrameworkElement CloseDot()
     {
         var cross = new TextBlock
         {

@@ -320,6 +320,7 @@ public partial class MainWindow : Window
         else WinKey.Uninstall();
         ApplySpotlightKey();
         HotCorners.Apply(() => _config.HotCorners, RunHotCorner);
+        QuickLook.Enable(_config.QuickLookOnSpace);
     }
 
     /// <summary>What a hot corner does (the pointer pushed into a corner of a screen).</summary>
@@ -1504,6 +1505,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnTick()
     {
+        KeepDrawingOverFullScreen();
         GetCursorPos(out var cursor);
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var mouse = new Point(cursor.X / scale, cursor.Y / scale);
@@ -1555,6 +1557,49 @@ public partial class MainWindow : Window
             _hideTarget = target;
             StartAnimating();
         }
+    }
+
+    private bool _software;
+
+    /// <summary>
+    /// A game in full screen takes the graphics card for itself, and WPF stops drawing with it: the dock on the
+    /// other screen slid up but stayed invisible (Valorant on the main screen, seen by Diego). While a full-screen
+    /// app is in front, the dock draws in software, which doesn't need the graphics card; afterwards, back to normal.
+    /// </summary>
+    private void KeepDrawingOverFullScreen()
+    {
+        var software = FullScreenAppInFront();
+        if (software == _software) return;
+        _software = software;
+        var mode = software ? RenderMode.SoftwareOnly : RenderMode.Default;
+        foreach (var hwnd in new[] { new WindowInteropHelper(this).Handle, _glass.Handle })
+            if (hwnd != IntPtr.Zero && HwndSource.FromHwnd(hwnd) is { } source) source.CompositionTarget.RenderMode = mode;
+    }
+
+    /// <summary>The window in front (not CleanDock's own, not the desktop) covers a whole screen.</summary>
+    private static bool FullScreenAppInFront()
+    {
+        var hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero || AppWindows.IsDesktop(hwnd) || !GetWindowRect(hwnd, out var r)) return false;
+        GetWindowThreadProcessId(hwnd, out var pid);
+        if (pid == Environment.ProcessId) return false;
+        var b = Screens.FromWindow(hwnd).Bounds;
+        return r.Left <= b.X && r.Top <= b.Y && r.Right >= b.X + b.Width && r.Bottom >= b.Y + b.Height;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hwnd, out FullRect rect);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out int processId);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FullRect
+    {
+        public int Left, Top, Right, Bottom;
     }
 
     /// <summary>A live picture of each of the app's windows, to click the one wanted.</summary>

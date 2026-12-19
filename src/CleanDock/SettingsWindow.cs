@@ -427,6 +427,14 @@ internal sealed class SettingsWindow : Window
                         _apply();
                     }), Lang.T("Busca apps, ajustes, archivos y cuentas. También con la lupa de la barra de menú.",
                         "Finds apps, settings, files and sums. Also from the magnifier in the menu bar.")));
+                yield return Caption(Lang.T("Vista rápida", "Quick Look"));
+                yield return GroupOf(
+                    Row(Lang.T("Espacio en el Explorador abre la vista rápida", "Space in File Explorer opens Quick Look"), Toggle(_config.QuickLookOnSpace, on =>
+                    {
+                        _config.QuickLookOnSpace = on;
+                        _apply();
+                    }), Lang.T("Selecciona un archivo y pulsa Espacio para verlo en grande: fotos, PDF, vídeos, música y texto. Espacio o Esc la cierran.",
+                        "Select a file and press Space to see it large: photos, PDFs, videos, music and text. Space or Esc closes it.")));
                 yield return Caption(Lang.T("Apps ocultas", "Hidden apps"));
                 yield return GroupOf(
                     Row(hidden == 0 ? Lang.T("No hay apps ocultas", "No hidden apps") : hidden == 1 ? Lang.T("1 app oculta", "1 hidden app") : Lang.T($"{hidden} apps ocultas", $"{hidden} hidden apps"),

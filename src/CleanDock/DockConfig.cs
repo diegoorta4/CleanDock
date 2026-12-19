@@ -65,6 +65,9 @@ public sealed class DockConfig
     /// <summary>Windows+Tab opens Mission Control (every window spread out) instead of Windows' Task View.</summary>
     public bool MissionControlOnWinTab { get; set; } = true;
 
+    /// <summary>Space in File Explorer shows the selected file large (Quick Look), like the Mac's Finder.</summary>
+    public bool QuickLookOnSpace { get; set; } = true;
+
     /// <summary>Alt+Space opens Spotlight (apps, settings, files and sums), instead of the window's own menu.</summary>
     public bool SpotlightOnAltSpace { get; set; } = true;
 
