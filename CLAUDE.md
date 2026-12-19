@@ -89,7 +89,7 @@ No darlo por decidido: preguntárselo a Diego.
 ## Forma de trabajar
 
 - Idioma y preferencias generales: `~/.claude/CLAUDE.md`.
-- Repositorio: https://github.com/diegoorta4/CleanDock (creado por Diego el 17/12/2026 como CDock; renombrado a CleanDock el 17/12/2026, GitHub redirige el nombre viejo). La carpeta local sigue siendo `IA/CDock`. Rama `main` conectada con `origin`. Diego quiere las imágenes en el repositorio: `referencias/` y `capturas/` (capturas del dock).
+- Repositorio: https://github.com/diegoorta4/CleanDock (creado por Diego el 17/12/2026 como CDock; renombrado a CleanDock el 17/12/2026, GitHub redirige el nombre viejo). La carpeta local sigue siendo `IA/CDock`. Rama `main` conectada con `origin`. Diego quiere las imágenes en el repositorio: `referencias/` y `capturas/` (capturas del dock). Desde el 19/12/2026 el README tiene una sección «Screenshots» / «Capturas» con fotogramas de las grabaciones de los Shorts (Mission Control, dock a un lado, carpetas rápidas, vista rápida recortada sin el panel del Explorador, esquinas activas, volumen) y el calendario pintado fuera de pantalla; nada personal.
 - Si `git push` falla con «RPC failed; HTTP 401» (pasó el 18/12/2026 al subir el vídeo), funciona desde bash con las credenciales de gh: `git -c credential.helper= -c 'credential.helper=!"/c/Program Files/GitHub CLI/gh.exe" auth git-credential' -c http.postBuffer=157286400 push origin main`.
 - Commits y subidas a GitHub solo cuando Diego lo pida. Mensajes de commit en inglés; nunca «Co-Authored-By: Claude».
 

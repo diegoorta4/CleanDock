@@ -40,6 +40,25 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
 
 CleanDock speaks English and Spanish. It follows the language of Windows, and you can change it in **Settings › Language**.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="capturas/mission-control.jpg" alt="Mission Control with Windows + Tab"><br><sub>Mission Control with Windows + Tab</sub></td>
+    <td width="50%" align="center"><img src="capturas/dock-left.jpg" alt="The dock on the left (or right, or bottom)"><br><sub>The dock on the left (or right, or bottom)</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="capturas/stacks.jpg" alt="Stacks: a folder's files fan out from the dock"><br><sub>Stacks: a folder's files fan out from the dock</sub></td>
+    <td width="50%" align="center"><img src="capturas/quick-look.jpg" alt="Quick Look: press Space in File Explorer"><br><sub>Quick Look: press Space in File Explorer</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="capturas/hot-corners.jpg" alt="Hot Corners: pick what each corner does"><br><sub>Hot Corners: pick what each corner does</sub></td>
+    <td width="50%" align="center"><img src="capturas/volume.jpg" alt="The Mac-style volume overlay"><br><sub>The Mac-style volume overlay</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="capturas/calendar.png" alt="The calendar and clock under the menu bar's date" width="560"><br><sub>The calendar and clock under the menu bar's date</sub></p>
+
 ## Build and run
 
 Needs Windows 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
@@ -94,6 +113,25 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
 - **Oculta la barra de tareas de Windows** (opcional) y siempre la devuelve, aunque CleanDock se cierre desde el Administrador de tareas.
 
 CleanDock está en español y en inglés. Sigue el idioma de Windows y se puede cambiar en **Configuración › Idioma**.
+
+## Capturas
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="capturas/mission-control.jpg" alt="Mission Control con Windows + Tab"><br><sub>Mission Control con Windows + Tab</sub></td>
+    <td width="50%" align="center"><img src="capturas/dock-left.jpg" alt="El dock a la izquierda (o a la derecha, o abajo)"><br><sub>El dock a la izquierda (o a la derecha, o abajo)</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="capturas/stacks.jpg" alt="Carpetas rápidas: los archivos salen en abanico"><br><sub>Carpetas rápidas: los archivos salen en abanico</sub></td>
+    <td width="50%" align="center"><img src="capturas/quick-look.jpg" alt="Vista rápida: pulsa Espacio en el Explorador"><br><sub>Vista rápida: pulsa Espacio en el Explorador</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="capturas/hot-corners.jpg" alt="Esquinas activas: elige qué hace cada esquina"><br><sub>Esquinas activas: elige qué hace cada esquina</sub></td>
+    <td width="50%" align="center"><img src="capturas/volume.jpg" alt="El aviso de volumen como en el Mac"><br><sub>El aviso de volumen como en el Mac</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="capturas/calendar.png" alt="El calendario y el reloj al pulsar la fecha" width="560"><br><sub>El calendario y el reloj al pulsar la fecha</sub></p>
 
 ## Compilar y abrir
 
