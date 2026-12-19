@@ -213,6 +213,9 @@ public partial class MainWindow : Window
     {
         var (pinned, others) = DockItems.Build(_config, AppWindows.Enumerate());
         var items = pinned.Concat(others).ToList();
+        if (_config.TrashInDock)
+            items.Add(new DockItem { Key = "trash", Name = Lang.T("Papelera", "Trash"), Target = RecycleBin.Target, IsTrash = true });
+        UpdateTrashIcon();
         var signature = string.Join("|", items.Select(i => i.Key + (i.IsRunning ? "*" : ""))) + "#" + pinned.Count;
 
         if (!force && signature == _signature)
@@ -369,7 +372,8 @@ public partial class MainWindow : Window
             button.HorizontalAlignment = content.HorizontalAlignment;
         }
 
-        var view = new IconView(item, button, scale, bounce) { Dot = dot };
+        var view = new IconView(item, button, scale, bounce) { Dot = dot, Image = image };
+        if (item.IsTrash) AcceptDrops(view);
         button.Click += (_, _) =>
         {
             WindowPreview.CloseCurrent();
@@ -387,6 +391,7 @@ public partial class MainWindow : Window
 
     private ImageSource? IconFor(DockItem item)
     {
+        if (item.IsTrash) return RecycleBin.Icon(_trashFull);
         if (_icons.TryGetValue(item.Target, out var icon)) return icon;
         var own = Shell.GetIcon(item.Target);
         _icons[item.Target] = icon = own is not null && Shell.Coverage(own) < 0.6 ? BetterIcon(item) ?? own : own;
@@ -413,6 +418,11 @@ public partial class MainWindow : Window
     /// <summary>Opens the app; if it's open, brings its windows forward, or minimizes them if it's already in front.</summary>
     private void OnIconClick(DockItem item)
     {
+        if (item.IsTrash)
+        {
+            RecycleBin.Open();
+            return;
+        }
         if (!item.IsRunning)
         {
             Launch(item);
@@ -499,11 +509,78 @@ public partial class MainWindow : Window
         Refresh(force: true);
     }
 
+    // ---------------------------------------------------------------- The Trash
+
+    /// <summary>The extra room between the apps and the Trash.</summary>
+    private const double TrashGap = 8;
+    private bool _trashFull;
+
+    /// <summary>Empty or full, like the Recycle Bin on the desktop.</summary>
+    private void UpdateTrashIcon()
+    {
+        var full = _config.TrashInDock && RecycleBin.IsFull;
+        if (full == _trashFull) return;
+        _trashFull = full;
+        if (_views.FirstOrDefault(v => v.Item.IsTrash) is { } view) view.Image.Source = RecycleBin.Icon(full);
+    }
+
+    private List<MenuEntry> BuildTrashMenu()
+    {
+        RecycleBin.Recheck();
+        var empty = Lang.T("Vaciar papelera…", "Empty Trash…");
+        return
+        [
+            new(Lang.T("Abrir", "Open"), RecycleBin.Open),
+            MenuEntry.Separator(),
+            RecycleBin.IsFull ? new(empty, EmptyTrash) : new(empty), // dimmed when there's nothing in it
+            MenuEntry.Separator(),
+            new("Dock") { Children = BuildDockMenu() },
+        ];
+    }
+
+    /// <summary>Like the Mac: it asks first, since there's no taking it back.</summary>
+    private void EmptyTrash()
+    {
+        DockMenu.CloseAll();
+        ConfirmDialog.Ask(
+            Lang.T("¿Seguro que quieres eliminar para siempre los elementos de la papelera?", "Are you sure you want to permanently erase the items in the Trash?"),
+            _ => Lang.T("No se puede deshacer.", "You can't undo this action."),
+            Lang.T("Vaciar papelera", "Empty Trash"), "\uE74D", 0,
+            () => RecycleBin.Empty(() => Dispatcher.BeginInvoke(() => Refresh())));
+    }
+
+    /// <summary>Files and folders dropped on the Trash go to the Recycle Bin (they can be taken back out).</summary>
+    private void AcceptDrops(IconView view)
+    {
+        var button = view.Button;
+        button.AllowDrop = true;
+        void Over(object sender, DragEventArgs e)
+        {
+            var files = e.Data.GetDataPresent(DataFormats.FileDrop);
+            e.Effects = files ? DragDropEffects.Move : DragDropEffects.None;
+            view.Image.Opacity = files ? 0.6 : 1; // it darkens under the files, like the Mac's
+            e.Handled = true;
+        }
+        button.DragEnter += Over;
+        button.DragOver += Over;
+        button.DragLeave += (_, _) => view.Image.Opacity = 1;
+        button.Drop += (_, e) =>
+        {
+            view.Image.Opacity = 1;
+            if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths)
+                RecycleBin.Send(paths, () => Dispatcher.BeginInvoke(() => Refresh()));
+            // Nothing for the program the files came from to do: a "move" would have it delete them itself, for good.
+            e.Effects = DragDropEffects.None;
+            e.Handled = true;
+        };
+    }
+
     // ---------------------------------------------------------------- Menus
 
     /// <summary>Mac-style app menu: its windows to pick from, then options, open and quit.</summary>
     private List<MenuEntry> BuildItemMenu(DockItem item)
     {
+        if (item.IsTrash) return BuildTrashMenu();
         var entries = new List<MenuEntry>();
 
         if (item.IsRunning)
@@ -726,7 +803,9 @@ public partial class MainWindow : Window
         if (!_hovering || _config.Magnification <= 1) return 1;
 
         var slot = _config.IconSize + 6; // icon plus its margins
-        var center = (index + 0.5) * slot - _views.Count * slot / 2.0;
+        // The Trash sits a little apart from the apps (no divider: Diego doesn't want one).
+        var gap = _views.Count > 0 && _views[^1].Item.IsTrash ? TrashGap : 0;
+        var center = (index + 0.5) * slot + (view.Item.IsTrash ? gap : 0) - (_views.Count * slot + gap) / 2.0;
         var closeness = Math.Max(0, 1 - Math.Abs(_mouseX - center) / (_config.IconSize * MagnifyReach));
         return 1 + (_config.Magnification - 1) * (1 - Math.Cos(Math.PI * closeness)) / 2;
     }
@@ -957,12 +1036,12 @@ public partial class MainWindow : Window
         if (Horizontal)
         {
             view.Button.Width = size * view.Current * presence;
-            view.Button.Margin = new Thickness(3 * presence, 0, 3 * presence, 0);
+            view.Button.Margin = new Thickness((3 + (view.Item.IsTrash ? TrashGap : 0)) * presence, 0, 3 * presence, 0);
         }
         else
         {
             view.Button.Height = size * view.Current * presence;
-            view.Button.Margin = new Thickness(0, 3 * presence, 0, 3 * presence);
+            view.Button.Margin = new Thickness(0, (3 + (view.Item.IsTrash ? TrashGap : 0)) * presence, 0, 3 * presence);
         }
         view.Button.Opacity = presence;
         view.Scale.ScaleX = view.Scale.ScaleY = view.Current * presence;
@@ -979,6 +1058,7 @@ public partial class MainWindow : Window
         public ScaleTransform Scale { get; } = scale;
         public TranslateTransform Lift { get; } = lift;
         public Ellipse Dot { get; init; } = new();
+        public Image Image { get; init; } = new();
         public double Current { get; set; } = 1;
         public double Target { get; set; } = 1;
 

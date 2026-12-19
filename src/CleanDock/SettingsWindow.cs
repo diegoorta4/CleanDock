@@ -311,6 +311,18 @@ internal sealed class SettingsWindow : Window
                         _config.HideTaskbar = on;
                         _apply();
                     }), Lang.T("El Dock ocupa su lugar. Vuelve a salir al cerrar CleanDock.", "The Dock takes its place. It comes back when CleanDock closes.")));
+                yield return Caption(Lang.T("Papelera", "Trash"));
+                yield return GroupOf(
+                    Row(Lang.T("Papelera en el Dock", "Trash in the Dock"), Toggle(_config.TrashInDock, on =>
+                    {
+                        _config.TrashInDock = on;
+                        _apply();
+                    }), Lang.T("Al final, como en el Mac. Arrastra archivos encima para mandarlos a la papelera.",
+                               "At the end, like the Mac. Drag files onto it to send them to the Recycle Bin.")),
+                    Row(Lang.T("Ocultar la papelera del escritorio", "Hide the Recycle Bin from the desktop"),
+                        Toggle(RecycleBin.HiddenFromDesktop, RecycleBin.HideFromDesktop),
+                        Lang.T("Para un escritorio limpio. Es un ajuste de Windows: sigue así aunque cierres CleanDock.",
+                               "For a clean desktop. It's a Windows setting: it stays that way after CleanDock closes.")));
                 break;
 
             case "menubar":

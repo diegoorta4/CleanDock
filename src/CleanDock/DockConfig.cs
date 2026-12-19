@@ -63,6 +63,9 @@ public sealed class DockConfig
     /// <summary>Blur what's behind the glass.</summary>
     public bool Blur { get; set; } = true;
 
+    /// <summary>The Trash (the Recycle Bin) at the end of the dock, like the Mac.</summary>
+    public bool TrashInDock { get; set; } = true;
+
     /// <summary>The Mac-style volume overlay when the volume changes (it takes over the volume keys).</summary>
     public bool VolumeHud { get; set; } = true;
 

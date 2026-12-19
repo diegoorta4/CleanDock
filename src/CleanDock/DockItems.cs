@@ -21,6 +21,9 @@ internal sealed class DockItem
     public List<IntPtr> Windows { get; } = [];
 
     public bool IsRunning => Windows.Count > 0;
+
+    /// <summary>The Trash at the end of the dock (the Recycle Bin), not an app.</summary>
+    public bool IsTrash { get; init; }
 }
 
 /// <summary>Works out the dock's items from the pinned apps and the open windows.</summary>
