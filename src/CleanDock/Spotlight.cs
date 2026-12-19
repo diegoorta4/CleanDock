@@ -269,6 +269,15 @@ internal sealed class Spotlight : Window
             Show([]);
             return;
         }
+        if (LooksLikeMath(text))
+        {
+            // A sum, or one still being typed ("12*"): no files. In the index's search "*" is a wildcard, and
+            // "12*" would list every file whose name starts with 12.
+            _files = [];
+            _filesFor = "";
+            Show(Results(text));
+            return;
+        }
         if (_filesFor.Length == 0 || !text.StartsWith(_filesFor, StringComparison.CurrentCultureIgnoreCase)) _files = [];
         Show(Results(text));
         _fileTimer.Start();
@@ -315,7 +324,7 @@ internal sealed class Spotlight : Window
     /// </summary>
     private async Task SearchFiles(string text)
     {
-        if (text.Length < 2 || Calculator.Evaluate(text) is not null) return;
+        if (text.Length < 2 || LooksLikeMath(text)) return;
         var id = ++_searchId;
         var found = new List<Result>();
         try
@@ -325,7 +334,7 @@ internal sealed class Spotlight : Window
             {
                 FolderDepth = FolderDepth.Deep,
                 IndexerOption = IndexerOption.OnlyUseIndexer,
-                UserSearchFilter = string.Join(" ", text.Split([' ', ':', '"', '(', ')'], StringSplitOptions.RemoveEmptyEntries)),
+                UserSearchFilter = string.Join(" ", text.Split([' ', ':', '"', '(', ')', '*', '?'], StringSplitOptions.RemoveEmptyEntries)),
             };
             var items = await home.CreateItemQueryWithOptions(options).GetItemsAsync(0, 8);
             foreach (var item in items)
@@ -346,6 +355,10 @@ internal sealed class Spotlight : Window
         _filesFor = text;
         Show(Results(text));
     }
+
+    /// <summary>Numbers with the signs of a sum ("12*", "3 + 4"; a lone number such as 2024 is still searched for): a calculation, finished or not.</summary>
+    private static bool LooksLikeMath(string text) =>
+        text.Any(char.IsAsciiDigit) && text.Any(c => "+-*/^%xX\u00D7\u00F7\u2212".Contains(c)) && text.All(c => char.IsAsciiDigit(c) || " +-*/^%.,()xX\u00D7\u00F7\u2212".Contains(c)) || Calculator.Evaluate(text) is not null;
 
     /// <summary>Where a file is, from the user's folder: "Documents › Work".</summary>
     private static string Where(string path)
