@@ -24,6 +24,14 @@ internal sealed class DockItem
 
     /// <summary>The Trash at the end of the dock (the Recycle Bin), not an app.</summary>
     public bool IsTrash { get; init; }
+
+    /// <summary>A folder by the Trash that opens as a fan or a grid of its files (a Mac "stack"), or null.</summary>
+    public StackFolder? Stack { get; init; }
+
+    public bool IsStack => Stack is not null;
+
+    /// <summary>The stacks and the Trash sit a little apart from the apps, at the end of the dock.</summary>
+    public bool IsRightSide => IsStack || IsTrash;
 }
 
 /// <summary>Works out the dock's items from the pinned apps and the open windows.</summary>

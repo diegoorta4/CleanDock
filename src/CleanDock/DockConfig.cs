@@ -20,6 +20,31 @@ public sealed class PinnedApp
     public string? Arguments { get; set; }
 }
 
+/// <summary>A folder in the dock, by the Trash, that opens as a fan or a grid of its files, newest first (a Mac "stack").</summary>
+public sealed class StackFolder
+{
+    /// <summary>The folder. Environment variables are allowed.</summary>
+    public string Path { get; set; } = "";
+
+    /// <summary>"added" (newest first), "modified", "name" or "kind".</summary>
+    public string Sort { get; set; } = "added";
+
+    /// <summary>"auto" (a fan for a few files, a grid for more), "fan" or "grid".</summary>
+    public string View { get; set; } = "auto";
+
+    /// <summary>"folder" (the folder's own icon) or "stack" (the first files piled up).</summary>
+    public string Display { get; set; } = "folder";
+
+    internal string FullPath
+    {
+        get
+        {
+            var path = Environment.ExpandEnvironmentVariables(Path).TrimEnd('\\', '/');
+            return path.EndsWith(':') ? path + "\\" : path; // a whole drive keeps its backslash
+        }
+    }
+}
+
 /// <summary>Dock settings, stored as JSON in %AppData%\CleanDock\config.json.</summary>
 public sealed class DockConfig
 {
@@ -89,6 +114,9 @@ public sealed class DockConfig
 
     public List<PinnedApp> Apps { get; set; } = [];
 
+    /// <summary>Folders by the Trash; none unless the user adds some (Settings › Stacks).</summary>
+    public List<StackFolder> Stacks { get; set; } = [];
+
     public static string FolderPath =>
         System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CleanDock");
 
@@ -130,6 +158,13 @@ public sealed class DockConfig
             if (config.Position is not ("bottom" or "left" or "right")) config.Position = "bottom";
             if (config.Theme is not ("dark" or "light" or "auto")) config.Theme = "dark";
             if (config.Language is not ("es" or "en" or "auto")) config.Language = "auto";
+            config.Stacks ??= [];
+            foreach (var stack in config.Stacks)
+            {
+                if (stack.Sort is not ("added" or "modified" or "name" or "kind")) stack.Sort = "added";
+                if (stack.View is not ("auto" or "fan" or "grid")) stack.View = "auto";
+                if (stack.Display is not ("stack" or "folder")) stack.Display = "folder";
+            }
             return config;
         }
 

@@ -164,6 +164,7 @@ public partial class MainWindow : Window
 
         if (_isMain)
         {
+            Stacks.Changed += StackChanged;
             WinKey.Tapped += OpenLaunchpad;
             WinKey.TabPressed += OpenMissionControl;
             LoadConfig();
@@ -365,6 +366,9 @@ public partial class MainWindow : Window
 
         var (pinned, others) = DockItems.Build(_config, AppWindows.Enumerate());
         var items = pinned.Concat(others).ToList();
+        if (_isMain) Stacks.Watch(_config.Stacks.Select(s => s.FullPath));
+        foreach (var stack in _config.Stacks.DistinctBy(s => s.FullPath.ToLowerInvariant()))
+            items.Add(new DockItem { Key = "stack:" + stack.FullPath.ToLowerInvariant(), Name = Stacks.NameOf(stack.FullPath), Target = stack.FullPath, Stack = stack });
         if (_config.TrashInDock)
             items.Add(new DockItem { Key = "trash", Name = Lang.T("Papelera", "Trash"), Target = RecycleBin.Target, IsTrash = true });
         UpdateTrashIcon();
@@ -534,7 +538,7 @@ public partial class MainWindow : Window
         var view = new IconView(item, button, scale, bounce) { Dot = dot, Image = image };
         button.RenderTransform = view.Shift;
         if (item.IsTrash) AcceptDrops(view);
-        else AllowDragging(view);
+        else if (!item.IsStack) AllowDragging(view);
         button.Click += (_, _) =>
         {
             if (_dragMoved)
@@ -543,6 +547,15 @@ public partial class MainWindow : Window
                 return;
             }
             MissionControl.CloseAll(giveFocusBack: false); // the dock works over Mission Control, which steps aside
+            if (view.Item.Stack is { } stack)
+            {
+                WindowPreview.CloseCurrent();
+                // A second click closes it (the press already did): it doesn't open again.
+                if (!StackView.JustClosed(view.Item.Key))
+                    StackView.Show(stack, view.Item.Key, MenuAnchor(button, _config.IconSize * (view.Current - 1)), _edge);
+                StartAnimating();
+                return;
+            }
             var wasOpen = WindowPreview.OpenFor == view.Item.Key && _previewOwner == this;
             WindowPreview.CloseCurrent();
             // An app with several windows shows them all to pick one; clicking again closes them.
@@ -567,6 +580,7 @@ public partial class MainWindow : Window
     private ImageSource? IconFor(DockItem item)
     {
         if (item.IsTrash) return RecycleBin.Icon(_trashFull);
+        if (item.Stack is { } stack) return Stacks.Icon(stack);
         if (_icons.TryGetValue(item.Target, out var icon)) return icon;
         var own = Shell.GetIcon(item.Target);
         _icons[item.Target] = icon = own is not null && Shell.Coverage(own) < 0.6 ? BetterIcon(item) ?? own : own;
@@ -779,7 +793,7 @@ public partial class MainWindow : Window
     private void MoveSlot(IconView view)
     {
         var slot = _config.IconSize + 6;
-        var gap = _views.Count > 0 && _views[^1].Item.IsTrash ? TrashGap : 0;
+        var gap = _views.Any(v => v.Item.IsRightSide) ? TrashGap : 0;
         var total = _views.Count * slot + gap;
         // Kept apps come first: the dragged one goes among them (an open app joins them where it's dropped).
         var kept = _views.Count(v => v != view && v.Item.Pin is not null);
@@ -878,16 +892,17 @@ public partial class MainWindow : Window
     private const double TrashHopMs = 420;
     private bool _trashFull;
     private bool _trashDragOver;
-    private long _trashHop = -1;
+    /// <summary>When an icon started a small hop: the Trash as files land on it, a stack as a download lands in it.</summary>
+    private readonly Dictionary<string, long> _hops = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>How high (in icon heights) the Trash is in its hop after files land on it.</summary>
-    private double TrashHopLift()
+    /// <summary>How high (in icon heights) an icon is in its hop.</summary>
+    private double HopLift(string key)
     {
-        if (_trashHop < 0) return 0;
-        var t = (Environment.TickCount64 - _trashHop) / TrashHopMs;
+        if (!_hops.TryGetValue(key, out var start)) return 0;
+        var t = (Environment.TickCount64 - start) / TrashHopMs;
         if (t >= 1)
         {
-            _trashHop = -1;
+            _hops.Remove(key);
             return 0;
         }
         return 0.22 * Math.Sin(Math.PI * t) * (1 - 0.3 * t);
@@ -959,7 +974,7 @@ public partial class MainWindow : Window
             if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths)
             {
                 if (_config.TrashSound) Sounds.Crumple();
-                _trashHop = Environment.TickCount64; // a small hop as the files land
+                _hops["trash"] = Environment.TickCount64; // a small hop as the files land
                 StartAnimating();
                 RecycleBin.Send(paths, () => Dispatcher.BeginInvoke(() => RefreshAll()));
             }
@@ -969,12 +984,97 @@ public partial class MainWindow : Window
         };
     }
 
+    // ---------------------------------------------------------------- Stacks
+
+    /// <summary>A stack's folder changed: its piled-up icon follows, and it hops if a file (a download) just landed.</summary>
+    private static void StackChanged(string folder, bool arrived)
+    {
+        foreach (var dock in Docks)
+            foreach (var view in dock._views.Where(v => v.Item.Stack is { } s && string.Equals(s.FullPath, folder, StringComparison.OrdinalIgnoreCase)))
+            {
+                view.Image.Source = dock.IconFor(view.Item);
+                if (!arrived) continue;
+                dock._hops[view.Item.Key] = Environment.TickCount64;
+                dock.StartAnimating();
+            }
+    }
+
+    /// <summary>After a change of order or look: every stack's icon again.</summary>
+    private static void UpdateStackIcons()
+    {
+        Stacks.ForgetIcons();
+        foreach (var dock in Docks)
+            foreach (var view in dock._views.Where(v => v.Item.IsStack)) view.Image.Source = dock.IconFor(view.Item);
+    }
+
+    /// <summary>Like the Mac's: how to sort it, how it looks in the dock, how it opens; open the folder, or take it away.</summary>
+    private List<MenuEntry> BuildStackMenu(DockItem item, StackFolder stack)
+    {
+        MenuEntry Choice(string text, string value, string current, Action<string> set) =>
+            new(text, () =>
+            {
+                set(value);
+                _config.Save();
+                UpdateStackIcons();
+            }) { IsChecked = value == current };
+
+        return
+        [
+            new(Lang.T($"Abrir «{item.Name}»", $"Open “{item.Name}”"), () => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{stack.FullPath}\"") { UseShellExecute = true })),
+            MenuEntry.Separator(),
+            new(Lang.T("Ordenar por", "Sort By"))
+            {
+                Children =
+                [
+                    Choice(Lang.T("Nombre", "Name"), "name", stack.Sort, v => stack.Sort = v),
+                    Choice(Lang.T("Fecha de incorporación", "Date Added"), "added", stack.Sort, v => stack.Sort = v),
+                    Choice(Lang.T("Fecha de modificación", "Date Modified"), "modified", stack.Sort, v => stack.Sort = v),
+                    Choice(Lang.T("Tipo", "Kind"), "kind", stack.Sort, v => stack.Sort = v),
+                ],
+            },
+            new(Lang.T("Mostrar como", "Display As"))
+            {
+                Children =
+                [
+                    Choice(Lang.T("Icono de la carpeta", "Folder"), "folder", stack.Display, v => stack.Display = v),
+                    Choice(Lang.T("Últimos archivos", "Stack"), "stack", stack.Display, v => stack.Display = v),
+                ],
+            },
+            new(Lang.T("Ver contenido como", "View Content As"))
+            {
+                Children =
+                [
+                    Choice(Lang.T("Abanico", "Fan"), "fan", stack.View, v => stack.View = v),
+                    Choice(Lang.T("Cuadrícula", "Grid"), "grid", stack.View, v => stack.View = v),
+                    Choice(Lang.T("Automático", "Automatic"), "auto", stack.View, v => stack.View = v),
+                ],
+            },
+            MenuEntry.Separator(),
+            new(Lang.T("Opciones", "Options"))
+            {
+                Children =
+                [
+                    new(Lang.T("Quitar del Dock", "Remove from Dock"), () =>
+                    {
+                        _config.Stacks.Remove(stack);
+                        _config.Save();
+                        RefreshAll(force: true);
+                    }),
+                    new(Lang.T("Mostrar en el Explorador", "Show in File Explorer"), () => ShowInExplorer(stack.FullPath)),
+                ],
+            },
+            MenuEntry.Separator(),
+            new("Dock") { Children = BuildDockMenu() },
+        ];
+    }
+
     // ---------------------------------------------------------------- Menus
 
     /// <summary>Mac-style app menu: its windows to pick from, then options, open and quit.</summary>
     private List<MenuEntry> BuildItemMenu(DockItem item)
     {
         if (item.IsTrash) return BuildTrashMenu();
+        if (item.Stack is { } stack) return BuildStackMenu(item, stack);
         var entries = new List<MenuEntry>();
 
         if (item.IsRunning)
@@ -1028,15 +1128,17 @@ public partial class MainWindow : Window
     ];
 
     /// <summary>Opens a menu above an icon (or the dock), clear of a magnified icon.</summary>
-    private void ShowMenu(List<MenuEntry> entries, FrameworkElement anchor, double grownBy = 0)
+    private void ShowMenu(List<MenuEntry> entries, FrameworkElement anchor, double grownBy = 0) =>
+        DockMenu.ShowBeside(entries, MenuAnchor(anchor, grownBy), _edge);
+
+    /// <summary>The anchor stretched across the dock's depth (plus a magnified icon), so what opens from it clears both.</summary>
+    private Rect MenuAnchor(FrameworkElement anchor, double grownBy)
     {
-        // The anchor stretched across the dock's depth (plus a magnified icon), so the menu clears both.
         var item = ScreenRect(anchor);
         var dock = ScreenRect(Panel, grow: grownBy);
-        var rect = Horizontal
+        return Horizontal
             ? new Rect(item.Left, dock.Top, item.Width, dock.Height)
             : new Rect(dock.Left, item.Top, dock.Width, item.Height);
-        DockMenu.ShowBeside(entries, rect, _edge);
     }
 
     private static void ShowInExplorer(string path) =>
@@ -1150,9 +1252,9 @@ public partial class MainWindow : Window
             // Bounces away from the screen edge.
             var lift = BounceLift(view.Item);
             if (lift == 0 && WantsAttention(view.Item)) lift = AttentionLift();
-            if (lift == 0 && view.Item.IsTrash && _trashHop >= 0)
+            if (lift == 0 && _hops.ContainsKey(view.Item.Key))
             {
-                lift = TrashHopLift();
+                lift = HopLift(view.Item.Key);
                 busy = true;
             }
             lift *= size;
@@ -1212,8 +1314,8 @@ public partial class MainWindow : Window
 
         var slot = _config.IconSize + 6; // icon plus its margins
         // The Trash sits a little apart from the apps (no divider: Diego doesn't want one).
-        var gap = _views.Count > 0 && _views[^1].Item.IsTrash ? TrashGap : 0;
-        var center = (index + 0.5) * slot + (view.Item.IsTrash ? gap : 0) - (_views.Count * slot + gap) / 2.0;
+        var gap = _views.Any(v => v.Item.IsRightSide) ? TrashGap : 0;
+        var center = (index + 0.5) * slot + (view.Item.IsRightSide ? gap : 0) - (_views.Count * slot + gap) / 2.0;
         var closeness = Math.Max(0, 1 - Math.Abs(_mouseX - center) / (_config.IconSize * MagnifyReach));
         return 1 + (_config.Magnification - 1) * (1 - Math.Cos(Math.PI * closeness)) / 2;
     }
@@ -1501,15 +1603,16 @@ public partial class MainWindow : Window
     private void ApplySize(IconView view, double size)
     {
         var presence = view.Presence;
+        var gap = view.Item.IsRightSide && _views.FirstOrDefault(v => v.Item.IsRightSide) == view ? TrashGap : 0; // before the first of them
         if (Horizontal)
         {
             view.Button.Width = size * view.Current * presence;
-            view.Button.Margin = new Thickness((3 + (view.Item.IsTrash ? TrashGap : 0)) * presence, 0, 3 * presence, 0);
+            view.Button.Margin = new Thickness((3 + gap) * presence, 0, 3 * presence, 0);
         }
         else
         {
             view.Button.Height = size * view.Current * presence;
-            view.Button.Margin = new Thickness(0, (3 + (view.Item.IsTrash ? TrashGap : 0)) * presence, 0, 3 * presence);
+            view.Button.Margin = new Thickness(0, (3 + gap) * presence, 0, 3 * presence);
         }
         view.Button.Opacity = presence;
         view.Scale.ScaleX = view.Scale.ScaleY = view.Current * presence;

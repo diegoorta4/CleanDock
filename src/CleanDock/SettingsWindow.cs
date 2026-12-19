@@ -167,6 +167,7 @@ internal sealed class SettingsWindow : Window
     private static readonly (string Id, string Glyph, Color Color)[] Sections =
     [
         ("dock", "", Color.FromRgb(0x2F, 0x7B, 0xF6)),
+        ("stacks", "\uE8B7", Color.FromRgb(0x1E, 0x9B, 0xD7)),
         ("trash", "\uE74D", Color.FromRgb(0x63, 0x6B, 0x7A)),
         ("menubar", "", Color.FromRgb(0x5E, 0x5C, 0xE6)),
         ("launchpad", "", Color.FromRgb(0xF2, 0x8A, 0x1C)),
@@ -179,6 +180,7 @@ internal sealed class SettingsWindow : Window
     private static string SectionName(string id) => id switch
     {
         "dock" => "Dock",
+        "stacks" => Lang.T("Carpetas rápidas", "Stacks"),
         "trash" => Lang.T("Papelera", "Trash"),
         "menubar" => Lang.T("Barra de menú", "Menu Bar"),
         "launchpad" => "Launchpad",
@@ -318,6 +320,26 @@ internal sealed class SettingsWindow : Window
                         _config.HideTaskbar = on;
                         _apply();
                     }), Lang.T("El Dock ocupa su lugar. Vuelve a salir al cerrar CleanDock.", "The Dock takes its place. It comes back when CleanDock closes.")));
+                break;
+
+            case "stacks":
+                yield return Caption(Lang.T("Carpetas en el Dock", "Folders in the Dock"));
+                var rows = new List<FrameworkElement>();
+                foreach (var stack in _config.Stacks.ToList())
+                    rows.Add(Row(Stacks.NameOf(stack.FullPath), PushButton(Lang.T("Quitar", "Remove"), true, () =>
+                    {
+                        _config.Stacks.Remove(stack);
+                        _apply();
+                        Build();
+                    }), stack.FullPath));
+                rows.Add(Row(Lang.T("Añadir una carpeta", "Add a folder"), PushButton(Lang.T("Elegir…", "Choose…"), true, AddStack),
+                    Lang.T("Junto a la papelera. Al pulsarla, sus archivos salen en abanico o en cuadrícula, los más nuevos primero.",
+                           "By the Trash. Click it and its files fan out or open in a grid, newest first.")));
+                yield return GroupOf(rows.ToArray());
+                var hint = Small(Lang.T("Clic derecho en una carpeta rápida para ordenarla, cambiar su aspecto o cómo se abre.",
+                                        "Right-click a stack to sort it, or change how it looks and opens."), new Thickness(4, -6, 0, 0));
+                hint.TextWrapping = TextWrapping.Wrap;
+                yield return hint;
                 break;
 
             case "trash":
@@ -476,6 +498,18 @@ internal sealed class SettingsWindow : Window
                 };
                 break;
         }
+    }
+
+    /// <summary>Picks a folder and adds it as a stack (once: the same folder twice is one stack).</summary>
+    private void AddStack()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Lang.T("Elige una carpeta para el Dock", "Choose a folder for the Dock") };
+        if (dialog.ShowDialog(this) != true) return;
+        var path = dialog.FolderName;
+        if (_config.Stacks.Any(s => string.Equals(s.FullPath, path.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))) return;
+        _config.Stacks.Add(new StackFolder { Path = path });
+        _apply();
+        Build();
     }
 
     private static string Version =>

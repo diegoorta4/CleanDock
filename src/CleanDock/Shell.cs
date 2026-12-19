@@ -41,7 +41,9 @@ internal static class Shell
     }
 
     /// <summary>Large icon for the item. Ask for 256 px: smaller sizes come out with rough edges.</summary>
-    public static BitmapSource? GetIcon(string path, int pixelSize = 256)
+    /// <param name="preview">A picture's or document's own preview (as File Explorer shows it), not its type's icon.</param>
+    /// <param name="previewOnly">Only a real preview: null for a file that has none (rather than the icon of the app that opens it).</param>
+    public static BitmapSource? GetIcon(string path, int pixelSize = 256, bool preview = false, bool previewOnly = false)
     {
         var item = CreateItem(path);
         if (item is null) return null;
@@ -50,7 +52,7 @@ internal static class Shell
         try
         {
             var factory = (IShellItemImageFactory)item;
-            var hr = factory.GetImage(new NativeSize(pixelSize, pixelSize), SIIGBF.BiggerSizeOk | SIIGBF.IconOnly, out hBitmap);
+            var hr = factory.GetImage(new NativeSize(pixelSize, pixelSize), SIIGBF.BiggerSizeOk | (previewOnly ? SIIGBF.ThumbnailOnly : preview ? 0 : SIIGBF.IconOnly), out hBitmap);
             return hr == 0 ? ToBitmapSource(hBitmap) : null;
         }
         catch (Exception)
@@ -205,7 +207,13 @@ internal static class Shell
             ReleaseDC(IntPtr.Zero, hdc);
         }
 
-        var source = BitmapSource.Create(bmp.bmWidth, bmp.bmHeight, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
+        // Photo previews come without any alpha at all (every pixel 0): those are solid, not invisible.
+        var anyAlpha = false;
+        for (var i = 3; i < pixels.Length && !anyAlpha; i += 4) anyAlpha = pixels[i] != 0;
+        var format = PixelFormats.Bgra32;
+        if (!anyAlpha) format = PixelFormats.Bgr32;
+
+        var source = BitmapSource.Create(bmp.bmWidth, bmp.bmHeight, 96, 96, format, null, pixels, stride);
         source.Freeze();
         return source;
     }
@@ -230,6 +238,7 @@ internal static class Shell
     {
         BiggerSizeOk = 0x1,
         IconOnly = 0x4,
+        ThumbnailOnly = 0x8,
     }
 
     [StructLayout(LayoutKind.Sequential)]

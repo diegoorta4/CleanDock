@@ -92,6 +92,28 @@ internal sealed class DockMenu : Window
         InstallHooks();
     }
 
+    /// <summary>
+    /// Shows content of its own with no glass around it (a stack's fan), placed by <paramref name="place"/> from its size.
+    /// It closes like a menu; clicks on its see-through parts count as outside.
+    /// </summary>
+    public static void ShowBare(FrameworkElement content, Func<Size, Point> place)
+    {
+        CloseAll();
+        var menu = new DockMenu(content);
+        var at = place(new Size(menu.Width, menu.Height));
+        menu.Left = at.X;
+        menu.Top = at.Y;
+        OpenMenus.Add(menu);
+        menu.Show();
+        InstallHooks();
+    }
+
+    /// <summary>Hides the open menus without closing them (while a file is dragged out of a stack).</summary>
+    public static void HideAll()
+    {
+        foreach (var menu in OpenMenus) menu.Hide();
+    }
+
     public static void CloseAll()
     {
         var wasOpen = OpenMenus.Count > 0;
@@ -139,6 +161,28 @@ internal sealed class DockMenu : Window
             Native.MakeToolWindow(hwnd);
             Native.MakeFrostedGlass(hwnd);
         };
+        Closed += (_, _) => OpenMenus.Remove(this);
+    }
+
+    private readonly bool _bare;
+
+    private DockMenu(FrameworkElement bare)
+    {
+        _bare = true;
+        WindowStyle = WindowStyle.None;
+        AllowsTransparency = true;
+        Background = Brushes.Transparent;
+        ShowInTaskbar = false;
+        ShowActivated = false;
+        Topmost = true;
+        ResizeMode = ResizeMode.NoResize;
+        UseLayoutRounding = true;
+        TextOptions.SetTextFormattingMode(bare, TextFormattingMode.Display);
+        bare.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Width = Math.Ceiling(bare.DesiredSize.Width);
+        Height = Math.Ceiling(bare.DesiredSize.Height);
+        Content = bare;
+        SourceInitialized += (_, _) => Native.MakeToolWindow(new WindowInteropHelper(this).Handle);
         Closed += (_, _) => OpenMenus.Remove(this);
     }
 
@@ -314,9 +358,14 @@ internal sealed class DockMenu : Window
         if (code >= 0 && (int)message is WM_LBUTTONDOWN or WM_RBUTTONDOWN or WM_MBUTTONDOWN)
         {
             var point = Marshal.PtrToStructure<POINT>(data);
+            var under = WindowFromPoint(point);
             var inside = OpenMenus.Any(menu =>
-                GetWindowRect(new WindowInteropHelper(menu).Handle, out var r)
-                && point.X >= r.Left && point.X < r.Right && point.Y >= r.Top && point.Y < r.Bottom);
+            {
+                var hwnd = new WindowInteropHelper(menu).Handle;
+                // A bare one only where something is drawn: its see-through parts let the click through to what's behind.
+                if (menu._bare) return under == hwnd;
+                return GetWindowRect(hwnd, out var r) && point.X >= r.Left && point.X < r.Right && point.Y >= r.Top && point.Y < r.Bottom;
+            });
 
             // Close after the hook returns; the click itself still goes where it was aimed.
             if (!inside) Application.Current.Dispatcher.BeginInvoke(CloseAll);
@@ -369,4 +418,7 @@ internal sealed class DockMenu : Window
 
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(POINT point);
 }
