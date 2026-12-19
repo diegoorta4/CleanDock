@@ -26,7 +26,7 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
    - **Precios y disponibilidad:** gratis, todos los mercados.
    - **Propiedades:** categoría *Utilidades y herramientas* (subcategoría *Personalización*, si la ofrece). Política de privacidad: `https://diegoorta4.github.io/CleanDock/privacy.html`. Sitio web: `https://diegoorta4.github.io/CleanDock/`. Contacto de soporte: `https://github.com/diegoorta4/CleanDock/issues`.
    - **Clasificación por edades:** cuestionario IARC. Respuestas: no hay violencia, ni sexo, ni lenguaje, ni apuestas; no hay interacción entre usuarios, no comparte la ubicación, no hay compras dentro de la app, no hay contenido de terceros sin filtrar. Debería salir para todas las edades.
-   - **Paquetes:** sube `store/out/CleanDock_0.1.4_x64.msix`. Dispositivos: solo escritorio.
+   - **Paquetes:** sube `store/out/CleanDock_1.0.0_x64.msix`. Dispositivos: solo escritorio.
    - **Descripciones de la Store:** una en inglés y otra en español, con los textos de abajo y las capturas de `listing/screenshots/en` y `listing/screenshots/es`. El paquete declara inglés y español, así que la Store pide las dos.
    - **Opciones de envío › Notas para la certificación:** pega el texto de «Notes for certification» de abajo.
    - **Funcionalidades restringidas:** la Store pregunta por qué se usan `runFullTrust` y `unvirtualizedResources`. Pega el texto de «Restricted capabilities» de abajo.
