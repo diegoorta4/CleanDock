@@ -40,6 +40,36 @@ internal sealed class ConfirmDialog : Window
         _current.Show();
     }
 
+    /// <summary>
+    /// The same alert without buttons, for something under way (an update downloading): a progress bar under
+    /// the detail. Esc and Enter do nothing; whoever opened it moves the bar and closes it.
+    /// </summary>
+    public static ConfirmDialog Progress(string title, string detail, string glyph)
+    {
+        _current?.Close();
+        _current = new ConfirmDialog(title, _ => detail, "", glyph, 0, () => { }, "");
+        _current.Show();
+        return _current;
+    }
+
+    private readonly Border? _bar;
+    private readonly Border? _barFill;
+
+    /// <summary>Moves the progress bar (0 to 1) and, if given, changes the detail line.</summary>
+    public void Report(double fraction, string? detail = null)
+    {
+        if (detail is not null) _detailText.Text = detail;
+        if (_bar is null || _barFill is null) return;
+        _barFill.Width = Math.Clamp(fraction, 0, 1) * (Width - 44);
+    }
+
+    /// <summary>Closes a progress alert.</summary>
+    public void Finish()
+    {
+        _answered = true;
+        Close();
+    }
+
     private ConfirmDialog(string title, Func<int, string> detail, string action, string glyph, int seconds, Action onYes, string? cancelText)
     {
         _onYes = onYes;
@@ -109,6 +139,22 @@ internal sealed class ConfirmDialog : Window
         content.Children.Add(_detailText);
 
         // Two buttons of the same width, the action on the right (the default).
+        var progress = action == "" && cancelText == "";
+        if (progress)
+        {
+            // A thin rounded track with the accent filling it from the left.
+            _barFill = new Border { Width = 0, CornerRadius = new CornerRadius(3), Background = Theme.Brush(Theme.Accent), HorizontalAlignment = HorizontalAlignment.Left };
+            _bar = new Border
+            {
+                Height = 6,
+                CornerRadius = new CornerRadius(3),
+                Margin = new Thickness(0, 18, 0, 6),
+                Background = Theme.Brush(light ? Color.FromArgb(0x1F, 0, 0, 0) : Color.FromArgb(0x2E, 0xFF, 0xFF, 0xFF)),
+                Child = _barFill,
+            };
+            content.Children.Add(_bar);
+        }
+
         var buttons = new Grid { Margin = new Thickness(0, 20, 0, 0) };
         buttons.ColumnDefinitions.Add(new ColumnDefinition());
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
@@ -126,7 +172,7 @@ internal sealed class ConfirmDialog : Window
             buttons.Children.Add(cancel);
         }
         buttons.Children.Add(yes);
-        content.Children.Add(buttons);
+        if (!progress) content.Children.Add(buttons);
 
         // Settles in with a slight zoom, like the Mac's alerts.
         var zoom = new ScaleTransform(0.94, 0.94);
@@ -153,6 +199,7 @@ internal sealed class ConfirmDialog : Window
         };
         KeyDown += (_, e) =>
         {
+            if (progress) return;
             if (e.Key == Key.Escape) Answer(false);
             else if (e.Key == Key.Enter) Answer(true);
         };

@@ -46,6 +46,21 @@ internal static class AutoStart
         }
     }
 
+    /// <summary>Opens this copy at startup from now on (an update that had to go to another folder).</summary>
+    public static void SetTo(string exe)
+    {
+        if (StorePackage.IsPackaged) return;
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            key.SetValue(ValueName, $"\"{exe}\"");
+        }
+        catch
+        {
+            // A locked-down PC: it keeps opening the copy it had.
+        }
+    }
+
     /// <summary>If CleanDock was moved since the option was turned on, the entry follows it to where it is now.</summary>
     public static void FollowMove()
     {
