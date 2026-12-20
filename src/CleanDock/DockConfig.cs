@@ -59,19 +59,19 @@ public sealed class LaunchpadFolder
 /// <summary>Dock settings, stored as JSON in %AppData%\CleanDock\config.json.</summary>
 public sealed class DockConfig
 {
-    public int IconSize { get; set; } = 48;
+    public int IconSize { get; set; } = 52;
 
     /// <summary>How big the icon under the mouse grows (1 = no magnification).</summary>
-    public double Magnification { get; set; } = 1.6;
+    public double Magnification { get; set; } = 1.45;
 
     /// <summary>Slide the dock away until the mouse touches the bottom of the screen.</summary>
-    public bool AutoHide { get; set; }
+    public bool AutoHide { get; set; } = true;
 
     /// <summary>With auto-hide: the dock stays in sight while the desktop is in front.</summary>
-    public bool ShowOnDesktop { get; set; }
+    public bool ShowOnDesktop { get; set; } = true;
 
     /// <summary>A thin line in the dock, like the Mac's: "none", "trash" (before the folders and the Trash) or "all" (also before the open apps that aren't kept).</summary>
-    public string Separators { get; set; } = "none";
+    public string Separators { get; set; } = "trash";
 
     /// <summary>Hide the Windows taskbar while CleanDock runs. It comes back when CleanDock quits.</summary>
     public bool HideTaskbar { get; set; } = true;
@@ -92,7 +92,7 @@ public sealed class DockConfig
     public bool DesktopStacks { get; set; }
 
     /// <summary>How the desktop stacks are grouped: "kind", "modified" or "added" (the date created).</summary>
-    public string DesktopStacksGroupBy { get; set; } = "kind";
+    public string DesktopStacksGroupBy { get; set; } = "modified";
 
     /// <summary>A right-click on the desktop's empty space shows CleanDock's Mac-style menu (Use Stacks, New Folder…).</summary>
     public bool DesktopMenu { get; set; } = true;
@@ -122,16 +122,16 @@ public sealed class DockConfig
     public bool ShowMenuBar { get; set; } = true;
 
     /// <summary>The menu bar lives on the desktop, under every window, instead of always on top.</summary>
-    public bool MenuBarOnlyOnDesktop { get; set; }
+    public bool MenuBarOnlyOnDesktop { get; set; } = true;
 
     /// <summary>Blur what's behind the menu bar (on its own, apart from the dock's glass).</summary>
-    public bool MenuBarBlur { get; set; } = true;
+    public bool MenuBarBlur { get; set; } = false;
 
     /// <summary>A dock on every screen, all alike; off: only on the main screen.</summary>
     public bool DockOnAllScreens { get; set; } = true;
 
     /// <summary>With an app full screen, pushing the pointer against the top edge slides the menu bar down over it, like the Mac.</summary>
-    public bool MenuBarInFullScreen { get; set; } = true;
+    public bool MenuBarInFullScreen { get; set; } = false;
 
     /// <summary>A menu bar on every screen; off: only on the main screen.</summary>
     public bool MenuBarOnAllScreens { get; set; } = true;
@@ -163,7 +163,7 @@ public sealed class DockConfig
     public string WindowAnimation { get; set; } = "genie";
 
     /// <summary>How fast that animation is: "fast", "normal" or "slow".</summary>
-    public string AnimationSpeed { get; set; } = "normal";
+    public string AnimationSpeed { get; set; } = "slow";
 
     /// <summary>The Mac-style volume overlay when the volume changes (it takes over the volume keys).</summary>
     public bool VolumeHud { get; set; } = true;
@@ -234,10 +234,10 @@ public sealed class DockConfig
             if (config.Language is not ("es" or "en" or "auto")) config.Language = "auto";
             config.Stacks ??= [];
             config.ScreenshotSaveTo = string.IsNullOrWhiteSpace(config.ScreenshotSaveTo) ? "desktop" : config.ScreenshotSaveTo;
-            if (config.DesktopStacksGroupBy is not ("kind" or "modified" or "added")) config.DesktopStacksGroupBy = "kind";
+            if (config.DesktopStacksGroupBy is not ("kind" or "modified" or "added")) config.DesktopStacksGroupBy = "modified";
             if (config.WindowAnimation is not ("genie" or "scale" or "pop" or "glide" or "none")) config.WindowAnimation = "genie";
-            if (config.AnimationSpeed is not ("fast" or "normal" or "slow")) config.AnimationSpeed = "normal";
-            if (config.Separators is not ("none" or "trash" or "all")) config.Separators = "none";
+            if (config.AnimationSpeed is not ("fast" or "normal" or "slow")) config.AnimationSpeed = "slow";
+            if (config.Separators is not ("none" or "trash" or "all")) config.Separators = "trash";
             config.ScreenshotTimer = config.ScreenshotTimer >= 10 ? 10 : config.ScreenshotTimer >= 5 ? 5 : 0;
             config.LaunchpadOrder ??= [];
             config.LaunchpadFolders ??= [];

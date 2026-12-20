@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía de uso de CleanDock: todo lo que hace y cómo configurarlo</title>
+  <meta name="description" content="La guía completa de CleanDock: el Dock, la barra de menú, el Launchpad, Spotlight, Mission Control, la vista rápida, las capturas, los widgets, apilar el escritorio, las esquinas activas y todas las opciones.">
+  <link rel="canonical" href="https://diegoorta4.github.io/CleanDock/es/guia-de-uso.html">
+  <link rel="alternate" hreflang="en" href="https://diegoorta4.github.io/CleanDock/user-guide.html">
+  <link rel="alternate" hreflang="es" href="https://diegoorta4.github.io/CleanDock/es/guia-de-uso.html">
+  <link rel="alternate" hreflang="x-default" href="https://diegoorta4.github.io/CleanDock/user-guide.html">
+  <link rel="icon" type="image/png" href="../img/icon-512.png">
+  <meta name="theme-color" content="#0d0f1a">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Guía de uso de CleanDock">
+  <meta property="og:description" content="Todo lo que hace CleanDock y cómo configurarlo.">
+  <meta property="og:url" content="https://diegoorta4.github.io/CleanDock/es/guia-de-uso.html">
+  <meta property="og:image" content="https://diegoorta4.github.io/CleanDock/img/genie-poster.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .toc { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 18px 22px; margin: 10px 0 30px; }
+    .toc ol { columns: 2; column-gap: 30px; margin: 0; }
+    .toc li { margin: 0; padding: 4px 0; break-inside: avoid; }
+    kbd { font: inherit; font-size: 0.9em; padding: 1px 7px; border: 1px solid var(--card-border); border-bottom-width: 2px; border-radius: 6px; background: var(--card); white-space: nowrap; }
+    .path { white-space: nowrap; }
+    @media (max-width: 640px) { .toc ol { columns: 1; } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="../img/icon-512.png" alt="" width="30" height="30">CleanDock</a>
+    <div class="links">
+      <a class="hide-small" href="./#funciones">Funciones</a>
+      <a class="hide-small" href="./#guias">Guías</a>
+      <a class="hide-small" href="./#preguntas">Preguntas</a>
+      <a href="../user-guide.html" hreflang="en" lang="en">English</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <article class="article">
+    <p class="crumbs"><a href="./">CleanDock</a> › <a href="./#guias">Guías</a></p>
+    <h1>Guía de uso de CleanDock</h1>
+    <p class="lead">Todo lo que puede hacer CleanDock, cómo se usa cada parte y dónde se cambia. Todas las opciones están en la <b>Configuración de CleanDock</b> y se aplican al momento: no hace falta tocar ningún archivo ni reiniciar.</p>
+
+    <nav class="toc" aria-label="Índice">
+      <ol>
+        <li><a href="#empezar">Para empezar</a></li>
+        <li><a href="#configuracion">La ventana de configuración</a></li>
+        <li><a href="#dock">Usar el Dock</a></li>
+        <li><a href="#fijar">Fijar, mover y quitar apps</a></li>
+        <li><a href="#aspecto-dock">Tamaño, posición y barra separadora</a></li>
+        <li><a href="#ocultar">Ocultar el Dock</a></li>
+        <li><a href="#barra-windows">La barra de tareas de Windows</a></li>
+        <li><a href="#carpetas">Carpetas rápidas</a></li>
+        <li><a href="#papelera">La papelera</a></li>
+        <li><a href="#animacion">Animaciones al minimizar</a></li>
+        <li><a href="#barra">La barra de menú</a></li>
+        <li><a href="#control">Centro de control</a></li>
+        <li><a href="#calendario">Calendario y reloj</a></li>
+        <li><a href="#volumen">Volumen</a></li>
+        <li><a href="#launchpad">Launchpad</a></li>
+        <li><a href="#lp-carpetas">Carpetas del Launchpad</a></li>
+        <li><a href="#spotlight">Spotlight</a></li>
+        <li><a href="#mission">Mission Control</a></li>
+        <li><a href="#esquinas">Esquinas activas</a></li>
+        <li><a href="#vista">Vista rápida</a></li>
+        <li><a href="#capturas">Capturas de pantalla</a></li>
+        <li><a href="#widgets">Widgets en el escritorio</a></li>
+        <li><a href="#apilar">Apilar el escritorio</a></li>
+        <li><a href="#menu-escritorio">El menú del escritorio</a></li>
+        <li><a href="#forzar">Forzar salida</a></li>
+        <li><a href="#pantallas">Dos o más pantallas</a></li>
+        <li><a href="#aspecto">Apariencia e idioma</a></li>
+        <li><a href="#inicio">Inicio y actualizaciones</a></li>
+        <li><a href="#archivo">El archivo de configuración</a></li>
+        <li><a href="#privacidad">Privacidad</a></li>
+        <li><a href="#atajos">Atajos de teclado</a></li>
+        <li><a href="#problemas">Si algo no va bien</a></li>
+        <li><a href="#salir">Volver a como estaba</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="empezar">Para empezar</h2>
+    <h3>Descargar y abrir</h3>
+    <ol>
+      <li>Descarga <b>CleanDock.exe</b> desde la <a href="./">página principal</a> (gratis, unos 65 MB). Es un solo archivo: no hay que instalar nada ni otros programas.</li>
+      <li>Ponlo en una carpeta que vayas a conservar, como Documentos. Si luego activas <i>Abrir CleanDock automáticamente</i>, Windows lo abrirá desde ahí.</li>
+      <li>Ábrelo con doble clic. Como la app aún no está firmada, la primera vez Windows SmartScreen puede decir <i>«Windows protegió su PC»</i>: elige <b>Más información › Ejecutar de todas formas</b>.</li>
+    </ol>
+    <h3>Lo que ves la primera vez</h3>
+    <ul>
+      <li>Un <b>Dock</b> abajo con el Explorador, Edge y el Bloc de notas, más todas las apps que tengas abiertas. Se esconde cuando una ventana llega hasta él y se queda a la vista mientras se ve el escritorio.</li>
+      <li>Una <b>barra de menú</b> arriba. Está en el escritorio, debajo de tus ventanas, así que nunca les quita sitio.</li>
+      <li>La <b>barra de tareas de Windows oculta</b>. Vuelve tal como la tenías al salir de CleanDock.</li>
+      <li>Atajos nuevos: la <b>tecla Windows</b> abre el Launchpad, <kbd>Windows</kbd> + <kbd>Tab</kbd> abre Mission Control, <kbd>Alt</kbd> + <kbd>Espacio</kbd> abre Spotlight y el <kbd>Espacio</kbd> en el Explorador abre la vista rápida.</li>
+    </ul>
+    <p>Todo se puede cambiar o apagar, como explica esta guía. Si solo quieres una cosa, prueba primero el Dock y añade lo demás cuando quieras.</p>
+
+    <h2 id="configuracion">La ventana de configuración</h2>
+    <p>Se abre de cualquiera de estas formas:</p>
+    <ul>
+      <li>clic derecho en el <b>borde del Dock</b> (el cristal, no un icono) y <b>Configuración de CleanDock…</b>;</li>
+      <li>clic derecho en cualquier app del Dock y <b>Dock › Configuración de CleanDock…</b>;</li>
+      <li>clic en el <b>logo de CleanDock</b>, a la izquierda de la barra de menú, y <b>Configuración de CleanDock…</b>.</li>
+    </ul>
+    <p>Las secciones están a la izquierda:</p>
+    <table>
+      <tr><th>Sección</th><th>Qué tiene</th></tr>
+      <tr><td><b>Dock</b></td><td>Tamaño de los iconos, ampliación, posición, ocultar, mostrarlo en el escritorio, todas las pantallas, la barra separadora y la barra de tareas de Windows</td></tr>
+      <tr><td><b>Carpetas rápidas</b></td><td>Carpetas al final del Dock</td></tr>
+      <tr><td><b>Papelera</b></td><td>La papelera en el Dock, su sonido y la del escritorio</td></tr>
+      <tr><td><b>Barra de menú</b></td><td>Mostrarla, solo en el escritorio, en pantalla completa, todas las pantallas y el difuminado</td></tr>
+      <tr><td><b>Esquinas activas</b></td><td>Qué hace cada esquina de la pantalla</td></tr>
+      <tr><td><b>Launchpad</b></td><td>La tecla Windows, Windows + Tab, Alt + Espacio, la vista rápida y las apps ocultas</td></tr>
+      <tr><td><b>Capturas de pantalla</b></td><td>Atajos, dónde guardar, temporizador, miniatura, sombra y sonido</td></tr>
+      <tr><td><b>Escritorio</b></td><td>Widgets, apilar y el menú del escritorio</td></tr>
+      <tr><td><b>Apariencia</b></td><td>Tema, cristal, animación al minimizar y el aviso de volumen</td></tr>
+      <tr><td><b>Inicio</b></td><td>Abrir CleanDock al encender el ordenador</td></tr>
+      <tr><td><b>Idioma</b></td><td>Español, inglés o el de Windows</td></tr>
+      <tr><td><b>Avanzado</b></td><td>Actualizaciones, el archivo de configuración y la versión</td></tr>
+    </table>
+    <p>Interruptores, botones y deslizadores se aplican al tocarlos; los deslizadores, un momento después de soltarlos.</p>
+
+    <h2 id="dock">Usar el Dock</h2>
+    <h3>Abrir y cambiar de app</h3>
+    <ul>
+      <li><b>Haz clic</b> en una app para abrirla. Mientras arranca, su icono rebota; para cuando sale su ventana.</li>
+      <li>Las apps abiertas llevan un <b>punto</b> pequeño debajo.</li>
+      <li>Al pulsar una app abierta, <b>todas sus ventanas</b> pasan delante. Si ya estaba delante, se <b>minimiza</b> en su icono.</li>
+      <li>Los iconos <b>crecen bajo el ratón</b> (la lupa), como en el Mac. El tamaño y cuánto crecen están en Configuración › Dock.</li>
+      <li>Cuando una app se abre o se cierra, los demás iconos se apartan o se juntan con suavidad.</li>
+    </ul>
+    <h3>Apps con varias ventanas</h3>
+    <p>Si una app tiene <b>dos o más ventanas</b>, al pulsar su icono sale una <b>miniatura en directo</b> de cada una, con su título. Pulsa una para ir a esa ventana. Las minimizadas muestran el icono de la app.</p>
+    <p>Al pasar el ratón por una miniatura sale un <b>punto rojo</b> con una × junto al título: púlsalo para cerrar esa ventana. Las miniaturas se cierran al volver a pulsar el icono o al apartar el ratón del icono y de ellas.</p>
+    <h3>El menú del clic derecho</h3>
+    <p>Con clic derecho en una app del Dock ves:</p>
+    <ul>
+      <li>sus <b>ventanas abiertas</b> por título (con ✓ la de delante): elige una para ir a ella;</li>
+      <li><b>Opciones ›</b> <b>Mantener en el Dock</b> y <b>Mostrar en el Explorador</b> (abre la carpeta donde está la app);</li>
+      <li><b>Nueva ventana</b> si está abierta, o <b>Abrir</b> si no;</li>
+      <li><b>Cerrar</b> la app (todas sus ventanas; las apps siguen preguntando si quieres guardar);</li>
+      <li>el submenú <b>Dock ›</b>: Configuración de CleanDock, Abrir el Launchpad, Abrir Mission Control y Salir de CleanDock.</li>
+    </ul>
+    <p>Con clic derecho en el <b>borde del Dock</b> sale directamente el submenú Dock. Los menús se cierran con <kbd>Esc</kbd> o con un clic en cualquier otro sitio.</p>
+    <h3>Cuando una app te necesita</h3>
+    <p>Cuando una app pide tu atención (un instalador que espera permiso, un mensaje en una app de chat, una descarga que ha acabado), su icono <b>rebota</b> dos veces, descansa un momento y vuelve a rebotar, hasta que miras esa ventana. Si el Dock está escondido, sale mientras tanto.</p>
+
+    <h2 id="fijar">Fijar, mover y quitar apps</h2>
+    <ul>
+      <li><b>Fijar una app</b> para que siga en el Dock aunque esté cerrada: clic derecho › <b>Opciones › Mantener en el Dock</b>. También con clic derecho en una app del Launchpad › <b>Mantener en el Dock</b>.</li>
+      <li><b>Cambiar el orden</b>: pulsa un icono y arrástralo por el Dock. Se levanta y sigue al ratón mientras los demás se apartan; suéltalo donde quieras.</li>
+      <li>Si arrastras una app abierta sin fijar entre las fijadas, <b>se queda fijada</b> ahí.</li>
+      <li><b>Quitar</b> una app: arrástrala hacia arriba, fuera del Dock, hasta que ponga <b>Quitar</b>, y suéltala: desaparece con una nubecita. También puedes desmarcar <b>Mantener en el Dock</b>. Si la app está abierta, su icono sigue hasta que la cierres.</li>
+      <li>La papelera y las carpetas rápidas siempre van al final y no se arrastran.</li>
+    </ul>
+
+    <h2 id="aspecto-dock">Tamaño, posición y barra separadora</h2>
+    <p>En <span class="path">Configuración › <b>Dock</b></span>:</p>
+    <ul>
+      <li><b>Tamaño de los iconos</b>: de pequeño a grande.</li>
+      <li><b>Ampliación al pasar el ratón</b>: cuánto crecen los iconos bajo el ratón. Del todo en <i>Nada</i>, no crecen.</li>
+      <li><b>Posición en la pantalla</b>: <i>Izquierda</i>, <i>Abajo</i> o <i>Derecha</i>. A los lados, los iconos van en columna, el punto queda entre el icono y el borde, y los menús y miniaturas salen al lado del Dock.</li>
+      <li><b>En todas las pantallas</b>: con varias pantallas, un Dock en cada una con las mismas apps.</li>
+      <li><b>Barra separadora › Línea en el Dock</b>: <i>Ninguna</i>; <i>Papelera</i>, una línea fina antes de las carpetas y la papelera; o <i>Las dos</i>, que añade otra entre las apps fijadas y las abiertas sin fijar.</li>
+    </ul>
+
+    <h2 id="ocultar">Ocultar el Dock</h2>
+    <p>En <span class="path">Configuración › Dock › Posición</span>:</p>
+    <ul>
+      <li><b>Ocultar y mostrar el Dock automáticamente</b>: el Dock se esconde y vuelve al llevar el ratón al borde de la pantalla. Se vuelve a esconder poco después de apartar el ratón.</li>
+      <li><b>Mostrarlo siempre en el escritorio</b> (con lo anterior activado): el Dock se queda a la vista en cualquier pantalla donde ninguna ventana lo tape, y se esconde en cuanto una ventana llega a él, por ejemplo al maximizarla. Cada pantalla va por su cuenta, da igual en cuál estés trabajando.</li>
+    </ul>
+    <p>Un Dock escondido también sale solo cuando una app te necesita, y se queda arriba mientras haya abierto uno de sus menús o miniaturas.</p>
+
+    <h2 id="barra-windows">La barra de tareas de Windows</h2>
+    <ul>
+      <li>Por defecto, CleanDock <b>oculta la barra de tareas de Windows</b> mientras está abierto y libera su hueco, así las ventanas maximizadas llegan hasta abajo.</li>
+      <li>Al salir de CleanDock, la barra vuelve <b>tal como la tenías</b> (también su propio «ocultar automáticamente»).</li>
+      <li>CleanDock lleva un pequeño vigilante: si se cierra desde el Administrador de tareas o falla, el vigilante devuelve la barra igualmente.</li>
+      <li>Si CleanDock se abre al encender el ordenador, la barra ya está oculta desde el principio, así no la ves aparecer mientras arranca.</li>
+      <li>Para tener las dos, apaga <span class="path">Configuración › Dock › <b>Ocultar la barra de tareas de Windows</b></span>.</li>
+    </ul>
+
+    <h2 id="carpetas">Carpetas rápidas</h2>
+    <p>Pon cualquier carpeta, como Descargas o la de un proyecto, al final del Dock junto a la papelera: <span class="path">Configuración › <b>Carpetas rápidas</b> › Añadir una carpeta › <b>Elegir…</b></span>. Se quita desde esa misma lista o con clic derecho en el Dock.</p>
+    <ul>
+      <li><b>Púlsala</b> para ver sus archivos. Con pocos archivos y el Dock abajo salen en <b>abanico</b> desde el icono; si no, en una <b>cuadrícula</b> que se puede desplazar, donde las carpetas se abren dentro (con una flecha para volver).</li>
+      <li><b>Pulsa un archivo</b> para abrirlo, o <b>arrástralo fuera</b> a otra app, a un correo o a una carpeta.</li>
+      <li>El icono da un <b>saltito</b> cuando acaba una descarga en esa carpeta.</li>
+    </ul>
+    <p>Con clic derecho:</p>
+    <ul>
+      <li><b>Ordenar por</b>: fecha de incorporación, fecha de modificación, nombre o clase;</li>
+      <li><b>Mostrar como</b>: <b>Icono de la carpeta</b>, o <b>Últimos archivos</b>, un montón con la vista previa de los tres más recientes;</li>
+      <li><b>Ver contenido como</b>: Abanico, Cuadrícula o Automático;</li>
+      <li><b>Opciones › Mostrar en el Explorador</b> y <b>Quitar del Dock</b>.</li>
+    </ul>
+
+    <h2 id="papelera">La papelera</h2>
+    <ul>
+      <li>La papelera del final del Dock es la <b>Papelera de reciclaje</b> de Windows. Su icono se ve lleno cuando tiene algo.</li>
+      <li><b>Arrastra archivos encima</b> para tirarlos. Se oscurece y crece mientras los tienes encima, y suena un papel arrugado al soltarlos. Se pueden recuperar desde la Papelera de reciclaje; si un archivo es demasiado grande para ella, Windows avisa antes.</li>
+      <li><b>Púlsala</b> para abrir la Papelera de reciclaje.</li>
+      <li>Con <b>clic derecho</b>: <b>Abrir</b> y <b>Vaciar papelera…</b> (pregunta antes de vaciarla).</li>
+    </ul>
+    <p>En <span class="path">Configuración › <b>Papelera</b></span>: <b>Papelera en el Dock</b>, <b>Sonido al tirar archivos</b> y <b>Ocultar la papelera del escritorio</b> (es un ajuste de Windows, así que se mantiene aunque cierres CleanDock).</p>
+
+    <h2 id="animacion">Animaciones al minimizar</h2>
+    <p>Al minimizar una ventana, desde el Dock o con su propio botón de minimizar, la ventana se va hacia el icono de su app en el Dock. Al pulsar el icono vuelve a salir de la misma forma.</p>
+    <p>En <span class="path">Configuración › <b>Apariencia</b> › Al minimizar</span>:</p>
+    <ul>
+      <li><b>Animación</b>: <i>Genio</i> (la ventana se vierte en el icono como un genio en su lámpara), <i>Escala</i> (encoge hacia el icono, como en Windows 11), <i>Desvanecer</i> (se hunde un poco y se desvanece), <i>Deslizar</i> (baja hacia el Dock y se desvanece) o <i>Ninguna</i>.</li>
+      <li><b>Velocidad</b>: rápida, normal o lenta.</li>
+    </ul>
+    <p>La animación va al Dock de la pantalla de la ventana. Al minimizar con <kbd>Windows</kbd> + <kbd>↓</kbd> se usa la animación de Windows.</p>
+
+    <h2 id="barra">La barra de menú</h2>
+    <h3>A la izquierda</h3>
+    <ul>
+      <li><b>El logo de CleanDock</b> abre: <b>Acerca de este equipo</b>, <b>Configuración del sistema…</b>, <b>Configuración de CleanDock…</b>, <b>Forzar salida…</b>, <b>Suspender</b>, <b>Reiniciar…</b>, <b>Apagar…</b>, <b>Bloquear pantalla</b> y <b>Cerrar sesión…</b>. Reiniciar, Apagar y Cerrar sesión piden confirmación con una cuenta atrás de 60 segundos, como el Mac: si no contestas, lo hacen solos. <kbd>Intro</kbd> acepta y <kbd>Esc</kbd> cancela.</li>
+      <li><b>El nombre de la app de delante</b>, en negrita. Púlsalo para <b>Ocultar</b> (la minimiza), <b>Ocultar las demás</b>, <b>Mostrar todo</b> y <b>Salir</b>. En el escritorio pone <i>Escritorio</i>.</li>
+    </ul>
+    <h3>A la derecha</h3>
+    <ul>
+      <li><b>Wifi</b> (o el icono de cable): el nombre de la red y la señal, <b>Redes disponibles…</b> y <b>Configuración de red…</b>.</li>
+      <li><b>Volumen</b>: púlsalo para un panel <b>Sonido</b> con un deslizador y <b>Configuración de sonido…</b>.</li>
+      <li><b>Batería</b> en portátiles: la carga, si está cargando, y <b>Configuración de energía…</b>.</li>
+      <li><b>Centro de control</b>: el botón con dos interruptores (ver más abajo).</li>
+      <li><b>Buscar</b>: la lupa abre Spotlight.</li>
+      <li><b>La fecha y la hora</b>: púlsalas para el calendario y el reloj.</li>
+    </ul>
+    <h3>Opciones</h3>
+    <p>En <span class="path">Configuración › <b>Barra de menú</b></span>:</p>
+    <ul>
+      <li><b>Mostrar la barra de menú</b>.</li>
+      <li><b>Solo en el escritorio</b>: la barra va justo encima del fondo de pantalla, debajo de todas las ventanas. Las que llegan arriba la tapan; donde se ve el escritorio, se ve la barra. No reserva sitio. Apagado, la barra está siempre encima y las ventanas maximizadas caben debajo.</li>
+      <li><b>Mostrarla en pantalla completa</b>: en una app o un vídeo a pantalla completa, deja el ratón un momento en el borde de arriba y la barra baja por encima; vuelve a subir poco después de apartarlo. No sale en juegos que atrapan el ratón.</li>
+      <li><b>En todas las pantallas</b>: una barra en cada pantalla.</li>
+      <li><b>Difuminar lo que hay detrás</b>: cristal esmerilado para la barra.</li>
+    </ul>
+
+    <h2 id="control">Centro de control</h2>
+    <p>Pulsa el botón con dos interruptores, junto a la lupa, para abrir el Centro de control:</p>
+    <ul>
+      <li><b>Wifi</b> y <b>Bluetooth</b>: púlsalos para encenderlos o apagarlos.</li>
+      <li><b>Modo oscuro</b>: cambia Windows (y CleanDock, si su tema sigue a Windows) entre claro y oscuro.</li>
+      <li><b>Captura</b>: abre la barra de capturas de pantalla.</li>
+      <li><b>Proyectar</b>: el panel de Windows para mostrar tu pantalla en otra: Solo pantalla de PC, Duplicar, Extender o Solo segunda pantalla.</li>
+      <li><b>Pantalla</b>: un deslizador de brillo, en los monitores que dejan cambiarlo desde el ordenador (muchos externos sí; las pantallas de portátil normalmente no, así que ahí no sale).</li>
+      <li><b>Sonido</b>: un deslizador de volumen.</li>
+      <li><b>Lo que suena</b> en cualquier app (Spotify, un navegador, un reproductor) con su carátula y los botones de anterior, reproducir/pausa y siguiente. Solo sale mientras suena algo.</li>
+    </ul>
+
+    <h2 id="calendario">Calendario y reloj</h2>
+    <p>Pulsa la fecha y la hora de la barra de menú para ver:</p>
+    <ul>
+      <li>el día de la semana y la fecha completa;</li>
+      <li>el mes, con hoy en un círculo azul; las flechas cambian de mes y <b>Hoy</b> vuelve;</li>
+      <li>una esfera de reloj con segundero y la hora en grande, con tu zona horaria;</li>
+      <li><b>Notificaciones</b> (abre las de Windows) y la configuración de <b>Fecha y hora</b>.</li>
+    </ul>
+
+    <h2 id="volumen">Volumen</h2>
+    <ul>
+      <li>Cuando cambia el volumen, de cualquier forma, sale cerca de la parte de abajo un <b>aviso</b> cuadrado con un altavoz y 16 pasos, que se desvanece al momento.</li>
+      <li>Las <b>teclas de volumen</b> del teclado suben y bajan en esos 16 pasos; subirlo también quita el silencio.</li>
+      <li>El aviso se apaga en <span class="path">Configuración › Apariencia › Volumen › <b>Mostrar el volumen al cambiarlo</b></span>; entonces las teclas de volumen vuelven a ser de Windows.</li>
+    </ul>
+
+    <h2 id="launchpad">Launchpad</h2>
+    <p>Pulsa la <b>tecla Windows</b> sola, o elige Dock › Abrir el Launchpad, para ver todas las apps de tu PC a pantalla completa sobre un fondo difuminado, en páginas de 35.</p>
+    <ul>
+      <li><b>Buscar</b>: empieza a escribir. La búsqueda no distingue acentos ni mayúsculas, e <kbd>Intro</kbd> abre la primera.</li>
+      <li><b>Páginas</b>: cambia de página con la rueda del ratón, las flechas o los puntos de abajo.</li>
+      <li><b>Pulsa</b> una app para abrirla.</li>
+      <li><b>Mover</b> una app: arrástrala y las demás se apartan. Déjala en el borde de la pantalla para pasar a la página siguiente.</li>
+      <li><b>Cerrar</b> el Launchpad: <kbd>Esc</kbd>, un clic en un hueco o la tecla Windows otra vez. La ventana que estabas usando vuelve delante.</li>
+    </ul>
+    <p>Con clic derecho en una app:</p>
+    <ul>
+      <li><b>Abrir</b>;</li>
+      <li><b>Mantener en el Dock</b>;</li>
+      <li><b>Ocultar del Launchpad</b>: las apps ocultas se vuelven a mostrar en <span class="path">Configuración › Launchpad › Apps ocultas</span>;</li>
+      <li><b>Desinstalar…</b>: pregunta antes. Las apps de la Store se borran con sus datos; los demás programas abren su propio desinstalador. Si CleanDock no lo encuentra, ofrece abrir la lista de apps instaladas de Windows.</li>
+    </ul>
+    <p>Los atajos como <kbd>Windows</kbd> + <kbd>E</kbd> o <kbd>Windows</kbd> + <kbd>D</kbd> siguen funcionando. Para que la tecla Windows vuelva a abrir el menú Inicio, apaga <span class="path">Configuración › <b>Launchpad</b> › La tecla Windows abre el Launchpad</span>.</p>
+
+    <h2 id="lp-carpetas">Carpetas del Launchpad</h2>
+    <ul>
+      <li><b>Crear</b> una: arrastra una app sobre otra y espera un momento, hasta que la otra se ilumine y crezca. Suéltala: la carpeta se abre con un nombre sugerido (Juegos, Oficina, Programación, Navegadores, Mensajes, Música y vídeo, Creatividad o Utilidades) listo para cambiarlo.</li>
+      <li><b>Añadir</b> una app: suéltala sobre la carpeta.</li>
+      <li><b>Abrir</b> una carpeta: púlsala. Sus apps salen sobre las páginas difuminadas; pulsa su nombre para cambiarlo. <kbd>Esc</kbd> o un clic fuera la cierran.</li>
+      <li><b>Sacar una app</b>: arrástrala fuera de la carpeta abierta, o clic derecho › <b>Sacar de la carpeta</b>. Si a una carpeta le queda una sola app, desaparece.</li>
+      <li>Clic derecho en una carpeta: <b>Abrir</b>, <b>Cambiar nombre</b> y <b>Deshacer la carpeta</b>.</li>
+      <li>La búsqueda también encuentra las apps de dentro de las carpetas.</li>
+    </ul>
+
+    <h2 id="spotlight">Spotlight</h2>
+    <p>Pulsa <kbd>Alt</kbd> + <kbd>Espacio</kbd>, o la lupa de la barra de menú, y empieza a escribir. Los resultados salen mientras escribes, por secciones:</p>
+    <ul>
+      <li><b>Calculadora</b>: escribe una cuenta como <i>12*34</i> o <i>(250+30)/4</i> y sale el resultado; <kbd>Intro</kbd> lo copia.</li>
+      <li><b>Aplicaciones</b>, primero las que empiezan por lo que has escrito.</li>
+      <li><b>Configuración</b>: páginas de la Configuración de Windows (wifi, Bluetooth, pantalla, sonido…) por palabras clave en español o en inglés, y la configuración de CleanDock.</li>
+      <li><b>Documentos</b> y <b>Carpetas</b> de tu carpeta de usuario, con el índice de búsqueda de Windows.</li>
+      <li><b>Buscar en la web</b> lo que has escrito.</li>
+    </ul>
+    <p>El primero va seleccionado: muévete con las flechas y pulsa <kbd>Intro</kbd> para abrir. <kbd>Ctrl</kbd> + <kbd>Intro</kbd> muestra un archivo en el Explorador. <kbd>Esc</kbd> o un clic fuera lo cierran. El atajo se apaga en Configuración › Launchpad.</p>
+
+    <h2 id="mission">Mission Control</h2>
+    <p>Pulsa <kbd>Windows</kbd> + <kbd>Tab</kbd>, o elige Dock › Abrir Mission Control, para ver todas las ventanas abiertas a la vez, en directo, colocadas una junto a otra en su propia pantalla.</p>
+    <ul>
+      <li>Las ventanas vuelan desde donde están hasta su sitio, y vuelven al cerrarlo.</li>
+      <li>Al pasar el ratón por una sale un marco azul y su título; púlsala para ir a ella.</li>
+      <li><kbd>Esc</kbd>, un clic en un hueco o <kbd>Windows</kbd> + <kbd>Tab</kbd> otra vez lo cierran.</li>
+      <li>El Dock sigue encima, así que también puedes abrir una app desde él.</li>
+    </ul>
+    <p>Si apagas el atajo en Configuración › Launchpad, vuelve la Vista de tareas de Windows.</p>
+
+    <h2 id="esquinas">Esquinas activas</h2>
+    <p>Una esquina activa hace algo al llevar el ratón a una esquina de la pantalla. En <span class="path">Configuración › <b>Esquinas activas</b></span>, pulsa una esquina de la pantalla dibujada y elige:</p>
+    <ul>
+      <li><b>Mission Control</b>, <b>Escritorio</b> (muestra el escritorio), <b>Launchpad</b>, <b>Spotlight</b>, <b>Notificaciones</b>, <b>Apagar la pantalla</b>, <b>Bloquear pantalla</b>, o — para desactivarla.</li>
+    </ul>
+    <p>El ratón tiene que quedarse un momento en la esquina, para que no salte sin querer. Las esquinas entre dos pantallas no cuentan, y no pasa nada mientras tienes un botón del ratón pulsado (arrastrando una ventana) ni con una app o un juego a pantalla completa delante.</p>
+
+    <h2 id="vista">Vista rápida</h2>
+    <p>Selecciona un archivo en el Explorador (también en Inicio y en Galería) o en el escritorio y pulsa <kbd>Espacio</kbd> para verlo en grande, sin abrir ninguna app:</p>
+    <ul>
+      <li><b>Fotos</b> a su tamaño (o tan grandes como quepan), también formatos que Windows sabe mostrar como HEIC o WebP;</li>
+      <li><b>PDF</b>, todas las páginas en columna para desplazarte (hasta 60);</li>
+      <li><b>Vídeos</b> y <b>música</b>, que empiezan a sonar al momento, con botón de reproducir/pausa y una barra para avanzar; pulsa el vídeo para pausarlo;</li>
+      <li><b>Texto y código</b>, el principio del archivo con letra de ancho fijo;</li>
+      <li>lo demás, y las carpetas: un icono grande con el tipo, el tamaño y la fecha.</li>
+    </ul>
+    <p>Usa las <b>flechas</b> para pasar al siguiente archivo y la vista lo sigue. <b>Abrir con…</b>, arriba a la derecha, lo abre en su app de siempre. <kbd>Espacio</kbd> o <kbd>Esc</kbd> la cierran, y también cambiar a otra app. Si estás escribiendo en la barra de direcciones, en la búsqueda o en el nombre de un archivo, el Espacio escribe un espacio como siempre. Se apaga en <span class="path">Configuración › Launchpad › Vista rápida</span>.</p>
+
+    <h2 id="capturas">Capturas de pantalla</h2>
+    <h3>Los atajos</h3>
+    <table>
+      <tr><th>Teclas</th><th>Qué captura</th></tr>
+      <tr><td><kbd>Mayús</kbd> + <kbd>Windows</kbd> + <kbd>3</kbd></td><td>La pantalla entera donde está el ratón</td></tr>
+      <tr><td><kbd>Mayús</kbd> + <kbd>Windows</kbd> + <kbd>4</kbd></td><td>Una zona: arrastra un rectángulo con la cruz. Pulsa <kbd>Espacio</kbd> para cambiar a una cámara y pulsar una ventana</td></tr>
+      <tr><td><kbd>Mayús</kbd> + <kbd>Windows</kbd> + <kbd>5</kbd></td><td>La barra de capturas</td></tr>
+    </table>
+    <p>Añade <kbd>Ctrl</kbd> a cualquiera para <b>copiar</b> la imagen al portapapeles en vez de guardarla. <kbd>Esc</kbd> o un clic derecho cancelan. La pantalla se congela mientras eliges, así los menús y las etiquetas no se mueven.</p>
+    <h3>La barra</h3>
+    <p>Una barra de cristal abajo con: cerrar, <b>Capturar la pantalla entera</b>, <b>Capturar una ventana</b> y <b>Capturar una parte</b> (un marco con asas para cambiarlo de tamaño y moverlo; fuera se oscurece), <b>Opciones</b> y <b>Capturar</b>. <kbd>Intro</kbd> o un doble clic dentro del marco también capturan. En Opciones:</p>
+    <ul>
+      <li><b>Guardar en</b>: Escritorio, Documentos, Imágenes (carpeta Capturas de pantalla), Portapapeles u otra carpeta que elijas;</li>
+      <li><b>Temporizador</b>: Ninguno, 5 segundos o 10 segundos;</li>
+      <li><b>Mostrar miniatura flotante</b>, <b>Sombra en las ventanas</b> y <b>Sonido</b>.</li>
+    </ul>
+    <h3>Después de capturar</h3>
+    <ul>
+      <li>Las imágenes se guardan en PNG con nombres como <i>Captura de pantalla 2026-12-20 a las 11.21.54</i>.</li>
+      <li>Las capturas de ventanas sacan la ventana entera aunque algo la tape, y (con la opción de sombra) llevan esquinas redondeadas, un borde fino y una sombra suave sobre fondo transparente.</li>
+      <li>Sale una <b>miniatura</b> abajo a la derecha durante 5 segundos: púlsala para abrir la imagen, arrástrala a un correo o un chat, deslízala a la derecha para quitarla, o haz clic derecho para <b>Abrir</b>, <b>Mostrar en el Explorador</b>, <b>Copiar</b>, <b>Eliminar</b> y <b>Cerrar</b>.</li>
+    </ul>
+    <p>Los valores por defecto se cambian en <span class="path">Configuración › <b>Capturas de pantalla</b></span>. Si apagas los atajos, <kbd>Mayús</kbd> + <kbd>Windows</kbd> + número vuelve a ser de Windows.</p>
+
+    <h2 id="widgets">Widgets en el escritorio</h2>
+    <p>Los widgets están en el escritorio, debajo de tus ventanas. Para añadir uno, clic derecho en un hueco del escritorio › <b>Editar widgets…</b> (o <span class="path">Configuración › Escritorio › <b>Editar widgets…</b></span>), y pulsa el widget y el tamaño que quieras: aparece en el primer hueco libre desde arriba a la izquierda. <b>Listo</b>, <kbd>Esc</kbd> o un clic fuera cierran la galería.</p>
+    <table>
+      <tr><th>Widget</th><th>Tamaños</th><th>Qué muestra</th></tr>
+      <tr><td><b>Reloj</b></td><td>Pequeño, Mediano</td><td>Una esfera con segundero naranja; el mediano añade la hora y la fecha</td></tr>
+      <tr><td><b>Calendario</b></td><td>Pequeño, Mediano, Grande</td><td>El día de hoy; el día y el mes; o un mes grande, con hoy en rojo</td></tr>
+      <tr><td><b>El tiempo</b></td><td>Pequeño, Mediano</td><td>La temperatura, el cielo y la máxima y mínima del día en tu ciudad; el mediano añade las cinco próximas horas</td></tr>
+      <tr><td><b>Música</b></td><td>Pequeño, Mediano</td><td>Lo que suena en cualquier app, con su carátula y botones</td></tr>
+      <tr><td><b>Sistema</b></td><td>Pequeño, Mediano</td><td>Anillos de CPU y memoria; barras de CPU, memoria, disco y batería</td></tr>
+      <tr><td><b>Notas</b></td><td>Pequeño, Mediano, Grande</td><td>Una nota en la que escribes directamente; se guarda sola mientras escribes</td></tr>
+    </table>
+    <ul>
+      <li><b>Mover</b> un widget: arrástralo; se coloca en una rejilla ordenada.</li>
+      <li><b>Clic derecho</b> para cambiar su <b>tamaño</b>, abrir <b>Editar widgets…</b> o <b>Eliminar widget</b>.</li>
+      <li><b>El tiempo</b>: la primera vez, escribe tu ciudad en el propio widget y pulsa <kbd>Intro</kbd>. Para cambiarla, clic derecho › <b>Cambiar ciudad…</b>. La previsión se actualiza sola cada media hora, y el fondo sigue al cielo (azul, gris o de noche).</li>
+    </ul>
+
+    <h2 id="apilar">Apilar el escritorio</h2>
+    <p>Si tienes el escritorio lleno de archivos, haz clic derecho en un hueco › <b>Apilar</b> (o <span class="path">Configuración › Escritorio › Apilar</span>). Los archivos se juntan en montones ordenados, en columnas desde arriba a la derecha. <b>No se mueve nada</b>: los archivos siguen donde estaban, y al apagarlo vuelve el escritorio de siempre.</p>
+    <ul>
+      <li><b>Agrupar por</b> (clic derecho en el escritorio): <b>Clase</b> (Documentos, Imágenes, Capturas de pantalla, Documentos PDF, Hojas de cálculo, Presentaciones, Películas, Música, Código, Archivos comprimidos, Aplicaciones y Otros), <b>Fecha de modificación</b> o <b>Fecha de creación</b> (Hoy, Ayer, Últimos 7 días, Últimos 30 días, y luego meses y años).</li>
+      <li>Una clase con un solo archivo muestra ese archivo suelto; las carpetas van sueltas al final.</li>
+      <li><b>Pulsa</b> un montón para desplegarlo en su sitio (los demás se apartan); vuelve a pulsarlo, o clic derecho › <b>Contraer agrupación</b>, para recogerlo. Con clic derecho en un montón también está <b>Abrir los…</b> (todos sus archivos).</li>
+      <li><b>Doble clic</b> en un archivo para abrirlo; <kbd>Ctrl</kbd> + clic para elegir varios; <b>arrástralos</b> fuera para usarlos en otro sitio.</li>
+      <li><b>Suelta archivos</b> en el escritorio para moverlos a la carpeta Escritorio (o dentro de la carpeta sobre la que los sueltes); con <kbd>Ctrl</kbd> se copian.</li>
+      <li><b>Clic derecho en un archivo</b>: Abrir, Mostrar en el Explorador, Cambiar nombre, Copiar, Mover a la papelera, Propiedades y <b>Mostrar más opciones</b> (el menú completo de Windows).</li>
+    </ul>
+
+    <h2 id="menu-escritorio">El menú del escritorio</h2>
+    <p>Con clic derecho en un hueco del escritorio sale el menú de CleanDock: <b>Nueva carpeta</b> (lista para ponerle nombre), <b>Cambiar fondo de escritorio…</b>, <b>Editar widgets…</b>, <b>Apilar</b>, <b>Agrupar por ›</b> y <b>Mostrar más opciones</b>, que abre el menú de siempre de Windows (ver, ordenar, configuración de pantalla…). Apágalo en <span class="path">Configuración › Escritorio › Clic derecho</span> para tener siempre el de Windows.</p>
+
+    <h2 id="forzar">Forzar salida</h2>
+    <p>Cuando una app se queda colgada, pulsa <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> o elige logo › <b>Forzar salida…</b>.</p>
+    <ul>
+      <li>La ventana muestra tus apps abiertas por nombre, con su icono, y se actualiza cada segundo. Las que no responden salen marcadas <b>(no responde)</b> en rojo.</li>
+      <li>Elige una (clic o flechas) y pulsa <b>Forzar salida</b> (o <kbd>Intro</kbd>, o doble clic). Pregunta antes, porque se pierden los cambios sin guardar, y después cierra la app con todos sus procesos.</li>
+      <li>Con el Explorador el botón pone <b>Reiniciar</b>: se cierran sus ventanas y el escritorio se vuelve a cargar.</li>
+      <li>Si una app funciona como administrador y no se puede cerrar, CleanDock ofrece abrir el Administrador de tareas.</li>
+    </ul>
+
+    <h2 id="pantallas">Dos o más pantallas</h2>
+    <ul>
+      <li>Con <b>En todas las pantallas</b> activado (secciones Dock y Barra de menú), cada pantalla tiene su Dock y su barra de menú, con las mismas apps y opciones.</li>
+      <li>Con ocultar automáticamente, al llevar el ratón abajo en una pantalla solo sale el Dock de esa pantalla.</li>
+      <li>Las ventanas minimizadas van al Dock de su pantalla; los menús, las miniaturas, el Launchpad, Spotlight y el aviso de volumen salen en la pantalla que estás usando.</li>
+      <li>Mission Control enseña las ventanas de cada pantalla en esa pantalla.</li>
+      <li>Al conectar, quitar o recolocar pantallas, todo se ajusta solo.</li>
+    </ul>
+
+    <h2 id="aspecto">Apariencia e idioma</h2>
+    <ul>
+      <li><span class="path">Configuración › <b>Apariencia</b> › Tema</span>: <b>Claro</b>, <b>Oscuro</b> o <b>Automático</b> (sigue a Windows).</li>
+      <li><b>Cristal</b>: la <b>Transparencia</b> del Dock, los menús y los paneles, y <b>Difuminar lo que hay detrás</b>.</li>
+      <li><span class="path">Configuración › <b>Idioma</b></span>: Español, English o Automático (español si Windows está en español; si no, inglés). La fecha de la barra de menú también cambia.</li>
+    </ul>
+
+    <h2 id="inicio">Inicio y actualizaciones</h2>
+    <ul>
+      <li><span class="path">Configuración › <b>Inicio</b> › Abrir CleanDock automáticamente</span> lo abre cada vez que inicias sesión. Si mueves CleanDock.exe a otra carpeta, ábrelo una vez desde ahí y se actualiza solo.</li>
+      <li><b>Actualizaciones</b>: unos 30 segundos después de abrirse, y luego una vez al día, CleanDock mira si hay una versión nueva. Si la hay, te dice qué trae. Pulsa <b>Actualizar</b> y la descarga, la instala y abre la nueva sola, con una barra de progreso; tu configuración se conserva. <b>Más tarde</b> te lo recuerda al día siguiente.</li>
+      <li>En <span class="path">Configuración › <b>Avanzado</b> › Actualizaciones</span>: <b>Buscar versiones nuevas</b> activado o no, y <b>Comprobar ahora</b>.</li>
+    </ul>
+
+    <h2 id="archivo">El archivo de configuración</h2>
+    <p>Todo lo que cambias se guarda en <span class="path"><b>%AppData%\CleanDock\config.json</b></span>. No hace falta tocarlo, pero en <span class="path">Configuración › Avanzado</span> puedes <b>Abrir…</b> en el Bloc de notas y <b>Recargar</b> para aplicar tus cambios. La lista <code>apps</code> tiene las apps fijadas en el Dock, cada una con un nombre y una ruta (un programa, un acceso directo, una carpeta, o <code>shell:AppsFolder\&lt;id de la app&gt;</code> para las de la Store; valen variables como <code>%USERPROFILE%</code>). Para empezar de cero, sal de CleanDock y borra el archivo.</p>
+
+    <h2 id="privacidad">Privacidad</h2>
+    <p>CleanDock no recoge nada y no tiene cuentas. Solo se conecta a internet para buscar actualizaciones (GitHub) y, si añades el widget del tiempo, para pedir la previsión de la ciudad que escribas (Open-Meteo). Tus notas y tu configuración se quedan en tu PC. Mira la <a href="../privacy.html#es">política de privacidad</a>.</p>
+
+    <h2 id="atajos">Atajos de teclado</h2>
+    <table>
+      <tr><th>Teclas</th><th>Qué hacen</th></tr>
+      <tr><td><kbd>Windows</kbd></td><td>Abrir o cerrar el Launchpad</td></tr>
+      <tr><td><kbd>Windows</kbd> + <kbd>Tab</kbd></td><td>Mission Control</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>Espacio</kbd></td><td>Spotlight</td></tr>
+      <tr><td><kbd>Espacio</kbd> (Explorador o escritorio)</td><td>Vista rápida</td></tr>
+      <tr><td><kbd>Mayús</kbd> + <kbd>Windows</kbd> + <kbd>3</kbd></td><td>Captura de la pantalla</td></tr>
+      <tr><td><kbd>Mayús</kbd> + <kbd>Windows</kbd> + <kbd>4</kbd></td><td>Captura de una zona (y <kbd>Espacio</kbd> para una ventana)</td></tr>
+      <tr><td><kbd>Mayús</kbd> + <kbd>Windows</kbd> + <kbd>5</kbd></td><td>Barra de capturas</td></tr>
+      <tr><td>…añadiendo <kbd>Ctrl</kbd></td><td>Copiar la captura en vez de guardarla</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd></td><td>Forzar salida</td></tr>
+      <tr><td>Teclas de volumen</td><td>Volumen en 16 pasos, con el aviso</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Cierra menús, el Launchpad, Spotlight, Mission Control y la vista rápida</td></tr>
+    </table>
+
+    <h2 id="problemas">Si algo no va bien</h2>
+    <ul>
+      <li><b>La barra de tareas de Windows no ha vuelto</b>: abre CleanDock otra vez y sal desde el Dock (Dock › Salir de CleanDock); devuelve la barra como estaba.</li>
+      <li><b>Quiero el menú Inicio</b>: apaga <i>La tecla Windows abre el Launchpad</i> en Configuración › Launchpad. <kbd>Ctrl</kbd> + <kbd>Esc</kbd> también abre Inicio.</li>
+      <li><b>El icono de una app se ve mal</b> o muy pequeño: CleanDock usa el del menú Inicio cuando el del programa es demasiado pequeño. Fijar la app desde el Launchpad suele dar el mejor icono.</li>
+      <li><b>El Dock no sale encima de un juego</b>: los juegos a pantalla completa se quedan la pantalla; el Dock vuelve al salir del juego.</li>
+      <li><b>Una app no hace el genio</b>: algunas apps (y las que funcionan como administrador) no dejan que otros las dibujen; entonces CleanDock usa la imagen de cuando se minimizó, o simplemente la restaura.</li>
+      <li><b>Otra cosa</b>: cuéntanoslo en <a href="https://github.com/diegoorta4/CleanDock/issues">GitHub</a>.</li>
+    </ul>
+
+    <h2 id="salir">Volver a como estaba</h2>
+    <p>Clic derecho en el borde del Dock › <b>Salir de CleanDock</b>. La barra de tareas de Windows vuelve tal como estaba, los iconos del escritorio también, y la tecla Windows vuelve a abrir Inicio. Para quitar CleanDock del todo, apaga antes <i>Abrir CleanDock automáticamente</i>, sal, y borra CleanDock.exe y la carpeta <span class="path">%AppData%\CleanDock</span>.</p>
+
+    <div class="related">
+      <h2>Más guías</h2>
+      <ul>
+        <li><a href="dock-mac-windows-11.html">Cómo tener el Dock del Mac en Windows 11</a></li>
+        <li><a href="windows-11-como-mac.html">Cómo hacer que Windows 11 parezca un Mac</a></li>
+        <li><a href="./#preguntas">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 CleanDock</span>
+    <span>macOS es una marca de Apple Inc. CleanDock no tiene relación con Apple.</span>
+    <a href="https://github.com/diegoorta4/CleanDock">GitHub</a>
+    <a href="../privacy.html#es">Privacidad</a>
+  </div>
+</footer>
+
+<script data-goatcounter="https://cleandock.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

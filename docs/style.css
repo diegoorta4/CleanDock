@@ -245,6 +245,7 @@ footer a { color: var(--muted); }
 
 /* ---- Guides */
 
+.grid.guides { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
 .guides .card { text-decoration: none; display: block; transition: background 0.15s ease, transform 0.15s ease; }
 .guides .card:hover { background: rgba(255, 255, 255, 0.08); transform: translateY(-2px); }
 .guides .card .more { display: inline-block; margin-top: 12px; color: #93c5fd; font-size: 15px; font-weight: 600; }

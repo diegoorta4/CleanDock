@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CleanDock user guide: everything it does and how to set it up</title>
+  <meta name="description" content="The complete CleanDock guide: the dock, the menu bar, Launchpad, Spotlight, Mission Control, Quick Look, screenshots, widgets, desktop stacks, hot corners and every setting.">
+  <link rel="canonical" href="https://diegoorta4.github.io/CleanDock/user-guide.html">
+  <link rel="alternate" hreflang="en" href="https://diegoorta4.github.io/CleanDock/user-guide.html">
+  <link rel="alternate" hreflang="es" href="https://diegoorta4.github.io/CleanDock/es/guia-de-uso.html">
+  <link rel="alternate" hreflang="x-default" href="https://diegoorta4.github.io/CleanDock/user-guide.html">
+  <link rel="icon" type="image/png" href="img/icon-512.png">
+  <meta name="theme-color" content="#0d0f1a">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="CleanDock user guide">
+  <meta property="og:description" content="Everything CleanDock does, and how to set it up.">
+  <meta property="og:url" content="https://diegoorta4.github.io/CleanDock/user-guide.html">
+  <meta property="og:image" content="https://diegoorta4.github.io/CleanDock/img/genie-poster.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .toc { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 18px 22px; margin: 10px 0 30px; }
+    .toc ol { columns: 2; column-gap: 30px; margin: 0; }
+    .toc li { margin: 0; padding: 4px 0; break-inside: avoid; }
+    kbd { font: inherit; font-size: 0.9em; padding: 1px 7px; border: 1px solid var(--card-border); border-bottom-width: 2px; border-radius: 6px; background: var(--card); white-space: nowrap; }
+    .path { white-space: nowrap; }
+    @media (max-width: 640px) { .toc ol { columns: 1; } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/icon-512.png" alt="" width="30" height="30">CleanDock</a>
+    <div class="links">
+      <a class="hide-small" href="./#features">Features</a>
+      <a class="hide-small" href="./#guides">Guides</a>
+      <a class="hide-small" href="./#faq">FAQ</a>
+      <a href="es/guia-de-uso.html" hreflang="es" lang="es">Español</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <article class="article">
+    <p class="crumbs"><a href="./">CleanDock</a> › <a href="./#guides">Guides</a></p>
+    <h1>CleanDock user guide</h1>
+    <p class="lead">Everything CleanDock can do, how to use each part and where to change it. Every option is in <b>CleanDock Settings</b> and applies at once: nothing needs a file edited or a restart.</p>
+
+    <nav class="toc" aria-label="Contents">
+      <ol>
+        <li><a href="#start">Getting started</a></li>
+        <li><a href="#settings">The Settings window</a></li>
+        <li><a href="#dock">Using the dock</a></li>
+        <li><a href="#pin">Keeping, moving and removing apps</a></li>
+        <li><a href="#docklook">Dock size, position and separator</a></li>
+        <li><a href="#hide">Hiding the dock</a></li>
+        <li><a href="#taskbar">The Windows taskbar</a></li>
+        <li><a href="#stacks">Folders in the dock (Stacks)</a></li>
+        <li><a href="#trash">The Trash</a></li>
+        <li><a href="#animation">Minimize animations</a></li>
+        <li><a href="#menubar">The menu bar</a></li>
+        <li><a href="#control">Control Center</a></li>
+        <li><a href="#calendar">Calendar and clock</a></li>
+        <li><a href="#volume">Volume</a></li>
+        <li><a href="#launchpad">Launchpad</a></li>
+        <li><a href="#lpfolders">Launchpad folders</a></li>
+        <li><a href="#spotlight">Spotlight</a></li>
+        <li><a href="#mission">Mission Control</a></li>
+        <li><a href="#corners">Hot Corners</a></li>
+        <li><a href="#quicklook">Quick Look</a></li>
+        <li><a href="#screenshots">Screenshots</a></li>
+        <li><a href="#widgets">Desktop widgets</a></li>
+        <li><a href="#deskstacks">Desktop stacks</a></li>
+        <li><a href="#deskmenu">The desktop menu</a></li>
+        <li><a href="#forcequit">Force Quit</a></li>
+        <li><a href="#screens">Two or more screens</a></li>
+        <li><a href="#look">Appearance and language</a></li>
+        <li><a href="#startup">Startup and updates</a></li>
+        <li><a href="#file">The settings file</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#shortcuts">Keyboard shortcuts</a></li>
+        <li><a href="#trouble">If something goes wrong</a></li>
+        <li><a href="#quit">Going back to normal</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="start">Getting started</h2>
+    <h3>Download and open</h3>
+    <ol>
+      <li>Download <b>CleanDock.exe</b> from the <a href="./">home page</a> (free, about 65 MB). It's a single file with nothing to install and no extra software needed.</li>
+      <li>Put it in a folder you'll keep, such as Documents. If you later turn on <i>Open CleanDock automatically</i>, Windows opens it from there.</li>
+      <li>Double-click it. Because the app isn't signed yet, Windows SmartScreen may say <i>"Windows protected your PC"</i> the first time: choose <b>More info › Run anyway</b>.</li>
+    </ol>
+    <h3>What you see the first time</h3>
+    <ul>
+      <li>A <b>dock</b> at the bottom of the screen with File Explorer, Edge and Notepad, plus every app you have open. It hides while an app window reaches it, and stays in sight while the desktop is visible.</li>
+      <li>A <b>menu bar</b> along the top. It sits on the desktop, under your windows, so it never takes room from them.</li>
+      <li>The <b>Windows taskbar hidden</b>. It comes back exactly as it was when you quit CleanDock.</li>
+      <li>New keyboard shortcuts: the <b>Windows key</b> opens Launchpad, <kbd>Windows</kbd> + <kbd>Tab</kbd> opens Mission Control, <kbd>Alt</kbd> + <kbd>Space</kbd> opens Spotlight and <kbd>Space</kbd> in File Explorer opens Quick Look.</li>
+    </ul>
+    <p>Everything can be changed or turned off, as this guide explains. If you only want one thing, try the dock first and add the rest when you're ready.</p>
+
+    <h2 id="settings">The Settings window</h2>
+    <p>Open it in any of these ways:</p>
+    <ul>
+      <li>right-click the <b>edge of the dock</b> (the glass, not an icon) and choose <b>CleanDock Settings…</b>;</li>
+      <li>right-click any app in the dock and choose <b>Dock › CleanDock Settings…</b>;</li>
+      <li>click the <b>CleanDock logo</b> at the left of the menu bar and choose <b>CleanDock Settings…</b>.</li>
+    </ul>
+    <p>The sections are listed on the left:</p>
+    <table>
+      <tr><th>Section</th><th>What's in it</th></tr>
+      <tr><td><b>Dock</b></td><td>Icon size, magnification, position, auto-hide, showing it on the desktop, every display, the separator and the Windows taskbar</td></tr>
+      <tr><td><b>Stacks</b></td><td>Folders at the end of the dock</td></tr>
+      <tr><td><b>Trash</b></td><td>The Trash in the dock, its sound and the Recycle Bin on the desktop</td></tr>
+      <tr><td><b>Menu Bar</b></td><td>Showing it, only on the desktop, in full screen, every display and blur</td></tr>
+      <tr><td><b>Hot Corners</b></td><td>What each corner of the screen does</td></tr>
+      <tr><td><b>Launchpad</b></td><td>The Windows key, Windows + Tab, Alt + Space, Quick Look and hidden apps</td></tr>
+      <tr><td><b>Screenshots</b></td><td>Shortcuts, where to save, the timer, the thumbnail, shadow and sound</td></tr>
+      <tr><td><b>Desktop</b></td><td>Widgets, desktop stacks and the desktop menu</td></tr>
+      <tr><td><b>Appearance</b></td><td>Theme, glass, minimize animation and the volume overlay</td></tr>
+      <tr><td><b>Startup</b></td><td>Opening CleanDock with Windows</td></tr>
+      <tr><td><b>Language</b></td><td>English, Spanish or the same as Windows</td></tr>
+      <tr><td><b>Advanced</b></td><td>Updates, the settings file and the version</td></tr>
+    </table>
+    <p>Switches, buttons and sliders apply as soon as you touch them; sliders apply a moment after you let go.</p>
+
+    <h2 id="dock">Using the dock</h2>
+    <h3>Opening and switching apps</h3>
+    <ul>
+      <li><b>Click</b> an app to open it. While it starts, its icon bounces; it stops when the app's window appears.</li>
+      <li>Open apps have a small <b>dot</b> underneath.</li>
+      <li>Clicking an open app brings <b>all its windows</b> to the front. Clicking it again when it's already in front <b>minimizes</b> it into its icon.</li>
+      <li>Icons <b>grow under the mouse</b> (magnification), like on a Mac. The size and how much they grow are in Settings › Dock.</li>
+      <li>When an app opens or closes, the other icons slide aside smoothly to make room or close the gap.</li>
+    </ul>
+    <h3>Apps with several windows</h3>
+    <p>If an app has <b>two or more windows</b>, clicking its icon shows a <b>live preview</b> of each one, with its title. Click a preview to go to that window. Minimized windows show the app's icon instead.</p>
+    <p>Hover over a preview and a <b>red dot</b> with an × appears next to its title: click it to close that window. Clicking the icon again, or moving the mouse away from the icon and the previews, closes them.</p>
+    <h3>The right-click menu</h3>
+    <p>Right-click an app in the dock to see:</p>
+    <ul>
+      <li>its <b>open windows</b> by title (a ✓ marks the one in front): pick one to go to it;</li>
+      <li><b>Options ›</b> <b>Keep in Dock</b> and <b>Show in File Explorer</b> (opens the folder where the app is);</li>
+      <li><b>New Window</b> if it's open, or <b>Open</b> if it isn't;</li>
+      <li><b>Close</b> the app (all its windows; apps still ask to save your work);</li>
+      <li>the <b>Dock ›</b> submenu: CleanDock Settings, Open Launchpad, Open Mission Control and Quit CleanDock.</li>
+    </ul>
+    <p>Right-clicking the <b>edge of the dock</b> shows the Dock submenu directly. Menus close with <kbd>Esc</kbd> or a click anywhere else.</p>
+    <h3>When an app needs your attention</h3>
+    <p>When an app asks for attention (an installer waiting for permission, a message in a chat app, a download that finished), its icon <b>bounces</b> twice, rests a moment and bounces again, until you look at that window. If the dock is hidden, it comes out while this happens.</p>
+
+    <h2 id="pin">Keeping, moving and removing apps</h2>
+    <ul>
+      <li><b>Keep an app</b> in the dock even when it's closed: right-click it › <b>Options › Keep in Dock</b>. You can also right-click an app in Launchpad › <b>Keep in Dock</b>.</li>
+      <li><b>Reorder</b> icons: press on one and drag it along the dock. It lifts up and follows the mouse while the others slide aside; let go where you want it.</li>
+      <li>Dragging an open app that isn't kept into place among the kept ones <b>keeps it</b> there.</li>
+      <li><b>Remove</b> an app: drag it up and out of the dock until it says <b>Remove</b>, then let go and it disappears in a small puff. You can also untick <b>Keep in Dock</b>. If the app is open, its icon stays until you close it.</li>
+      <li>The Trash and Stacks folders always stay at the end of the dock and can't be dragged.</li>
+    </ul>
+
+    <h2 id="docklook">Dock size, position and separator</h2>
+    <p>In <span class="path">Settings › <b>Dock</b></span>:</p>
+    <ul>
+      <li><b>Icon size</b>: from small to large.</li>
+      <li><b>Magnification on hover</b>: how much icons grow under the mouse. All the way to <i>Off</i> turns it off.</li>
+      <li><b>Position on screen</b>: <i>Left</i>, <i>Bottom</i> or <i>Right</i>. On the sides, icons are stacked in a column, the dots sit between the icons and the edge, and menus and previews open beside the dock.</li>
+      <li><b>On every display</b>: with several screens, a dock on each one, with the same apps.</li>
+      <li><b>Separator › Line in the Dock</b>: <i>None</i>; <i>Trash</i>, a thin line before the folders and the Trash; or <i>Both</i>, which also adds a line between the apps you keep and the open apps that aren't kept.</li>
+    </ul>
+
+    <h2 id="hide">Hiding the dock</h2>
+    <p>In <span class="path">Settings › Dock › Position</span>:</p>
+    <ul>
+      <li><b>Automatically hide and show the Dock</b>: the dock slides away and comes back when the pointer touches the edge of the screen. It hides again a little after the pointer leaves.</li>
+      <li><b>Always show it on the desktop</b> (with auto-hide on): the dock stays in sight on any screen where no window covers it, and hides as soon as a window reaches it, for example when you maximize one. Each screen goes its own way, whichever screen you're working on.</li>
+    </ul>
+    <p>A hidden dock also comes out by itself when an app needs your attention, and stays up while one of its menus or previews is open.</p>
+
+    <h2 id="taskbar">The Windows taskbar</h2>
+    <ul>
+      <li>By default CleanDock <b>hides the Windows taskbar</b> while it runs, and frees the space it used, so maximized windows reach the bottom of the screen.</li>
+      <li>When you quit CleanDock, the taskbar comes back <b>exactly as you had it</b> (including its own auto-hide setting).</li>
+      <li>CleanDock runs a tiny helper alongside it: if CleanDock is closed from Task Manager or stops unexpectedly, the helper gives the taskbar back anyway.</li>
+      <li>If CleanDock opens with Windows, the taskbar stays hidden from the start, so you don't see it flash while CleanDock starts.</li>
+      <li>To keep both, turn off <span class="path">Settings › Dock › <b>Hide the Windows taskbar</b></span>.</li>
+    </ul>
+
+    <h2 id="stacks">Folders in the dock (Stacks)</h2>
+    <p>Put any folder, such as Downloads or a project folder, at the end of the dock next to the Trash: <span class="path">Settings › <b>Stacks</b> › Add a folder › <b>Choose…</b></span>. Remove it from the same list, or by right-clicking it in the dock.</p>
+    <ul>
+      <li><b>Click</b> it to see its files. With few files and the dock at the bottom they open as a <b>fan</b> rising from the icon; otherwise as a <b>grid</b> that you can scroll, where folders open inside it (with a back arrow).</li>
+      <li><b>Click a file</b> to open it, or <b>drag it out</b> into another app, an email or a folder.</li>
+      <li>The icon <b>hops</b> when a download finishes in that folder.</li>
+    </ul>
+    <p>Right-click it for:</p>
+    <ul>
+      <li><b>Sort By</b>: Date Added, Date Modified, Name or Kind;</li>
+      <li><b>Display As</b>: the <b>Folder</b> icon, or a <b>Stack</b> showing previews of its three latest files;</li>
+      <li><b>View Content As</b>: Fan, Grid or Automatic;</li>
+      <li><b>Options › Show in File Explorer</b> and <b>Remove from Dock</b>.</li>
+    </ul>
+
+    <h2 id="trash">The Trash</h2>
+    <ul>
+      <li>The Trash at the end of the dock is the Windows <b>Recycle Bin</b>. Its icon looks full when something is in it.</li>
+      <li><b>Drag files onto it</b> to throw them away. It darkens and grows while you hold them over it, and makes a paper sound when you drop them. They can still be restored from the Recycle Bin; if a file is too big for it, Windows warns you first.</li>
+      <li><b>Click</b> it to open the Recycle Bin.</li>
+      <li><b>Right-click</b> it for <b>Open</b> and <b>Empty Trash…</b> (it asks before emptying).</li>
+    </ul>
+    <p>In <span class="path">Settings › <b>Trash</b></span>: <b>Trash in the Dock</b>, <b>Sound when throwing files away</b> and <b>Hide the Recycle Bin from the desktop</b> (a Windows setting, so it stays even after you quit CleanDock).</p>
+
+    <h2 id="animation">Minimize animations</h2>
+    <p>When you minimize a window, from the dock or with the window's own minimize button, it flows into its app's icon in the dock. Clicking the icon brings it back out the same way.</p>
+    <p>In <span class="path">Settings › <b>Appearance</b> › When minimizing</span>:</p>
+    <ul>
+      <li><b>Animation</b>: <i>Genie</i> (the window pours into the icon like a genie into a lamp), <i>Scale</i> (shrinks towards the icon, like Windows 11), <i>Fade</i> (sinks a little and fades), <i>Glide</i> (slides down towards the dock and fades) or <i>None</i>.</li>
+      <li><b>Speed</b>: fast, normal or slow.</li>
+    </ul>
+    <p>The animation goes to the dock on the window's own screen. Minimizing with <kbd>Windows</kbd> + <kbd>↓</kbd> uses Windows' own animation.</p>
+
+    <h2 id="menubar">The menu bar</h2>
+    <h3>On the left</h3>
+    <ul>
+      <li><b>The CleanDock logo</b> opens: <b>About This PC</b>, <b>System Settings…</b>, <b>CleanDock Settings…</b>, <b>Force Quit…</b>, <b>Sleep</b>, <b>Restart…</b>, <b>Shut Down…</b>, <b>Lock Screen</b> and <b>Sign Out…</b>. Restart, Shut Down and Sign Out show a confirmation with a 60-second countdown, like a Mac: if you don't answer, they go ahead by themselves. <kbd>Enter</kbd> accepts, <kbd>Esc</kbd> cancels.</li>
+      <li><b>The name of the app in front</b>, in bold. Click it for <b>Hide</b> (minimizes it), <b>Hide Others</b>, <b>Show All</b> and <b>Quit</b>. On the desktop it reads <i>Desktop</i>.</li>
+    </ul>
+    <h3>On the right</h3>
+    <ul>
+      <li><b>Wi-Fi</b> (or the cable icon): the network's name and signal, <b>Available Networks…</b> and <b>Network Settings…</b>.</li>
+      <li><b>Volume</b>: click it for a <b>Sound</b> panel with a slider and <b>Sound Settings…</b>.</li>
+      <li><b>Battery</b> on laptops: the charge, whether it's charging, and <b>Power Settings…</b>.</li>
+      <li><b>Control Center</b>: the button with two switches (see below).</li>
+      <li><b>Search</b>: the magnifying glass opens Spotlight.</li>
+      <li><b>The date and time</b>: click for the calendar and clock.</li>
+    </ul>
+    <h3>Options</h3>
+    <p>In <span class="path">Settings › <b>Menu Bar</b></span>:</p>
+    <ul>
+      <li><b>Show the menu bar</b>.</li>
+      <li><b>Only on the desktop</b>: the bar lives just above your wallpaper, under every window. Windows that reach the top cover it; wherever the desktop shows, the bar shows too. It doesn't reserve room. Turned off, the bar is always on top and maximized windows fit underneath it.</li>
+      <li><b>Show it in full screen</b>: in a full-screen app or video, hold the pointer at the top edge for a moment and the bar slides down over it; it goes back up shortly after you move away. It doesn't come out in games that capture the pointer.</li>
+      <li><b>On every display</b>: a bar on each screen.</li>
+      <li><b>Blur what's behind</b>: frosted glass for the bar.</li>
+    </ul>
+
+    <h2 id="control">Control Center</h2>
+    <p>Click the button with two switches, next to the magnifying glass, to open Control Center:</p>
+    <ul>
+      <li><b>Wi-Fi</b> and <b>Bluetooth</b>: click to turn them on or off.</li>
+      <li><b>Dark Mode</b>: switches Windows (and CleanDock, if its theme follows Windows) between light and dark.</li>
+      <li><b>Screenshot</b>: opens the screenshot toolbar.</li>
+      <li><b>Project</b>: Windows' panel to show your screen on another one: PC screen only, Duplicate, Extend or Second screen only.</li>
+      <li><b>Display</b>: a brightness slider, on monitors that let the computer change it (many external monitors do; laptop screens usually don't, so it doesn't appear there).</li>
+      <li><b>Sound</b>: a volume slider.</li>
+      <li><b>Now playing</b>: what's playing in any app (Spotify, a browser, a video player) with its cover and previous, play/pause and next buttons. It only appears while something is playing.</li>
+    </ul>
+
+    <h2 id="calendar">Calendar and clock</h2>
+    <p>Click the date and time in the menu bar for:</p>
+    <ul>
+      <li>the day of the week and the full date;</li>
+      <li>the month, with today in a blue circle; the arrows change month and <b>Today</b> comes back;</li>
+      <li>a clock face with a second hand and the time in large digits, with your time zone;</li>
+      <li><b>Notifications</b> (opens Windows' notifications) and <b>Date &amp; time</b> settings.</li>
+    </ul>
+
+    <h2 id="volume">Volume</h2>
+    <ul>
+      <li>When the volume changes, in any way, a square <b>overlay</b> with a speaker and 16 steps appears near the bottom of the screen and fades out after a moment.</li>
+      <li>The keyboard's <b>volume keys</b> move in those 16 steps; turning it up also unmutes.</li>
+      <li>Turn the overlay off in <span class="path">Settings › Appearance › Volume › <b>Show the volume when it changes</b></span>; the volume keys then go back to Windows.</li>
+    </ul>
+
+    <h2 id="launchpad">Launchpad</h2>
+    <p>Press the <b>Windows key</b> on its own, or choose Dock › Open Launchpad, to see every app on your PC full screen over a blurred background, in pages of 35.</p>
+    <ul>
+      <li><b>Search</b>: just start typing. The search ignores accents and capitals, and <kbd>Enter</kbd> opens the first result.</li>
+      <li><b>Pages</b>: change page with the mouse wheel, the arrow keys or the dots at the bottom.</li>
+      <li><b>Click</b> an app to open it.</li>
+      <li><b>Move</b> an app: drag it; the others slide aside. Hold it at the edge of the screen to go to the next page.</li>
+      <li><b>Close</b> Launchpad with <kbd>Esc</kbd>, a click on an empty spot or the Windows key again. The window you were using comes back to the front.</li>
+    </ul>
+    <p>Right-click an app for:</p>
+    <ul>
+      <li><b>Open</b>;</li>
+      <li><b>Keep in Dock</b>;</li>
+      <li><b>Hide from Launchpad</b>: hidden apps can be shown again in <span class="path">Settings › Launchpad › Hidden apps</span>;</li>
+      <li><b>Uninstall…</b>: asks first. Store apps are removed with their data; other programs open their own uninstaller. If CleanDock can't find it, it offers to open Windows' list of installed apps.</li>
+    </ul>
+    <p>Shortcuts such as <kbd>Windows</kbd> + <kbd>E</kbd> or <kbd>Windows</kbd> + <kbd>D</kbd> keep working. To have the Start menu back on the Windows key, turn off <span class="path">Settings › <b>Launchpad</b> › The Windows key opens Launchpad</span>.</p>
+
+    <h2 id="lpfolders">Launchpad folders</h2>
+    <ul>
+      <li><b>Create</b> one: drag an app onto another and hold it there for a moment, until the other one lights up and grows. Let go: the folder opens with a suggested name (Games, Office, Development, Browsers, Messages, Music &amp; Video, Creativity or Utilities) ready to rename.</li>
+      <li><b>Add</b> an app: drop it on the folder.</li>
+      <li><b>Open</b> a folder: click it. Its apps appear over the blurred pages; click its name to rename it. <kbd>Esc</kbd> or a click outside closes it.</li>
+      <li><b>Take an app out</b>: drag it out of the open folder, or right-click it › <b>Remove from Folder</b>. A folder with a single app left disappears.</li>
+      <li>Right-click a folder for <b>Open</b>, <b>Rename</b> and <b>Ungroup Folder</b>.</li>
+      <li>Searching also finds the apps inside folders.</li>
+    </ul>
+
+    <h2 id="spotlight">Spotlight</h2>
+    <p>Press <kbd>Alt</kbd> + <kbd>Space</kbd>, or click the magnifying glass in the menu bar, and start typing. Results appear as you type, in sections:</p>
+    <ul>
+      <li><b>Calculator</b>: type a sum such as <i>12*34</i> or <i>(250+30)/4</i> and the result appears; <kbd>Enter</kbd> copies it.</li>
+      <li><b>Applications</b>, those that start with what you typed first.</li>
+      <li><b>Settings</b>: pages of Windows Settings (Wi-Fi, Bluetooth, display, sound…) found by keywords in English or Spanish, and CleanDock's own settings.</li>
+      <li><b>Documents</b> and <b>Folders</b> in your user folder, using Windows' search index.</li>
+      <li><b>Search the Web</b> for what you typed.</li>
+    </ul>
+    <p>The first result is selected: move with the arrows and press <kbd>Enter</kbd> to open. <kbd>Ctrl</kbd> + <kbd>Enter</kbd> shows a file in File Explorer. <kbd>Esc</kbd> or clicking elsewhere closes it. Turn the shortcut off in Settings › Launchpad.</p>
+
+    <h2 id="mission">Mission Control</h2>
+    <p>Press <kbd>Windows</kbd> + <kbd>Tab</kbd>, or choose Dock › Open Mission Control, to see every open window at once, live, laid out side by side on its own screen.</p>
+    <ul>
+      <li>Windows fly from where they are into place, and back when you close it.</li>
+      <li>Hover over one to see a blue frame and its title; click it to go to it.</li>
+      <li><kbd>Esc</kbd>, a click on an empty spot or <kbd>Windows</kbd> + <kbd>Tab</kbd> again closes it.</li>
+      <li>The dock stays on top, so you can open an app from it too.</li>
+    </ul>
+    <p>Turn the shortcut off in Settings › Launchpad to get Windows' Task View back.</p>
+
+    <h2 id="corners">Hot Corners</h2>
+    <p>A hot corner does something when you push the pointer into a corner of the screen. In <span class="path">Settings › <b>Hot Corners</b></span>, click a corner of the drawn screen and pick:</p>
+    <ul>
+      <li><b>Mission Control</b>, <b>Desktop</b> (shows the desktop), <b>Launchpad</b>, <b>Spotlight</b>, <b>Notifications</b>, <b>Put Display to Sleep</b>, <b>Lock Screen</b>, or — to turn it off.</li>
+    </ul>
+    <p>The pointer has to stay in the corner for a moment, so it doesn't fire by accident. Corners between two screens don't count, and nothing happens while you hold a mouse button (dragging a window) or while a full-screen app or game is in front.</p>
+
+    <h2 id="quicklook">Quick Look</h2>
+    <p>Select a file in File Explorer (also in Home and Gallery) or on the desktop and press <kbd>Space</kbd> to see it large, without opening any app:</p>
+    <ul>
+      <li><b>Photos</b> at their own size (or as big as fits), including formats Windows can preview such as HEIC or WebP;</li>
+      <li><b>PDFs</b>, every page in a column to scroll through (up to 60 pages);</li>
+      <li><b>Videos</b> and <b>music</b>, playing at once, with a play/pause button and a bar to move along; click a video to pause it;</li>
+      <li><b>Text and code</b>, the start of the file in a monospaced font;</li>
+      <li>anything else, and folders: a large icon with the kind, size and date.</li>
+    </ul>
+    <p>Use the <b>arrow keys</b> to move to the next file and the preview follows. <b>Open with…</b>, at the top right, opens the file in its usual app. <kbd>Space</kbd> or <kbd>Esc</kbd> closes it, and so does switching to another app. When you're typing in the address bar, the search box or a file name, Space types a space as usual. Turn it off in <span class="path">Settings › Launchpad › Quick Look</span>.</p>
+
+    <h2 id="screenshots">Screenshots</h2>
+    <h3>The shortcuts</h3>
+    <table>
+      <tr><th>Keys</th><th>What it captures</th></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>Windows</kbd> + <kbd>3</kbd></td><td>The whole screen the pointer is on</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>Windows</kbd> + <kbd>4</kbd></td><td>An area: drag a rectangle with the crosshair. Press <kbd>Space</kbd> to switch to a camera and click a window instead</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>Windows</kbd> + <kbd>5</kbd></td><td>The screenshot toolbar</td></tr>
+    </table>
+    <p>Add <kbd>Ctrl</kbd> to any of them to <b>copy</b> the picture to the clipboard instead of saving a file. <kbd>Esc</kbd> or a right-click cancels. The screen freezes while you choose, so menus and tooltips stay put.</p>
+    <h3>The toolbar</h3>
+    <p>A glass bar at the bottom with: close, <b>Capture the entire screen</b>, <b>Capture a window</b> and <b>Capture a portion</b> (a frame with handles to resize and move; outside it is darkened), <b>Options</b> and <b>Capture</b>. <kbd>Enter</kbd> or a double-click inside the frame also captures. Options holds:</p>
+    <ul>
+      <li><b>Save to</b>: Desktop, Documents, Pictures (Screenshots folder), Clipboard or another folder you choose;</li>
+      <li><b>Timer</b>: None, 5 Seconds or 10 Seconds;</li>
+      <li><b>Show Floating Thumbnail</b>, <b>Shadow on Windows</b> and <b>Sound</b>.</li>
+    </ul>
+    <h3>After the capture</h3>
+    <ul>
+      <li>Pictures are saved as PNG with names like <i>Screenshot 2026-12-20 at 11.21.54</i>.</li>
+      <li>Window captures include the whole window even if something covers it, and (with the shadow option) have rounded corners, a fine border and a soft shadow on a transparent background.</li>
+      <li>A <b>thumbnail</b> floats in the bottom right corner for 5 seconds: click it to open the picture, drag it into an email or chat, swipe it to the right to dismiss it, or right-click for <b>Open</b>, <b>Show in File Explorer</b>, <b>Copy</b>, <b>Delete</b> and <b>Close</b>.</li>
+    </ul>
+    <p>Change the defaults in <span class="path">Settings › <b>Screenshots</b></span>. Turning off the shortcuts gives <kbd>Shift</kbd> + <kbd>Windows</kbd> + number back to Windows.</p>
+
+    <h2 id="widgets">Desktop widgets</h2>
+    <p>Widgets live on the desktop, under your windows. To add one, right-click an empty spot of the desktop › <b>Edit Widgets…</b> (or <span class="path">Settings › Desktop › <b>Edit Widgets…</b></span>), and click the widget and size you want: it appears in the first free spot from the top left. <b>Done</b>, <kbd>Esc</kbd> or a click elsewhere closes the gallery.</p>
+    <table>
+      <tr><th>Widget</th><th>Sizes</th><th>What it shows</th></tr>
+      <tr><td><b>Clock</b></td><td>Small, Medium</td><td>A clock face with an orange second hand; the medium one adds the time and date</td></tr>
+      <tr><td><b>Calendar</b></td><td>Small, Medium, Large</td><td>Today's date; the date and the month; or a big month, with today in red</td></tr>
+      <tr><td><b>Weather</b></td><td>Small, Medium</td><td>The temperature, the sky and the day's high and low for your city; the medium one adds the next five hours</td></tr>
+      <tr><td><b>Music</b></td><td>Small, Medium</td><td>What's playing in any app, with its cover and buttons</td></tr>
+      <tr><td><b>System</b></td><td>Small, Medium</td><td>Rings for CPU and memory; bars for CPU, memory, disk and battery</td></tr>
+      <tr><td><b>Notes</b></td><td>Small, Medium, Large</td><td>A note you type in directly; it saves itself as you write</td></tr>
+    </table>
+    <ul>
+      <li><b>Move</b> a widget by dragging it; it snaps to a tidy grid.</li>
+      <li><b>Right-click</b> it to change its <b>size</b>, open <b>Edit Widgets…</b> or <b>Remove Widget</b>.</li>
+      <li><b>Weather</b>: the first time, type your city in the widget and press <kbd>Enter</kbd>. To change it later, right-click › <b>Change City…</b>. The forecast refreshes on its own every half hour, and the background follows the sky (blue, grey or night).</li>
+    </ul>
+
+    <h2 id="deskstacks">Desktop stacks</h2>
+    <p>If your desktop is full of files, right-click an empty spot › <b>Use Stacks</b> (or <span class="path">Settings › Desktop › Stacks</span>). Your files are gathered into tidy piles in columns from the top right. <b>Nothing is moved</b>: the files stay where they were, and turning it off puts the normal desktop back.</p>
+    <ul>
+      <li><b>Group Stacks By</b> (right-click the desktop): <b>Kind</b> (Documents, Images, Screenshots, PDF Documents, Spreadsheets, Presentations, Movies, Music, Developer, Archives, Applications and Other), <b>Date Modified</b> or <b>Date Created</b> (Today, Yesterday, Previous 7 Days, Previous 30 Days, then months and years).</li>
+      <li>A kind with a single file shows that file on its own; folders appear on their own at the end.</li>
+      <li><b>Click</b> a pile to spread it out in place (the others make room); click it again, or right-click › <b>Collapse Stack</b>, to gather it. Right-click a pile for <b>Open All</b> too.</li>
+      <li><b>Double-click</b> a file to open it; <kbd>Ctrl</kbd> + click selects several; <b>drag</b> files out to use them elsewhere.</li>
+      <li><b>Drop files</b> on the desktop to move them to the Desktop folder (or into a folder you drop them on); hold <kbd>Ctrl</kbd> to copy instead.</li>
+      <li><b>Right-click a file</b> for Open, Show in File Explorer, Rename, Copy, Move to Trash, Properties and <b>Show more options</b> (Windows' full menu).</li>
+    </ul>
+
+    <h2 id="deskmenu">The desktop menu</h2>
+    <p>Right-clicking an empty spot of the desktop shows CleanDock's menu: <b>New Folder</b> (ready to name), <b>Change Wallpaper…</b>, <b>Edit Widgets…</b>, <b>Use Stacks</b>, <b>Group Stacks By ›</b> and <b>Show more options</b>, which opens Windows' usual menu (view, sort, display settings…). Turn it off in <span class="path">Settings › Desktop › Right-click</span> to always get Windows' menu.</p>
+
+    <h2 id="forcequit">Force Quit</h2>
+    <p>When an app freezes, press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> or choose logo › <b>Force Quit…</b>.</p>
+    <ul>
+      <li>The window lists your open apps by name, with their icons, and updates every second. Apps that aren't responding are marked <b>(not responding)</b> in red.</li>
+      <li>Select one (click or arrow keys) and press <b>Force Quit</b> (or <kbd>Enter</kbd>, or double-click). It asks first, because unsaved changes are lost, and then closes the app with all its processes.</li>
+      <li>For File Explorer the button reads <b>Relaunch</b>: its windows close and the desktop loads again.</li>
+      <li>If an app runs as administrator and can't be closed, CleanDock offers to open Task Manager.</li>
+    </ul>
+
+    <h2 id="screens">Two or more screens</h2>
+    <ul>
+      <li>With <b>On every display</b> on (Dock and Menu Bar sections), each screen gets its own dock and menu bar, with the same apps and settings.</li>
+      <li>With auto-hide, pushing the pointer to the bottom of a screen brings out that screen's dock only.</li>
+      <li>Minimized windows fly to the dock on their own screen; menus, previews, Launchpad, Spotlight and the volume overlay open on the screen you're using.</li>
+      <li>Mission Control shows each screen's windows on that screen.</li>
+      <li>Connecting, disconnecting or rearranging screens is picked up by itself.</li>
+    </ul>
+
+    <h2 id="look">Appearance and language</h2>
+    <ul>
+      <li><span class="path">Settings › <b>Appearance</b> › Theme</span>: <b>Light</b>, <b>Dark</b> or <b>Auto</b> (follows Windows).</li>
+      <li><b>Glass</b>: <b>Transparency</b> of the dock, menus and panels, and <b>Blur what's behind</b>.</li>
+      <li><span class="path">Settings › <b>Language</b></span>: English, Spanish or Auto (Spanish if Windows is in Spanish, otherwise English). The date in the menu bar follows it.</li>
+    </ul>
+
+    <h2 id="startup">Startup and updates</h2>
+    <ul>
+      <li><span class="path">Settings › <b>Startup</b> › Open CleanDock automatically</span> opens it every time you sign in. If you move CleanDock.exe to another folder, open it from there once and it updates itself.</li>
+      <li><b>Updates</b>: about 30 seconds after starting, and then once a day, CleanDock checks for a new version. If there is one, it tells you what's new. Press <b>Update</b> and it downloads, installs and opens the new version by itself, with a progress bar; your settings are kept. <b>Later</b> reminds you the next day.</li>
+      <li>In <span class="path">Settings › <b>Advanced</b> › Updates</span>: <b>Check for new versions</b> on or off, and <b>Check now</b>.</li>
+    </ul>
+
+    <h2 id="file">The settings file</h2>
+    <p>Everything you change is saved in <span class="path"><b>%AppData%\CleanDock\config.json</b></span>. You don't need to touch it, but <span class="path">Settings › Advanced</span> lets you <b>Open…</b> it in Notepad and <b>Reload</b> to apply your changes. The <code>apps</code> list holds the apps kept in the dock, each with a name and a path (a program, a shortcut, a folder, or <code>shell:AppsFolder\&lt;app id&gt;</code> for Store apps; environment variables such as <code>%USERPROFILE%</code> work). To start from scratch, quit CleanDock and delete the file.</p>
+
+    <h2 id="privacy">Privacy</h2>
+    <p>CleanDock doesn't collect anything and has no account. It only connects to the internet to check for updates (GitHub) and, if you add the Weather widget, to get the forecast for the city you type (Open-Meteo). Your notes and settings stay on your PC. See the <a href="privacy.html">privacy policy</a>.</p>
+
+    <h2 id="shortcuts">Keyboard shortcuts</h2>
+    <table>
+      <tr><th>Keys</th><th>What they do</th></tr>
+      <tr><td><kbd>Windows</kbd></td><td>Open or close Launchpad</td></tr>
+      <tr><td><kbd>Windows</kbd> + <kbd>Tab</kbd></td><td>Mission Control</td></tr>
+      <tr><td><kbd>Alt</kbd> + <kbd>Space</kbd></td><td>Spotlight</td></tr>
+      <tr><td><kbd>Space</kbd> (File Explorer or desktop)</td><td>Quick Look</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>Windows</kbd> + <kbd>3</kbd></td><td>Screenshot of the screen</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>Windows</kbd> + <kbd>4</kbd></td><td>Screenshot of an area (then <kbd>Space</kbd> for a window)</td></tr>
+      <tr><td><kbd>Shift</kbd> + <kbd>Windows</kbd> + <kbd>5</kbd></td><td>Screenshot toolbar</td></tr>
+      <tr><td>…with <kbd>Ctrl</kbd> added</td><td>Copy the screenshot instead of saving it</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd></td><td>Force Quit</td></tr>
+      <tr><td>Volume keys</td><td>Volume in 16 steps, with the overlay</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Closes menus, Launchpad, Spotlight, Mission Control and Quick Look</td></tr>
+    </table>
+
+    <h2 id="trouble">If something goes wrong</h2>
+    <ul>
+      <li><b>The Windows taskbar didn't come back</b>: open CleanDock again and quit it from the dock (Dock › Quit CleanDock); it gives the taskbar back as it was.</li>
+      <li><b>I want the Start menu</b>: turn off <i>The Windows key opens Launchpad</i> in Settings › Launchpad. <kbd>Ctrl</kbd> + <kbd>Esc</kbd> also opens Start.</li>
+      <li><b>An app's icon looks wrong</b> or is tiny: CleanDock uses the icon from the Start menu when the program's own one is too small. Pinning the app from Launchpad usually gives the best icon.</li>
+      <li><b>The dock doesn't show over a game</b>: full-screen games keep the screen to themselves; the dock comes back when you leave the game.</li>
+      <li><b>No genie for an app</b>: some apps (and those running as administrator) don't let others draw them; CleanDock then uses the picture from when the window was minimized, or simply restores it.</li>
+      <li><b>Something else</b>: tell us on <a href="https://github.com/diegoorta4/CleanDock/issues">GitHub</a>.</li>
+    </ul>
+
+    <h2 id="quit">Going back to normal</h2>
+    <p>Right-click the edge of the dock › <b>Quit CleanDock</b>. The Windows taskbar comes back exactly as it was, the desktop icons too, and the Windows key opens Start again. To remove CleanDock completely, turn off <i>Open CleanDock automatically</i> first, quit it, and delete CleanDock.exe and the <span class="path">%AppData%\CleanDock</span> folder.</p>
+
+    <div class="related">
+      <h2>More guides</h2>
+      <ul>
+        <li><a href="mac-dock-windows-11.html">How to get a Mac dock on Windows 11</a></li>
+        <li><a href="make-windows-11-look-like-macos.html">How to make Windows 11 look like macOS</a></li>
+        <li><a href="./#faq">Frequently asked questions</a></li>
+      </ul>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 CleanDock</span>
+    <span>macOS is a trademark of Apple Inc. CleanDock is not affiliated with Apple.</span>
+    <a href="https://github.com/diegoorta4/CleanDock">GitHub</a>
+    <a href="privacy.html">Privacy</a>
+  </div>
+</footer>
+
+<script data-goatcounter="https://cleandock.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
