@@ -73,6 +73,7 @@
         <li><a href="#widgets">Desktop widgets</a></li>
         <li><a href="#deskstacks">Desktop stacks</a></li>
         <li><a href="#deskmenu">The desktop menu</a></li>
+        <li><a href="#deskhide">Hiding everything on the desktop</a></li>
         <li><a href="#forcequit">Force Quit</a></li>
         <li><a href="#screens">Two or more screens</a></li>
         <li><a href="#look">Appearance and language</a></li>
@@ -118,7 +119,7 @@
       <tr><td><b>Hot Corners</b></td><td>What each corner of the screen does</td></tr>
       <tr><td><b>Launchpad</b></td><td>The Windows key, Windows + Tab, Alt + Space, Quick Look and hidden apps</td></tr>
       <tr><td><b>Screenshots</b></td><td>Shortcuts, where to save, the timer, the thumbnail, shadow and sound</td></tr>
-      <tr><td><b>Desktop</b></td><td>Widgets, desktop stacks and the desktop menu</td></tr>
+      <tr><td><b>Desktop</b></td><td>Widgets, desktop stacks, hiding the desktop with a click and the desktop menu</td></tr>
       <tr><td><b>Appearance</b></td><td>Theme, glass, minimize animation and the volume overlay</td></tr>
       <tr><td><b>Startup</b></td><td>Opening CleanDock with Windows</td></tr>
       <tr><td><b>Language</b></td><td>English, Spanish or the same as Windows</td></tr>
@@ -224,7 +225,7 @@
     <h3>On the left</h3>
     <ul>
       <li><b>The CleanDock logo</b> opens: <b>About This PC</b>, <b>System Settings…</b>, <b>CleanDock Settings…</b>, <b>Force Quit…</b>, <b>Sleep</b>, <b>Restart…</b>, <b>Shut Down…</b>, <b>Lock Screen</b> and <b>Sign Out…</b>. Restart, Shut Down and Sign Out show a confirmation with a 60-second countdown, like a Mac: if you don't answer, they go ahead by themselves. <kbd>Enter</kbd> accepts, <kbd>Esc</kbd> cancels.</li>
-      <li><b>The name of the app in front</b>, in bold. Click it for <b>Hide</b> (minimizes it), <b>Hide Others</b>, <b>Show All</b> and <b>Quit</b>. On the desktop it reads <i>Desktop</i>.</li>
+      <li><b>The name of the app in front</b>, in bold. Click it for <b>Hide</b> (minimizes it), <b>Hide Others</b>, <b>Show All</b> and <b>Quit</b>. On the desktop it reads <i>Desktop</i>. Windows' own panels (notifications, Start, search) don't change it.</li>
     </ul>
     <h3>On the right</h3>
     <ul>
@@ -387,13 +388,21 @@
       <li><b>Group Stacks By</b> (right-click the desktop): <b>Kind</b> (Documents, Images, Screenshots, PDF Documents, Spreadsheets, Presentations, Movies, Music, Developer, Archives, Applications and Other), <b>Date Modified</b> or <b>Date Created</b> (Today, Yesterday, Previous 7 Days, Previous 30 Days, then months and years).</li>
       <li>A kind with a single file shows that file on its own; folders appear on their own at the end.</li>
       <li><b>Click</b> a pile to spread it out in place (the others make room); click it again, or right-click › <b>Collapse Stack</b>, to gather it. Right-click a pile for <b>Open All</b> too.</li>
-      <li><b>Double-click</b> a file to open it; <kbd>Ctrl</kbd> + click selects several; <b>drag</b> files out to use them elsewhere.</li>
+      <li><b>Double-click</b> a file to open it; click it and press <kbd>Space</kbd> for Quick Look; <kbd>Ctrl</kbd> + click selects several; <b>drag</b> files out to use them elsewhere.</li>
       <li><b>Drop files</b> on the desktop to move them to the Desktop folder (or into a folder you drop them on); hold <kbd>Ctrl</kbd> to copy instead.</li>
       <li><b>Right-click a file</b> for Open, Show in File Explorer, Rename, Copy, Move to Trash, Properties and <b>Show more options</b> (Windows' full menu).</li>
     </ul>
 
     <h2 id="deskmenu">The desktop menu</h2>
-    <p>Right-clicking an empty spot of the desktop shows CleanDock's menu: <b>New Folder</b> (ready to name), <b>Change Wallpaper…</b>, <b>Edit Widgets…</b>, <b>Use Stacks</b>, <b>Group Stacks By ›</b> and <b>Show more options</b>, which opens Windows' usual menu (view, sort, display settings…). Turn it off in <span class="path">Settings › Desktop › Right-click</span> to always get Windows' menu.</p>
+    <p>Right-clicking an empty spot of the desktop shows CleanDock's menu: <b>New Folder</b> (ready to name), <b>Change Wallpaper…</b>, <b>Edit Widgets…</b>, <b>Hide Desktop Items</b>, <b>Use Stacks</b>, <b>Group Stacks By ›</b> and <b>Show more options</b>, which opens Windows' usual menu (view, sort, display settings…). Turn it off in <span class="path">Settings › Desktop › Desktop clicks</span> to always get Windows' menu.</p>
+
+    <h2 id="deskhide">Hiding everything on the desktop</h2>
+    <p>Turn on <span class="path">Settings › Desktop › Desktop clicks › Click the desktop to hide everything on it</span>. Then a single click on an empty spot of the desktop fades out its icons, stacks and widgets, leaving just your wallpaper. Click the desktop again and everything comes back. <b>Nothing is moved or deleted</b>: it's only hidden, and it all comes back if you turn the option off or quit CleanDock.</p>
+    <ul>
+      <li>Dragging a selection box, a double-click, or a click with <kbd>Shift</kbd> or <kbd>Ctrl</kbd> held doesn't hide anything.</li>
+      <li>Without the option, right-click the desktop › <b>Hide Desktop Items</b> (and <b>Show Desktop Items</b> to bring them back).</li>
+      <li>Opening <b>Edit Widgets…</b> or turning stacks on or off shows the desktop again.</li>
+    </ul>
 
     <h2 id="forcequit">Force Quit</h2>
     <p>When an app freezes, press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> or choose logo › <b>Force Quit…</b>.</p>

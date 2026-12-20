@@ -73,6 +73,7 @@
         <li><a href="#widgets">Widgets en el escritorio</a></li>
         <li><a href="#apilar">Apilar el escritorio</a></li>
         <li><a href="#menu-escritorio">El menú del escritorio</a></li>
+        <li><a href="#ocultar-escritorio">Ocultar todo lo del escritorio</a></li>
         <li><a href="#forzar">Forzar salida</a></li>
         <li><a href="#pantallas">Dos o más pantallas</a></li>
         <li><a href="#aspecto">Apariencia e idioma</a></li>
@@ -118,7 +119,7 @@
       <tr><td><b>Esquinas activas</b></td><td>Qué hace cada esquina de la pantalla</td></tr>
       <tr><td><b>Launchpad</b></td><td>La tecla Windows, Windows + Tab, Alt + Espacio, la vista rápida y las apps ocultas</td></tr>
       <tr><td><b>Capturas de pantalla</b></td><td>Atajos, dónde guardar, temporizador, miniatura, sombra y sonido</td></tr>
-      <tr><td><b>Escritorio</b></td><td>Widgets, apilar y el menú del escritorio</td></tr>
+      <tr><td><b>Escritorio</b></td><td>Widgets, apilar, ocultar el escritorio con un clic y el menú del escritorio</td></tr>
       <tr><td><b>Apariencia</b></td><td>Tema, cristal, animación al minimizar y el aviso de volumen</td></tr>
       <tr><td><b>Inicio</b></td><td>Abrir CleanDock al encender el ordenador</td></tr>
       <tr><td><b>Idioma</b></td><td>Español, inglés o el de Windows</td></tr>
@@ -224,7 +225,7 @@
     <h3>A la izquierda</h3>
     <ul>
       <li><b>El logo de CleanDock</b> abre: <b>Acerca de este equipo</b>, <b>Configuración del sistema…</b>, <b>Configuración de CleanDock…</b>, <b>Forzar salida…</b>, <b>Suspender</b>, <b>Reiniciar…</b>, <b>Apagar…</b>, <b>Bloquear pantalla</b> y <b>Cerrar sesión…</b>. Reiniciar, Apagar y Cerrar sesión piden confirmación con una cuenta atrás de 60 segundos, como el Mac: si no contestas, lo hacen solos. <kbd>Intro</kbd> acepta y <kbd>Esc</kbd> cancela.</li>
-      <li><b>El nombre de la app de delante</b>, en negrita. Púlsalo para <b>Ocultar</b> (la minimiza), <b>Ocultar las demás</b>, <b>Mostrar todo</b> y <b>Salir</b>. En el escritorio pone <i>Escritorio</i>.</li>
+      <li><b>El nombre de la app de delante</b>, en negrita. Púlsalo para <b>Ocultar</b> (la minimiza), <b>Ocultar las demás</b>, <b>Mostrar todo</b> y <b>Salir</b>. En el escritorio pone <i>Escritorio</i>. Los paneles de Windows (notificaciones, Inicio, búsqueda) no lo cambian.</li>
     </ul>
     <h3>A la derecha</h3>
     <ul>
@@ -387,13 +388,21 @@
       <li><b>Agrupar por</b> (clic derecho en el escritorio): <b>Clase</b> (Documentos, Imágenes, Capturas de pantalla, Documentos PDF, Hojas de cálculo, Presentaciones, Películas, Música, Código, Archivos comprimidos, Aplicaciones y Otros), <b>Fecha de modificación</b> o <b>Fecha de creación</b> (Hoy, Ayer, Últimos 7 días, Últimos 30 días, y luego meses y años).</li>
       <li>Una clase con un solo archivo muestra ese archivo suelto; las carpetas van sueltas al final.</li>
       <li><b>Pulsa</b> un montón para desplegarlo en su sitio (los demás se apartan); vuelve a pulsarlo, o clic derecho › <b>Contraer agrupación</b>, para recogerlo. Con clic derecho en un montón también está <b>Abrir los…</b> (todos sus archivos).</li>
-      <li><b>Doble clic</b> en un archivo para abrirlo; <kbd>Ctrl</kbd> + clic para elegir varios; <b>arrástralos</b> fuera para usarlos en otro sitio.</li>
+      <li><b>Doble clic</b> en un archivo para abrirlo; púlsalo y dale a <kbd>Espacio</kbd> para la vista rápida; <kbd>Ctrl</kbd> + clic para elegir varios; <b>arrástralos</b> fuera para usarlos en otro sitio.</li>
       <li><b>Suelta archivos</b> en el escritorio para moverlos a la carpeta Escritorio (o dentro de la carpeta sobre la que los sueltes); con <kbd>Ctrl</kbd> se copian.</li>
       <li><b>Clic derecho en un archivo</b>: Abrir, Mostrar en el Explorador, Cambiar nombre, Copiar, Mover a la papelera, Propiedades y <b>Mostrar más opciones</b> (el menú completo de Windows).</li>
     </ul>
 
     <h2 id="menu-escritorio">El menú del escritorio</h2>
-    <p>Con clic derecho en un hueco del escritorio sale el menú de CleanDock: <b>Nueva carpeta</b> (lista para ponerle nombre), <b>Cambiar fondo de escritorio…</b>, <b>Editar widgets…</b>, <b>Apilar</b>, <b>Agrupar por ›</b> y <b>Mostrar más opciones</b>, que abre el menú de siempre de Windows (ver, ordenar, configuración de pantalla…). Apágalo en <span class="path">Configuración › Escritorio › Clic derecho</span> para tener siempre el de Windows.</p>
+    <p>Con clic derecho en un hueco del escritorio sale el menú de CleanDock: <b>Nueva carpeta</b> (lista para ponerle nombre), <b>Cambiar fondo de escritorio…</b>, <b>Editar widgets…</b>, <b>Ocultar el escritorio</b>, <b>Apilar</b>, <b>Agrupar por ›</b> y <b>Mostrar más opciones</b>, que abre el menú de siempre de Windows (ver, ordenar, configuración de pantalla…). Apágalo en <span class="path">Configuración › Escritorio › Clic en el escritorio</span> para tener siempre el de Windows.</p>
+
+    <h2 id="ocultar-escritorio">Ocultar todo lo del escritorio</h2>
+    <p>Activa <span class="path">Configuración › Escritorio › Clic en el escritorio › Ocultar todo al hacer clic en el escritorio</span>. Así, un clic en un hueco del escritorio desvanece sus iconos, las agrupaciones y los widgets, y solo queda el fondo de pantalla. Otro clic en el escritorio y vuelve todo. <b>No se mueve ni se borra nada</b>: solo se oculta, y vuelve a verse si apagas la opción o cierras CleanDock.</p>
+    <ul>
+      <li>Arrastrar para seleccionar, un doble clic o un clic con <kbd>Mayús</kbd> o <kbd>Ctrl</kbd> pulsadas no ocultan nada.</li>
+      <li>Sin la opción, clic derecho en el escritorio › <b>Ocultar el escritorio</b> (y <b>Mostrar el escritorio</b> para que vuelva).</li>
+      <li>Abrir <b>Editar widgets…</b> o encender o apagar «Apilar» vuelve a mostrar el escritorio.</li>
+    </ul>
 
     <h2 id="forzar">Forzar salida</h2>
     <p>Cuando una app se queda colgada, pulsa <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> o elige logo › <b>Forzar salida…</b>.</p>

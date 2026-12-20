@@ -115,8 +115,14 @@ internal static class DesktopWidgets
             }
             window = new WidgetWindow(info);
             Open[info.Id] = window;
-            window.Show();
+            if (!DesktopHide.IsHidden) window.Show();
         }
+    }
+
+    /// <summary>Hides every widget (a click on the desktop), or shows them again.</summary>
+    public static void SetHidden(bool hidden)
+    {
+        foreach (var window in Open.Values) DesktopHide.Fade(window, hidden);
     }
 
     private static void Rebuild()
@@ -176,6 +182,7 @@ internal static class DesktopWidgets
     /// <summary>The gallery of widgets to add (one at a time: a second call brings it forward).</summary>
     public static void OpenGallery()
     {
+        DesktopHide.Reveal();
         if (_gallery is not null)
         {
             _gallery.Activate();

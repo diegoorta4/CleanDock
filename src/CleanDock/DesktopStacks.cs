@@ -37,6 +37,7 @@ internal static class DesktopStacks
     /// <summary>Turns the stacks on or off as the settings say (and regroups them).</summary>
     public static void Apply(DockConfig config)
     {
+        if (config.DesktopStacks != IsOn) DesktopHide.Reveal(); // the desktop changes hands: show it as it is first
         if (!config.DesktopStacks)
         {
             if (_layer is not null)
@@ -122,6 +123,12 @@ internal static class DesktopStacks
 
     /// <summary>Starts renaming a file that just appeared (a new folder made from the desktop menu).</summary>
     public static void RenameWhenShown(string path) => _layer?.RenameWhenShown(path);
+
+    /// <summary>Hides the stacks (the layer stays, to take the click that brings them back), or shows them.</summary>
+    public static void SetHidden(bool hidden) => _layer?.SetHidden(hidden);
+
+    /// <summary>The one file (not a stack) chosen on the stacks' desktop, for Quick Look.</summary>
+    public static string? SelectedFile => _layer?.SelectedFile;
 
     // ---------------------------------------------------------------- Grouping
 
@@ -352,6 +359,7 @@ internal sealed class DesktopLayer : Window
     private IntPtr _hwnd;
     private Point? _pressAt;
     private Cell? _pressed;
+    private bool _emptyPress;
     private string? _renameWhenShown;
 
     private sealed class Cell
@@ -402,7 +410,16 @@ internal sealed class DesktopLayer : Window
 
         MouseLeftButtonDown += Press;
         MouseMove += Drag;
-        MouseLeftButtonUp += (_, _) => _pressAt = null;
+        MouseLeftButtonUp += (_, e) =>
+        {
+            if (_emptyPress && _pressAt is { } at)
+            {
+                var now = e.GetPosition(this);
+                if (Math.Abs(now.X - at.X) + Math.Abs(now.Y - at.Y) < 6) DesktopHide.ClickedEmpty();
+            }
+            _emptyPress = false;
+            _pressAt = null;
+        };
         MouseRightButtonUp += RightClick;
         DragOver += (_, e) => { e.Effects = DropEffect(e); e.Handled = true; };
         Drop += Dropped;
@@ -633,6 +650,22 @@ internal sealed class DesktopLayer : Window
 
     // ---------------------------------------------------------------- Mouse
 
+    public string? SelectedFile =>
+        _selected.Count == 1 && _cells.TryGetValue(_selected.First(), out var cell) && cell.File is { } file && System.IO.File.Exists(file.Path) ? file.Path : null;
+
+    public void SetHidden(bool hidden)
+    {
+        if (hidden)
+        {
+            _open.Clear();
+            _selected.Clear();
+        }
+        _canvas.IsHitTestVisible = !hidden;
+        var fade = new DoubleAnimation(hidden ? 0 : 1, TimeSpan.FromMilliseconds(hidden ? 180 : 220)) { EasingFunction = new QuadraticEase() };
+        if (hidden) fade.Completed += (_, _) => Layout(animate: false); // stacks opened out close while out of sight
+        _canvas.BeginAnimation(OpacityProperty, fade);
+    }
+
     private Cell? CellAt(Point p)
     {
         var hit = InputHitTest(p) as DependencyObject;
@@ -646,9 +679,14 @@ internal sealed class DesktopLayer : Window
 
     private void Press(object sender, MouseButtonEventArgs e)
     {
+        // The layer never takes the keyboard: a click on it puts the desktop in front, as a click on Windows'
+        // desktop does (the app before stops being the active one, and Space opens Quick Look on the file chosen).
+        var desktop = TopBar.DesktopWindow();
+        if (desktop != IntPtr.Zero && GetForegroundWindow() != desktop) SetForegroundWindow(desktop);
         var cell = CellAt(e.GetPosition(this));
         _pressAt = e.GetPosition(this);
         _pressed = cell;
+        _emptyPress = cell is null && e.ClickCount == 1;
         if (cell is null)
         {
             _selected.Clear();
@@ -828,6 +866,8 @@ internal sealed class DesktopLayer : Window
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out int pid);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
 }
 
 /// <summary>A small box over a desktop item's name to type a new one: Enter keeps it, Esc leaves it as it was.</summary>

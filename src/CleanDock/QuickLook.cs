@@ -131,6 +131,8 @@ internal static class QuickLook
     {
         explorer = GetForegroundWindow();
         var desktop = IsDesktop(explorer);
+        // With stacks on, the desktop's files are CleanDock's own: a file chosen there is the one to show.
+        if (desktop && DesktopStacks.IsOn) return DesktopStacks.SelectedFile is not null;
         if (!desktop && ClassOf(explorer) != "CabinetWClass") return false;
         var info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
         var thread = GetWindowThreadProcessId(explorer, out _);
@@ -223,7 +225,7 @@ internal static class QuickLook
     /// <summary>The first selected file or folder in that File Explorer window (its tab in front), or null.</summary>
     private static string? SelectedPath(IntPtr explorer)
     {
-        if (IsDesktop(explorer)) return DesktopSelection();
+        if (IsDesktop(explorer)) return DesktopStacks.IsOn ? DesktopStacks.SelectedFile : DesktopSelection();
         try
         {
             var activeTab = FindWindowEx(explorer, IntPtr.Zero, "ShellTabWindowClass", null);

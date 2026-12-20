@@ -97,6 +97,9 @@ public sealed class DockConfig
     /// <summary>A right-click on the desktop's empty space shows CleanDock's Mac-style menu (Use Stacks, New Folder…).</summary>
     public bool DesktopMenu { get; set; } = true;
 
+    /// <summary>A click on an empty spot of the desktop hides its icons, stacks and widgets; another click shows them.</summary>
+    public bool HideDesktopOnClick { get; set; }
+
     /// <summary>Windows+Shift+3, 4 and 5 take screenshots, like the Mac's Cmd+Shift+3, 4 and 5.</summary>
     public bool ScreenshotKeys { get; set; } = true;
 

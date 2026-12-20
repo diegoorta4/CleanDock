@@ -174,6 +174,7 @@ public partial class MainWindow : Window
             Screenshot.Init(() => _config);
             DesktopStacks.Init(() => _config);
             DesktopMenu.Init(() => _config);
+            DesktopHide.Init(() => _config);
             DesktopWidgets.Init(() => _config);
             LoadConfig();
         }
@@ -275,7 +276,8 @@ public partial class MainWindow : Window
         VolumeHud.Enable(_config.VolumeHud);
         TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, _config.MenuBarOnAllScreens, () => _config, OpenLaunchpad, OpenSettings);
         TopBar.UpdateGlass();
-        DesktopMenu.Enable(_config.DesktopMenu);
+        DesktopMenu.Enable(_config.DesktopMenu, _config.HideDesktopOnClick);
+        if (!_config.HideDesktopOnClick) DesktopHide.Reveal();
         if (_isMain) DesktopWidgets.Apply(_config);
         DesktopStacks.Apply(_config);
 

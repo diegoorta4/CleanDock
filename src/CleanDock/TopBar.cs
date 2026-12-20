@@ -413,10 +413,19 @@ internal sealed class TopBar : Window
         }
     }
 
+    private static readonly HashSet<string> SystemPanels = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "SearchApp", "TextInputHost", "ShellHost",
+        "LockApp", "Widgets", "WidgetBoard", "SystemSettingsAdminFlows", "PeopleExperienceHost", "MiniSearchHost",
+    };
+
     private void UpdateActiveApp()
     {
         var hwnd = AppWindows.Foreground();
         if (hwnd != IntPtr.Zero && AppWindows.IsOwn(hwnd)) return; // CleanDock's own windows don't count
+        // Windows' own panels (notifications, quick settings, Start, search, the touch keyboard…) aren't apps:
+        // the name stays that of the app before, instead of "Windows Shell Experience Host" and the like.
+        if (hwnd != IntPtr.Zero && AppWindows.ExePathOf(hwnd) is { } host && SystemPanels.Contains(System.IO.Path.GetFileNameWithoutExtension(host))) return;
 
         DockItem? item = null;
         string name;

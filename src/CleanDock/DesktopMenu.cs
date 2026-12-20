@@ -20,15 +20,20 @@ internal static class DesktopMenu
     private static IntPtr _hook;
     private static HookProc? _proc;
     private static volatile bool _enabled;
+    private static volatile bool _hideOnClick;
+    private static bool _leftOnDesktop;
+    private static POINT _leftAt;
+    private static uint _leftTime;
     private static bool _swallowUp;
 
     public static void Init(Func<DockConfig> config) => _config = config;
 
-    /// <summary>Takes the right-click on File Explorer's desktop, or gives it back.</summary>
-    public static void Enable(bool on)
+    /// <summary>Takes the right-click on File Explorer's desktop (and watches its left clicks, to hide it), or gives them back.</summary>
+    public static void Enable(bool on, bool hideOnClick)
     {
         _enabled = on;
-        if (on && _thread is null)
+        _hideOnClick = hideOnClick;
+        if ((on || hideOnClick) && _thread is null)
         {
             // The hook lives on a thread of its own: asking File Explorer what's under the pointer must never slow the mouse.
             _thread = new Thread(() =>
@@ -49,6 +54,27 @@ internal static class DesktopMenu
 
     private static IntPtr Hook(int code, IntPtr message, IntPtr data)
     {
+        if (code >= 0 && _hideOnClick && (int)message is WM_LBUTTONDOWN or WM_LBUTTONUP)
+        {
+            // Left clicks go on to File Explorer as always; one that lands on empty desktop and doesn't move
+            // (not the start of a selection box) hides or shows what's on it.
+            var info = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(data);
+            if ((info.flags & LLMHF_INJECTED) == 0)
+            {
+                if ((int)message == WM_LBUTTONDOWN)
+                {
+                    _leftOnDesktop = (GetAsyncKeyState(VK_SHIFT) & 0x8000) == 0 && (GetAsyncKeyState(VK_CONTROL) & 0x8000) == 0 && IsEmptyDesktop(info.pt);
+                    _leftAt = info.pt;
+                    _leftTime = info.time;
+                }
+                else if (_leftOnDesktop)
+                {
+                    _leftOnDesktop = false;
+                    if (Math.Abs(info.pt.X - _leftAt.X) <= 4 && Math.Abs(info.pt.Y - _leftAt.Y) <= 4 && info.time - _leftTime < 600)
+                        Application.Current?.Dispatcher.BeginInvoke(DesktopHide.ClickedEmpty);
+                }
+            }
+        }
         if (code >= 0 && _enabled && (int)message is WM_RBUTTONDOWN or WM_RBUTTONUP)
         {
             var info = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(data);
@@ -131,6 +157,7 @@ internal static class DesktopMenu
                 Process.Start(new ProcessStartInfo("ms-settings:personalization-background") { UseShellExecute = true })),
             new(Lang.T("Editar widgets…", "Edit Widgets…"), DesktopWidgets.OpenGallery),
             MenuEntry.Separator(),
+            new(DesktopHide.IsHidden ? Lang.T("Mostrar el escritorio", "Show Desktop Items") : Lang.T("Ocultar el escritorio", "Hide Desktop Items"), DesktopHide.Toggle),
             new(Lang.T("Apilar", "Use Stacks"), () => DesktopStacks.Change(c => c.DesktopStacks = !c.DesktopStacks)) { IsChecked = config.DesktopStacks },
         };
         if (config.DesktopStacks) entries.Add(GroupByEntry());
@@ -179,7 +206,8 @@ internal static class DesktopMenu
     // ---------------------------------------------------------------- Windows
 
     private const int WH_MOUSE_LL = 14;
-    private const int WM_RBUTTONDOWN = 0x0204, WM_RBUTTONUP = 0x0205;
+    private const int WM_RBUTTONDOWN = 0x0204, WM_RBUTTONUP = 0x0205, WM_LBUTTONDOWN = 0x0201, WM_LBUTTONUP = 0x0202;
+    private const int VK_SHIFT = 0x10, VK_CONTROL = 0x11;
     private const uint LLMHF_INJECTED = 0x01;
     private const int LVM_HITTEST = 0x1012;
     private const uint SMTO_ABORTIFHUNG = 0x0002;
@@ -218,6 +246,7 @@ internal static class DesktopMenu
     [DllImport("user32.dll")] private static extern bool TranslateMessage(ref MSG msg);
     [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref MSG msg);
     [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(POINT point);
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr hwnd);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int size);
     [DllImport("user32.dll")] private static extern bool ScreenToClient(IntPtr hwnd, ref POINT point);

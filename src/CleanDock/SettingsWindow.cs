@@ -488,8 +488,14 @@ internal sealed class SettingsWindow : Window
                             _config.DesktopStacksGroupBy = value;
                             _apply();
                         })));
-                yield return Caption(Lang.T("Clic derecho", "Right-click"));
+                yield return Caption(Lang.T("Clic en el escritorio", "Desktop clicks"));
                 yield return GroupOf(
+                    Row(Lang.T("Ocultar todo al hacer clic en el escritorio", "Click the desktop to hide everything on it"), Toggle(_config.HideDesktopOnClick, on =>
+                    {
+                        _config.HideDesktopOnClick = on;
+                        _apply();
+                    }), Lang.T("Un clic en un hueco del escritorio oculta los iconos, las agrupaciones y los widgets, y solo queda el fondo. Otro clic los vuelve a mostrar. No se mueve nada.",
+                               "A click on an empty spot of the desktop hides its icons, stacks and widgets, leaving just the wallpaper. Another click brings them back. Nothing is moved.")),
                     Row(Lang.T("Menú del escritorio estilo Mac", "Mac-style desktop menu"), Toggle(_config.DesktopMenu, on =>
                     {
                         _config.DesktopMenu = on;
