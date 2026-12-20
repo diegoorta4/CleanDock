@@ -182,6 +182,9 @@ public sealed class DockConfig
     /// <summary>Folders by the Trash; none unless the user adds some (Settings › Stacks).</summary>
     public List<StackFolder> Stacks { get; set; } = [];
 
+    /// <summary>The widgets on the desktop.</summary>
+    public List<WidgetInfo> Widgets { get; set; } = [];
+
     public static string FolderPath =>
         System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CleanDock");
 

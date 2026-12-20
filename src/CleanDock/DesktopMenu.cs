@@ -129,6 +129,7 @@ internal static class DesktopMenu
             new(Lang.T("Nueva carpeta", "New Folder"), NewFolder),
             new(Lang.T("Cambiar fondo de escritorio…", "Change Wallpaper…"), () =>
                 Process.Start(new ProcessStartInfo("ms-settings:personalization-background") { UseShellExecute = true })),
+            new(Lang.T("Editar widgets…", "Edit Widgets…"), DesktopWidgets.OpenGallery),
             MenuEntry.Separator(),
             new(Lang.T("Apilar", "Use Stacks"), () => DesktopStacks.Change(c => c.DesktopStacks = !c.DesktopStacks)) { IsChecked = config.DesktopStacks },
         };

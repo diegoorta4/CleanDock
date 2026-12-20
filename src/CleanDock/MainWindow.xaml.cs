@@ -174,6 +174,7 @@ public partial class MainWindow : Window
             Screenshot.Init(() => _config);
             DesktopStacks.Init(() => _config);
             DesktopMenu.Init(() => _config);
+            DesktopWidgets.Init(() => _config);
             LoadConfig();
         }
         _refreshTimer.Start();
@@ -275,6 +276,7 @@ public partial class MainWindow : Window
         TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, _config.MenuBarOnAllScreens, () => _config, OpenLaunchpad, OpenSettings);
         TopBar.UpdateGlass();
         DesktopMenu.Enable(_config.DesktopMenu);
+        if (_isMain) DesktopWidgets.Apply(_config);
         DesktopStacks.Apply(_config);
 
         _icons.Clear();

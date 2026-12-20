@@ -456,6 +456,11 @@ internal sealed class SettingsWindow : Window
                 break;
 
             case "desktop":
+                yield return Caption(Lang.T("Widgets", "Widgets"));
+                yield return GroupOf(
+                    Row(Lang.T("Widgets en el escritorio", "Widgets on the desktop"), PushButton(Lang.T("Editar widgets…", "Edit Widgets…"), true, DesktopWidgets.OpenGallery),
+                        Lang.T("Reloj, calendario, el tiempo, música, sistema y notas, debajo de las ventanas. También con clic derecho en el escritorio › Editar widgets…",
+                               "Clock, calendar, weather, music, system and notes, under the windows. Also from right-click on the desktop › Edit Widgets…")));
                 yield return Caption(Lang.T("Apilar", "Stacks"));
                 yield return GroupOf(
                     Row(Lang.T("Apilar", "Use stacks"), Toggle(_config.DesktopStacks, on =>
