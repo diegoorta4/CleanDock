@@ -22,6 +22,8 @@ internal static class Taskbar
     public static void Hide()
     {
         if (IsHidden) return;
+        _leftForLogon = false;
+        try { System.IO.File.Delete(KeepFile); } catch (Exception) { }
 
         var data = NewAppBarData();
         // The user's own setting. If CleanDock didn't get to put it back last time, the taskbar is still on
@@ -49,7 +51,7 @@ internal static class Taskbar
 
     public static void Restore()
     {
-        if (_savedState is not { } saved) return;
+        if (_savedState is not { } saved || _leftForLogon) return;
 
         _timer?.Stop();
         _timer = null;
@@ -64,12 +66,33 @@ internal static class Taskbar
         DeleteStateOnDisk();
     }
 
+    private static bool _leftForLogon;
+
+    /// <summary>A note that the taskbar was left on auto-hide on purpose at shutdown: the watchdog leaves it so.</summary>
+    internal static string KeepFile => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(DockConfig.FilePath)!, "taskbar-keep.txt");
+
+    /// <summary>
+    /// The PC is shutting down or signing out, and CleanDock opens again at sign-in: the taskbar is left on auto-hide,
+    /// so it doesn't show on the next start while CleanDock is still on its way. The user's own setting stays on disk,
+    /// and CleanDock puts it back whenever it stops hiding the taskbar (or the user turns the option off).
+    /// </summary>
+    public static void LeaveForNextLogon()
+    {
+        if (_savedState is null) return;
+        _leftForLogon = true;
+        _timer?.Stop();
+        if (_showHook != IntPtr.Zero) UnhookWinEvent(_showHook);
+        _showHook = IntPtr.Zero;
+        try { System.IO.File.WriteAllText(KeepFile, "1"); } catch (Exception) { }
+    }
+
     /// <summary>
     /// For the watchdog, after CleanDock ended without putting the taskbar back: restores the setting saved on
     /// disk and shows the taskbar. Does nothing if CleanDock already did it.
     /// </summary>
     public static void RestoreFromDisk()
     {
+        if (System.IO.File.Exists(KeepFile)) return; // left on auto-hide on purpose for the next sign-in
         if (SavedStateOnDisk() is not { } saved) return;
         var data = NewAppBarData();
         data.lParam = (IntPtr)saved;

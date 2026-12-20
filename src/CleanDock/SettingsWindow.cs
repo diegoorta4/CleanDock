@@ -172,6 +172,8 @@ internal sealed class SettingsWindow : Window
         ("menubar", "", Color.FromRgb(0x5E, 0x5C, 0xE6)),
         ("corners", "\uE740", Color.FromRgb(0xAF, 0x52, 0xDE)),
         ("launchpad", "", Color.FromRgb(0xF2, 0x8A, 0x1C)),
+        ("screenshots", "\uE722", Color.FromRgb(0x2A, 0x9D, 0x8F)),
+        ("desktop", "\uE7F4", Color.FromRgb(0x1C, 0x7C, 0xC8)),
         ("appearance", "", Color.FromRgb(0x34, 0x34, 0x3A)),
         ("startup", "\uE7E8", Color.FromRgb(0x30, 0xB1, 0x58)),
         ("language", "\uE774", Color.FromRgb(0x0A, 0x84, 0xFF)),
@@ -185,6 +187,8 @@ internal sealed class SettingsWindow : Window
         "trash" => Lang.T("Papelera", "Trash"),
         "menubar" => Lang.T("Barra de menú", "Menu Bar"),
         "launchpad" => "Launchpad",
+        "screenshots" => Lang.T("Capturas de pantalla", "Screenshots"),
+        "desktop" => Lang.T("Escritorio", "Desktop"),
         "corners" => Lang.T("Esquinas activas", "Hot Corners"),
         "appearance" => Lang.T("Apariencia", "Appearance"),
         "startup" => Lang.T("Inicio", "Startup"),
@@ -451,6 +455,70 @@ internal sealed class SettingsWindow : Window
                         }), Lang.T("Se ocultan con clic derecho en una app del Launchpad.", "Hide apps by right-clicking them in Launchpad.")));
                 break;
 
+            case "desktop":
+                yield return Caption(Lang.T("Apilar", "Stacks"));
+                yield return GroupOf(
+                    Row(Lang.T("Apilar", "Use stacks"), Toggle(_config.DesktopStacks, on =>
+                    {
+                        _config.DesktopStacks = on;
+                        _apply();
+                    }), Lang.T("Junta los archivos del escritorio en agrupaciones a la derecha, como en el Mac. No se mueve nada: al quitarlo, el escritorio vuelve a ser el de siempre.",
+                               "Gathers the desktop's files into stacks down the right side, like the Mac. Nothing is moved: turn them off and the desktop is as it was.")),
+                    Row(Lang.T("Agrupar por", "Group by"), Segmented(
+                        [(Lang.T("Clase", "Kind"), "kind"), (Lang.T("Modificación", "Modified"), "modified"), (Lang.T("Creación", "Created"), "added")], _config.DesktopStacksGroupBy, value =>
+                        {
+                            _config.DesktopStacksGroupBy = value;
+                            _apply();
+                        })));
+                yield return Caption(Lang.T("Clic derecho", "Right-click"));
+                yield return GroupOf(
+                    Row(Lang.T("Menú del escritorio estilo Mac", "Mac-style desktop menu"), Toggle(_config.DesktopMenu, on =>
+                    {
+                        _config.DesktopMenu = on;
+                        _apply();
+                    }), Lang.T("Clic derecho en un hueco del escritorio: Nueva carpeta, Apilar, Cambiar fondo… y «Mostrar más opciones» para el menú de Windows.",
+                               "Right-click empty desktop: New Folder, Use Stacks, Change Wallpaper… and \u201cShow more options\u201d for Windows' menu.")));
+                break;
+
+            case "screenshots":
+                yield return Caption(Lang.T("Atajos", "Shortcuts"));
+                yield return GroupOf(
+                    Row(Lang.T("Mayús + Windows + 3, 4 y 5 hacen capturas", "Shift + Windows + 3, 4 and 5 take screenshots"), Toggle(_config.ScreenshotKeys, on =>
+                    {
+                        _config.ScreenshotKeys = on;
+                        _apply();
+                    }), Lang.T("3: la pantalla entera. 4: arrastra sobre una parte (Espacio para elegir una ventana). 5: la barra con todas las opciones. Con Ctrl, van al portapapeles.",
+                               "3: the entire screen. 4: drag over a portion (Space to pick a window). 5: the bar with every option. With Ctrl, they go to the clipboard.")));
+                yield return Caption(Lang.T("Guardar", "Save"));
+                yield return GroupOf(
+                    Row(Lang.T("Guardar en", "Save to"), SaveToButton(), Lang.T("También en Opciones, en la barra de Mayús + Windows + 5.", "Also under Options, in the Shift + Windows + 5 bar.")),
+                    Row(Lang.T("Temporizador de la barra", "The bar's timer"), Segmented(
+                        [(Lang.T("No", "None"), "0"), ("5 s", "5"), ("10 s", "10")], _config.ScreenshotTimer.ToString(), value =>
+                        {
+                            _config.ScreenshotTimer = int.Parse(value);
+                            _apply();
+                        })));
+                yield return Caption(Lang.T("Al hacer la captura", "When it's taken"));
+                yield return GroupOf(
+                    Row(Lang.T("Mostrar miniatura flotante", "Show floating thumbnail"), Toggle(_config.ScreenshotThumbnail, on =>
+                    {
+                        _config.ScreenshotThumbnail = on;
+                        _apply();
+                    }), Lang.T("Unos segundos en la esquina: pulsa para abrirla, arrástrala a una app o deslízala a la derecha para quitarla.",
+                               "A few seconds in the corner: click to open it, drag it into an app or flick it right to put it away.")),
+                    Row(Lang.T("Sombra en las ventanas", "Shadow on windows"), Toggle(_config.ScreenshotShadow, on =>
+                    {
+                        _config.ScreenshotShadow = on;
+                        _apply();
+                    }), Lang.T("Las capturas de una ventana llevan sus esquinas redondeadas y una sombra suave, como en el Mac.",
+                               "Pictures of a window get their rounded corners and a soft shadow, like the Mac's.")),
+                    Row(Lang.T("Sonido de cámara", "Camera sound"), Toggle(_config.ScreenshotSound, on =>
+                    {
+                        _config.ScreenshotSound = on;
+                        _apply();
+                    })));
+                break;
+
             case "appearance":
                 yield return Caption(Lang.T("Tema", "Theme"));
                 yield return GroupOf(
@@ -472,6 +540,23 @@ internal sealed class SettingsWindow : Window
                         _config.Blur = on;
                         _apply();
                     }), Lang.T("Del Dock y los menús. La barra de menú tiene el suyo en su sección.", "Of the Dock and menus. The menu bar has its own in its section.")));
+                yield return Caption(Lang.T("Al minimizar", "When minimizing"));
+                yield return GroupOf(
+                    Row(Lang.T("Animación", "Animation"), ChoiceButton(
+                        [(Lang.T("Genio", "Genie"), "genie"), (Lang.T("Escala", "Scale"), "scale"), (Lang.T("Desvanecer", "Fade"), "pop"),
+                         (Lang.T("Deslizar", "Glide"), "glide"), (Lang.T("Ninguna", "None"), "none")],
+                        () => _config.WindowAnimation, value =>
+                        {
+                            _config.WindowAnimation = value;
+                            _apply();
+                        }), Lang.T("Cómo entran las ventanas en el Dock al minimizarlas y cómo vuelven a salir.",
+                                   "How windows go into the Dock when minimized, and how they come back.")),
+                    Row(Lang.T("Velocidad", "Speed"), Segmented(
+                        [(Lang.T("Rápida", "Fast"), "fast"), (Lang.T("Normal", "Normal"), "normal"), (Lang.T("Lenta", "Slow"), "slow")], _config.AnimationSpeed, value =>
+                        {
+                            _config.AnimationSpeed = value;
+                            _apply();
+                        })));
                 yield return Caption(Lang.T("Volumen", "Volume"));
                 yield return GroupOf(
                     Row(Lang.T("Mostrar el volumen al cambiarlo", "Show the volume when it changes"), Toggle(_config.VolumeHud, on =>
@@ -599,6 +684,83 @@ internal sealed class SettingsWindow : Window
                 Show();
                 _apply();
             }) { IsChecked = action == current }).ToList(), anchor, below: true, alignLeft: true);
+        };
+        return button;
+    }
+
+    /// <summary>Where screenshots go: a button that opens the choices, "Other folder…" among them.</summary>
+    private FrameworkElement SaveToButton()
+    {
+        var text = new TextBlock { Foreground = Text, FontFamily = TextFont, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 150 };
+        var arrow = new TextBlock { Text = "\uE70D", FontFamily = IconFont, FontSize = 9, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 1, 0, 0) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(text);
+        row.Children.Add(arrow);
+        var button = new Border
+        {
+            CornerRadius = new CornerRadius(6),
+            Background = ControlOff,
+            Padding = new Thickness(10, 4, 8, 5),
+            Cursor = Cursors.Hand,
+            Child = row,
+        };
+        void Show() => text.Text = Screenshot.FolderName(_config.ScreenshotSaveTo);
+        Show();
+        void Set(string value)
+        {
+            _config.ScreenshotSaveTo = value;
+            Show();
+            _apply();
+        }
+        button.MouseLeftButtonUp += (_, _) =>
+        {
+            var scale = Screens.Scale;
+            var origin = button.PointToScreen(new Point(0, 0));
+            var anchor = new Rect(origin.X / scale, origin.Y / scale, button.ActualWidth, button.ActualHeight);
+            string[] places = ["desktop", "documents", "pictures", "clipboard"];
+            var entries = places.Select(place => new MenuEntry(Screenshot.FolderName(place), () => Set(place)) { IsChecked = _config.ScreenshotSaveTo == place }).ToList();
+            if (!places.Contains(_config.ScreenshotSaveTo))
+                entries.Add(new MenuEntry(Screenshot.FolderName(_config.ScreenshotSaveTo), () => { }) { IsChecked = true });
+            entries.Add(MenuEntry.Separator());
+            entries.Add(new MenuEntry(Lang.T("Otra carpeta…", "Other folder…"), () =>
+            {
+                var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Lang.T("Elige dónde guardar las capturas", "Choose where screenshots go") };
+                if (dialog.ShowDialog(this) == true) Set(dialog.FolderName);
+            }));
+            DockMenu.Show(entries, anchor, below: true, alignLeft: true);
+        };
+        return button;
+    }
+
+    /// <summary>A button showing the current choice; a click opens a menu with all of them.</summary>
+    private FrameworkElement ChoiceButton((string Label, string Value)[] choices, Func<string> current, Action<string> set)
+    {
+        var text = new TextBlock { Foreground = Text, FontFamily = TextFont, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 150 };
+        var arrow = new TextBlock { Text = "\uE70D", FontFamily = IconFont, FontSize = 9, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 1, 0, 0) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(text);
+        row.Children.Add(arrow);
+        var button = new Border
+        {
+            CornerRadius = new CornerRadius(6),
+            Background = ControlOff,
+            Padding = new Thickness(10, 4, 8, 5),
+            Cursor = Cursors.Hand,
+            Child = row,
+        };
+        void Show() => text.Text = choices.FirstOrDefault(c => c.Value == current()).Label ?? choices[0].Label;
+        Show();
+        button.MouseLeftButtonUp += (_, _) =>
+        {
+            var scale = Screens.Scale;
+            var origin = button.PointToScreen(new Point(0, 0));
+            var anchor = new Rect(origin.X / scale, origin.Y / scale, button.ActualWidth, button.ActualHeight);
+            var entries = choices.Select(c => new MenuEntry(c.Label, () =>
+            {
+                set(c.Value);
+                Show();
+            }) { IsChecked = current() == c.Value }).ToList();
+            DockMenu.Show(entries, anchor, below: true, alignLeft: true);
         };
         return button;
     }

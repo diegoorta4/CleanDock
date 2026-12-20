@@ -31,6 +31,15 @@ public partial class App : Application
 
         AutoStart.FollowMove();
 
+        // The Windows taskbar goes away first thing, before the dock is even built, so it shows as little as possible.
+        var startConfig = DockConfig.Load();
+        if (startConfig.HideTaskbar) Taskbar.Hide();
+        else
+        {
+            try { System.IO.File.Delete(Taskbar.KeepFile); } catch (Exception) { }
+            Taskbar.RestoreFromDisk(); // left on auto-hide at the last shutdown, but no longer wanted
+        }
+
         // Whatever happens, never leave the user without the Windows taskbar, or with a window left invisible mid-genie.
         DispatcherUnhandledException += (_, args) =>
         {
@@ -43,7 +52,12 @@ public partial class App : Application
             RestoreDesktop();
         };
         AppDomain.CurrentDomain.ProcessExit += (_, _) => RestoreDesktop();
-        SessionEnding += (_, _) => RestoreDesktop();
+        SessionEnding += (_, _) =>
+        {
+            // Shutting down with CleanDock set to open at sign-in: the taskbar stays out of sight for the next start.
+            if (AutoStart.IsOn) Taskbar.LeaveForNextLogon();
+            RestoreDesktop();
+        };
 #if STORE
         StorePackage.WatchForRemoval(() => Dispatcher.Invoke(RestoreDesktop));
 #endif
@@ -82,6 +96,7 @@ public partial class App : Application
         Genie.RevealAll();
         TopBar.Unregister();
         Taskbar.Restore();
+        DesktopIcons.Restore();
     }
 
     protected override void OnExit(ExitEventArgs e)

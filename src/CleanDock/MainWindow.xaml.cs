@@ -170,6 +170,10 @@ public partial class MainWindow : Window
             Stacks.Changed += StackChanged;
             WinKey.Tapped += OpenLaunchpad;
             WinKey.TabPressed += OpenMissionControl;
+            WinKey.ScreenshotPressed += Screenshot.Shortcut;
+            Screenshot.Init(() => _config);
+            DesktopStacks.Init(() => _config);
+            DesktopMenu.Init(() => _config);
             LoadConfig();
         }
         _refreshTimer.Start();
@@ -261,6 +265,8 @@ public partial class MainWindow : Window
         Lang.Apply(_config);
         Theme.Apply(_config);
         Genie.Edge = _config.Edge;
+        Genie.Style = _config.WindowAnimation;
+        Genie.Speed = Genie.SpeedOf(_config.AnimationSpeed);
 
         if (_config.HideTaskbar) Taskbar.Hide();
         else Taskbar.Restore();
@@ -268,6 +274,8 @@ public partial class MainWindow : Window
         VolumeHud.Enable(_config.VolumeHud);
         TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, _config.MenuBarOnAllScreens, () => _config, OpenLaunchpad, OpenSettings);
         TopBar.UpdateGlass();
+        DesktopMenu.Enable(_config.DesktopMenu);
+        DesktopStacks.Apply(_config);
 
         _icons.Clear();
         ApplyDockConfig();
@@ -319,7 +327,8 @@ public partial class MainWindow : Window
     {
         WinKey.TakeTap = _config.LaunchpadOnWinKey;
         WinKey.TakeTab = _config.MissionControlOnWinTab;
-        if (_config.LaunchpadOnWinKey || _config.MissionControlOnWinTab) WinKey.Install();
+        WinKey.TakeScreenshots = _config.ScreenshotKeys;
+        if (_config.LaunchpadOnWinKey || _config.MissionControlOnWinTab || _config.ScreenshotKeys) WinKey.Install();
         else WinKey.Uninstall();
         ApplySpotlightKey();
         HotCorners.Apply(() => _config.HotCorners, RunHotCorner);
@@ -746,6 +755,10 @@ public partial class MainWindow : Window
         var button = view.Button;
         button.PreviewMouseLeftButtonDown += (_, _) =>
         {
+            // About to minimize an app in front: its pictures are taken now, on the press, so the click finds
+            // them ready and the animation starts at once.
+            if (view.Item is { IsRunning: true, IsTrash: false } item && item.Windows.Contains(AppWindows.Foreground()) && !AppWindows.IsMinimized(AppWindows.Foreground()))
+                Genie.PrepareMinimize(item.Windows.Where(h => !AppWindows.IsMinimized(h)));
             _pressed = view;
             _pressPoint = MouseDip();
             _dragMoved = false;

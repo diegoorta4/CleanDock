@@ -84,7 +84,7 @@ internal static class Stacks
     }
 
     /// <summary>The first file in front, the next ones peeking out behind it, each turned a little.</summary>
-    private static ImageSource Pile(List<StackFile> top)
+    internal static ImageSource Pile(List<StackFile> top)
     {
         const int size = 256;
         var visual = new DrawingVisual();

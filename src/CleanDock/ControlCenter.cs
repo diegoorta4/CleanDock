@@ -60,7 +60,7 @@ internal static class ControlCenter
         var shortcuts = new Grid();
         shortcuts.ColumnDefinitions.Add(new ColumnDefinition());
         shortcuts.ColumnDefinitions.Add(new ColumnDefinition());
-        var shot = Small("\uE722", Lang.T("Captura", "Screenshot"), () => Open("ms-screenclip:"));
+        var shot = Small("\uE722", Lang.T("Captura", "Screenshot"), Screenshot.OpenBar); // CleanDock's own bar (Windows+Shift+5)
         var cast = Small("\uE7F4", Lang.T("Proyectar", "Cast"), () => Open("ms-settings-connectabledevices:devicediscovery"));
         Grid.SetColumn(cast, 1);
         shortcuts.Children.Add(shot);

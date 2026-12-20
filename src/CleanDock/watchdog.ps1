@@ -20,7 +20,33 @@ if (-not $Detached) {
 
 try { Wait-Process -Id $DockId -ErrorAction Stop } catch { }
 
+# The desktop icons, if the desktop stacks had hidden them (a note beside the taskbar's says so).
+$iconsNote = Join-Path (Split-Path -Parent $StateFile) 'desktop-icons-hidden.txt'
+if (Test-Path -LiteralPath $iconsNote) {
+    Add-Type -Namespace CleanDock -Name Icons -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string name);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd, int cmd);
+
+public static void Show()
+{
+    var view = IntPtr.Zero;
+    var progman = FindWindow("Progman", null);
+    if (progman != IntPtr.Zero) view = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
+    var worker = IntPtr.Zero;
+    while (view == IntPtr.Zero && (worker = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null)) != IntPtr.Zero)
+        view = FindWindowEx(worker, IntPtr.Zero, "SHELLDLL_DefView", null);
+    var list = view == IntPtr.Zero ? IntPtr.Zero : FindWindowEx(view, IntPtr.Zero, "SysListView32", null);
+    if (list != IntPtr.Zero) ShowWindow(list, 8); // SW_SHOWNA
+}
+'@
+    [CleanDock.Icons]::Show()
+    Remove-Item -LiteralPath $iconsNote -ErrorAction SilentlyContinue
+}
+
 if (-not (Test-Path -LiteralPath $StateFile)) { exit } # The dock already restored everything.
+# Left on auto-hide on purpose at shutdown, for the next sign-in.
+if (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $StateFile) 'taskbar-keep.txt')) { exit }
 $saved = 0
 if (-not [int]::TryParse((Get-Content -LiteralPath $StateFile -Raw).Trim(), [ref]$saved)) { exit }
 

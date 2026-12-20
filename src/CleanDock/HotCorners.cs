@@ -109,6 +109,7 @@ internal static class HotCorners
         if (corner is null || _fired || Environment.TickCount64 - _since < HoldMs) return;
         _fired = true;
         if (ButtonDown()) return; // a window dragged into the corner: not this time
+        if (Screenshot.IsBusy) return; // choosing a screenshot: the corners are part of the picture
         var action = _settings().For(corner);
         if (action == "none" || CoveredByFullScreen(p)) return;
         _run(action);

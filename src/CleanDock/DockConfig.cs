@@ -82,6 +82,36 @@ public sealed class DockConfig
     /// <summary>Alt+Space opens Spotlight (apps, settings, files and sums), instead of the window's own menu.</summary>
     public bool SpotlightOnAltSpace { get; set; } = true;
 
+    /// <summary>The Mac's desktop stacks: the desktop's files gathered into piles down the right side (nothing is moved).</summary>
+    public bool DesktopStacks { get; set; }
+
+    /// <summary>How the desktop stacks are grouped: "kind", "modified" or "added" (the date created).</summary>
+    public string DesktopStacksGroupBy { get; set; } = "kind";
+
+    /// <summary>A right-click on the desktop's empty space shows CleanDock's Mac-style menu (Use Stacks, New Folder…).</summary>
+    public bool DesktopMenu { get; set; } = true;
+
+    /// <summary>Windows+Shift+3, 4 and 5 take screenshots, like the Mac's Cmd+Shift+3, 4 and 5.</summary>
+    public bool ScreenshotKeys { get; set; } = true;
+
+    /// <summary>Where screenshots go: "desktop", "documents", "pictures", "clipboard" or a folder's path.</summary>
+    public string ScreenshotSaveTo { get; set; } = "desktop";
+
+    /// <summary>Seconds the screenshot bar waits before taking the picture: 0, 5 or 10.</summary>
+    public int ScreenshotTimer { get; set; }
+
+    /// <summary>What the screenshot bar picks when it opens: "screen", "window" or "area" (the last one used).</summary>
+    public string ScreenshotMode { get; set; } = "area";
+
+    /// <summary>A small picture of the screenshot in the corner for a few seconds, to open it, drag it or delete it.</summary>
+    public bool ScreenshotThumbnail { get; set; } = true;
+
+    /// <summary>Pictures of a window get rounded corners and a soft shadow on a see-through background, like the Mac's.</summary>
+    public bool ScreenshotShadow { get; set; } = true;
+
+    /// <summary>A camera click when a screenshot is taken.</summary>
+    public bool ScreenshotSound { get; set; } = true;
+
     /// <summary>Show the menu bar across the top of the screen.</summary>
     public bool ShowMenuBar { get; set; } = true;
 
@@ -122,6 +152,12 @@ public sealed class DockConfig
 
     /// <summary>The paper-crumpling sound when files are dropped on the Trash.</summary>
     public bool TrashSound { get; set; } = true;
+
+    /// <summary>How windows minimize into the dock and come back: "genie", "scale", "pop", "glide" or "none".</summary>
+    public string WindowAnimation { get; set; } = "genie";
+
+    /// <summary>How fast that animation is: "fast", "normal" or "slow".</summary>
+    public string AnimationSpeed { get; set; } = "normal";
 
     /// <summary>The Mac-style volume overlay when the volume changes (it takes over the volume keys).</summary>
     public bool VolumeHud { get; set; } = true;
@@ -188,6 +224,11 @@ public sealed class DockConfig
             if (config.Theme is not ("dark" or "light" or "auto")) config.Theme = "dark";
             if (config.Language is not ("es" or "en" or "auto")) config.Language = "auto";
             config.Stacks ??= [];
+            config.ScreenshotSaveTo = string.IsNullOrWhiteSpace(config.ScreenshotSaveTo) ? "desktop" : config.ScreenshotSaveTo;
+            if (config.DesktopStacksGroupBy is not ("kind" or "modified" or "added")) config.DesktopStacksGroupBy = "kind";
+            if (config.WindowAnimation is not ("genie" or "scale" or "pop" or "glide" or "none")) config.WindowAnimation = "genie";
+            if (config.AnimationSpeed is not ("fast" or "normal" or "slow")) config.AnimationSpeed = "normal";
+            config.ScreenshotTimer = config.ScreenshotTimer >= 10 ? 10 : config.ScreenshotTimer >= 5 ? 5 : 0;
             config.LaunchpadOrder ??= [];
             config.LaunchpadFolders ??= [];
             config.LaunchpadFolders.RemoveAll(f => f is null || f.Apps is null || f.Apps.Count == 0);

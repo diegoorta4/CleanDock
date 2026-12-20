@@ -21,10 +21,42 @@ namespace CleanDock;
 /// </summary>
 internal static class Genie
 {
-    private const int Strips = 160;
+    /// <summary>Rows of the genie's mesh: each row of the window is stretched exactly to its width there.</summary>
+    private const int Rows = 240;
     private const double MinimizeMs = 480;
     private const double RestoreMs = 420;
     private const double MaxStepMs = 40;
+    /// <summary>After a restore lands, its picture stays over the window this long, then fades: many apps show
+    /// nothing for a few frames once restored, and without it there'd be a blink of desktop.</summary>
+    private const double HoldMs = 100;
+    private const double FadeMs = 120;
+
+    /// <summary>
+    /// The animation: "genie" (the window pours into its icon), "scale" (it shrinks into the icon and fades, like
+    /// Windows 11), "pop" (it sinks back a little and fades), "glide" (it slides toward the dock and fades), or
+    /// "none" (no animation at all, not even Windows' own).
+    /// </summary>
+    public static string Style { get; set; } = "genie";
+
+    /// <summary>How long the animations last: 1 is normal, less is faster.</summary>
+    public static double Speed { get; set; } = 1;
+
+    /// <summary>How long the current style lasts, minimizing or restoring.</summary>
+    private static double Ms(bool restoring) => Speed * (Style switch
+    {
+        "scale" => restoring ? 333 : 250,
+        "pop" => restoring ? 360 : 300,
+        "glide" => restoring ? 380 : 320,
+        _ => restoring ? RestoreMs : MinimizeMs,
+    });
+
+    /// <summary>The speed setting as a factor of the normal length.</summary>
+    public static double SpeedOf(string speed) => speed switch
+    {
+        "fast" => 0.74,
+        "slow" => 1.32,
+        _ => 1,
+    };
 
     /// <summary>A picture of each window taken just before it minimized (used if a fresh one can't be taken).</summary>
     private static readonly Dictionary<IntPtr, (BitmapSource Image, Int32Rect Frame)> Snapshots = [];
@@ -61,14 +93,24 @@ internal static class Genie
         {
             if (idObject != 0 || hwnd == IntPtr.Zero || Busy.Contains(hwnd)) return;
 
-            // Minimized from its own button, which we saw being pressed: pour it into its icon.
-            if (_armed == hwnd && Snapshots.TryGetValue(hwnd, out var shot) && IconFor?.Invoke(hwnd) is { Width: > 0 } icon)
+            // Minimized from its own button, which we saw being pressed: pour it into its icon (with the picture
+            // taken on the press or, if the app wouldn't give one, its live thumbnail).
+            if (_armed == hwnd && Style != "none" && IconFor?.Invoke(hwnd) is { Width: > 0 } icon)
             {
-                Disarm();
-                Busy.Add(hwnd);
-                Start(new Effect(shot.Image, shot.Frame, icon, Reverse: false, MinimizeMs) { OnDone = () => Busy.Remove(hwnd) });
-                return;
+                var effect = Snapshots.TryGetValue(hwnd, out var shot)
+                    ? new Effect(shot.Image, shot.Frame, icon, Reverse: false, Ms(false))
+                    : _armedLive is { } live ? live with { Icon = icon, Milliseconds = Ms(false) } : null;
+                if (effect is not null)
+                {
+                    Disarm();
+                    Busy.Add(hwnd);
+                    NoTransitionsFor(hwnd, effect.Milliseconds + 500);
+                    effect.OnDone = () => Busy.Remove(hwnd);
+                    Start(effect);
+                    return;
+                }
             }
+            if (_armed == hwnd && Style == "none") Disarm(); // Windows' animation stays off for it a moment longer
 
             // Otherwise just keep a picture for restoring it later. Never once it's already minimized: the
             // picture would be a tiny title bar far off screen.
@@ -87,6 +129,7 @@ internal static class Genie
     // animation is switched off, before the button is released and the window minimizes. Then the minimize hook
     // above plays the genie instead. If it doesn't minimize after all, everything goes back after a moment.
     private static IntPtr _armed;
+    private static Effect? _armedLive;
     private static bool _animationOff;
     private static readonly System.Windows.Threading.DispatcherTimer DisarmTimer = new() { Interval = TimeSpan.FromMilliseconds(1500) };
     private static LowLevelMouseProc? _mouseProc; // kept alive: the hook calls it from native code
@@ -119,18 +162,23 @@ internal static class Genie
         if (hwnd == IntPtr.Zero || IsIconic(hwnd) || Busy.Contains(hwnd) || !OnMinimizeButton(hwnd, x, y)) return;
         if (IconFor?.Invoke(hwnd) is not { Width: > 0 }) return;
 
-        // Animation off first: the button may be released any moment.
-        if (!_animationOff) _animationOff = SetSystemAnimation(false);
+        // Windows' animation off first, for this window only (all windows if it won't take it): the button may be
+        // released any moment.
+        if (!NoTransitionsFor(hwnd, 1500) && !_animationOff) _animationOff = SetSystemAnimation(false);
         _armed = hwnd;
+        _armedLive = null;
         DisarmTimer.Stop();
         DisarmTimer.Start();
-        Snapshot(hwnd);
+        if (Style == "none") return;
+        Snapshots.Remove(hwnd);
+        if (Snapshot(hwnd) is null) _armedLive = Live(hwnd, default, Ms(false));
     }
 
     private static void Disarm()
     {
         DisarmTimer.Stop();
         _armed = IntPtr.Zero;
+        _armedLive = null;
         if (_animationOff) SetSystemAnimation(true);
         _animationOff = false;
     }
@@ -172,6 +220,8 @@ internal static class Genie
     {
         foreach (var (hwnd, hidden) in Hidden.ToList()) Reveal(hwnd, hidden);
         Hidden.Clear();
+        foreach (var hwnd in NoTransitions.Keys.ToList()) SetTransitions(hwnd, true);
+        NoTransitions.Clear();
         if (_animationOff) SetSystemAnimation(true);
         _animationOff = false;
     }
@@ -182,10 +232,20 @@ internal static class Genie
     public static void Minimize(IntPtr hwnd, Int32Rect icon)
     {
         if (IsIconic(hwnd) || Busy.Contains(hwnd)) return;
+        if (Style == "none")
+        {
+            WithoutAnimation(hwnd, () => ShowWindow(hwnd, SW_MINIMIZE));
+            return;
+        }
 
         Busy.Add(hwnd);
-        var shot = Snapshot(hwnd);
-        if (shot is null || icon.Width == 0)
+        // The picture taken when the icon was pressed, if it's still that window; else a new one; else, if the app
+        // won't give one, its live thumbnail (drawn by DWM, never blank).
+        var shot = Prepared(hwnd) ?? Snapshot(hwnd);
+        var effect = icon.Width == 0 ? null
+            : shot is { } s ? new Effect(s.Image, s.Frame, icon, Reverse: false, Ms(false))
+            : Live(hwnd, icon, Ms(false));
+        if (effect is null)
         {
             ShowWindow(hwnd, SW_MINIMIZE);
             Busy.Remove(hwnd);
@@ -193,17 +253,53 @@ internal static class Genie
         }
 
         // The picture goes on screen first; then the real window goes away underneath it.
-        Start(new Effect(shot.Value.Image, shot.Value.Frame, icon, Reverse: false, MinimizeMs)
+        effect.OnShown = () => WithoutAnimation(hwnd, () => ShowWindow(hwnd, SW_MINIMIZE), effect.Milliseconds + 500);
+        effect.OnDone = () => Busy.Remove(hwnd);
+        Start(effect);
+    }
+
+    /// <summary>
+    /// Takes the pictures of the windows about to be minimized when the dock icon is pressed (not released), so
+    /// the click finds them ready and the animation starts at once.
+    /// </summary>
+    public static void PrepareMinimize(IEnumerable<IntPtr> windows)
+    {
+        if (Style == "none") return;
+        foreach (var hwnd in windows)
         {
-            OnShown = () => WithoutSystemAnimation(() => ShowWindow(hwnd, SW_MINIMIZE)),
-            OnDone = () => Busy.Remove(hwnd),
-        });
+            if (IsIconic(hwnd) || Busy.Contains(hwnd)) continue;
+            Snapshots.Remove(hwnd);
+            if (Snapshot(hwnd) is not null) PreparedAt[hwnd] = Clock.ElapsedMilliseconds;
+        }
+    }
+
+    private static readonly Dictionary<IntPtr, long> PreparedAt = [];
+
+    /// <summary>The picture taken on the press, if recent and the window hasn't moved or changed size since.</summary>
+    private static (BitmapSource Image, Int32Rect Frame)? Prepared(IntPtr hwnd)
+    {
+        if (!PreparedAt.Remove(hwnd, out var at) || Clock.ElapsedMilliseconds - at > 2000) return null;
+        if (!Snapshots.TryGetValue(hwnd, out var shot) || FrameOf(hwnd) is not { } frame) return null;
+        return frame.X == shot.Frame.X && frame.Y == shot.Frame.Y && Math.Abs(frame.Width - shot.Frame.Width) <= 2 && Math.Abs(frame.Height - shot.Frame.Height) <= 2
+            ? shot : null;
+    }
+
+    /// <summary>An effect drawn from the window's live DWM thumbnail instead of a picture (null if it has no frame).</summary>
+    private static Effect? Live(IntPtr hwnd, Int32Rect icon, double ms)
+    {
+        if (IsIconic(hwnd) || !GetWindowRect(hwnd, out var outer) || FrameOf(hwnd) is not { Width: >= 40, Height: >= 40 } frame) return null;
+        Log($"live thumbnail for {hwnd}");
+        return new Effect(null, frame, icon, Reverse: false, ms)
+        {
+            Source = hwnd,
+            SourceArea = new Int32Rect(frame.X - outer.Left, frame.Y - outer.Top, frame.Width, frame.Height),
+        };
     }
 
     /// <summary>Restores a minimized window out of the icon (screen pixels) and brings it forward.</summary>
     public static void Restore(IntPtr hwnd, Int32Rect icon)
     {
-        if (!IsIconic(hwnd) || Busy.Contains(hwnd) || icon.Width == 0)
+        if (!IsIconic(hwnd) || Busy.Contains(hwnd) || icon.Width == 0 || Style == "none")
         {
             if (!Busy.Contains(hwnd)) RestorePlain(hwnd);
             return;
@@ -220,7 +316,7 @@ internal static class Genie
 
         Busy.Add(hwnd);
         Hidden[hwnd] = hidden;
-        WithoutSystemAnimation(() => ShowWindow(hwnd, SW_RESTORE));
+        WithoutAnimation(hwnd, () => ShowWindow(hwnd, SW_RESTORE));
         Native.ForceForeground(hwnd);
 
         // A fresh picture at its real place; the one from when it minimized if the app can't draw one now.
@@ -245,7 +341,7 @@ internal static class Genie
         }
 
         Snapshots.Remove(hwnd);
-        Start(new Effect(shot.Value.Image, shot.Value.Frame, icon, Reverse: true, RestoreMs)
+        Start(new Effect(shot.Value.Image, shot.Value.Frame, icon, Reverse: true, Ms(true))
         {
             OnDone = () =>
             {
@@ -262,11 +358,11 @@ internal static class Genie
         {
             var target = RestoredFrame(hwnd) is { } t && t.Width == shot.Frame.Width && t.Height == shot.Frame.Height ? t : shot.Frame;
             Busy.Add(hwnd);
-            Start(new Effect(shot.Image, target, icon, Reverse: true, RestoreMs)
+            Start(new Effect(shot.Image, target, icon, Reverse: true, Ms(true))
             {
                 OnDone = () =>
                 {
-                    WithoutSystemAnimation(() => ShowWindow(hwnd, SW_RESTORE));
+                    WithoutAnimation(hwnd, () => ShowWindow(hwnd, SW_RESTORE));
                     Native.ForceForeground(hwnd);
                     Busy.Remove(hwnd);
                 },
@@ -277,7 +373,7 @@ internal static class Genie
         // No picture (minimized before CleanDock started): bring it back behind every other window, take one there,
         // and bring it forward when the effect lands.
         SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        WithoutSystemAnimation(() => ShowWindow(hwnd, SW_SHOWNOACTIVATE));
+        WithoutAnimation(hwnd, () => ShowWindow(hwnd, SW_SHOWNOACTIVATE));
         SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         var fresh = Snapshot(hwnd, keep: false);
         if (fresh is null)
@@ -288,7 +384,7 @@ internal static class Genie
         }
 
         Busy.Add(hwnd);
-        Start(new Effect(fresh.Value.Image, fresh.Value.Frame, icon, Reverse: true, RestoreMs)
+        Start(new Effect(fresh.Value.Image, fresh.Value.Frame, icon, Reverse: true, Ms(true))
         {
             OnDone = () =>
             {
@@ -316,7 +412,11 @@ internal static class Genie
 
     private static void RestorePlain(IntPtr hwnd)
     {
-        if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE);
+        if (IsIconic(hwnd))
+        {
+            if (Style == "none") WithoutAnimation(hwnd, () => ShowWindow(hwnd, SW_RESTORE));
+            else ShowWindow(hwnd, SW_RESTORE);
+        }
         Native.ForceForeground(hwnd);
     }
 
@@ -348,7 +448,7 @@ internal static class Genie
         var old = SelectObject(memory, bitmap);
         try
         {
-            if (!PrintWindow(hwnd, memory, PW_RENDERFULLCONTENT)) return null;
+            if (!PrintWindow(hwnd, memory, PW_RENDERFULLCONTENT)) return keep ? FromScreen(hwnd, frame) : null;
             SelectObject(memory, old);
 
             var crop = new Int32Rect(Math.Max(0, frame.X - outer.Left), Math.Max(0, frame.Y - outer.Top), frame.Width, frame.Height);
@@ -363,7 +463,7 @@ internal static class Genie
                 // Not drawn yet (browsers and Chromium apps drop their picture while minimized for long):
                 // an empty picture would make the effect invisible.
                 Log($"blank snapshot of {hwnd}");
-                return null;
+                return keep ? FromScreen(hwnd, frame) : null;
             }
             var result = ((BitmapSource)image, new Int32Rect(frame.X, frame.Y, crop.Width, crop.Height));
             if (keep) Snapshots[hwnd] = result;
@@ -379,6 +479,28 @@ internal static class Genie
             DeleteDC(memory);
             ReleaseDC(IntPtr.Zero, screen);
         }
+    }
+
+    /// <summary>
+    /// When a window won't draw itself for PrintWindow (an app just opened, a Chromium window that let its picture
+    /// go), but it's right there in front about to be minimized: the picture is taken from the screen instead.
+    /// Only if nothing else covers it (checked at a few points), so the picture is really that window.
+    /// </summary>
+    private static (BitmapSource Image, Int32Rect Frame)? FromScreen(IntPtr hwnd, Int32Rect frame)
+    {
+        if (IsIconic(hwnd) || !IsWindowVisible(hwnd)) return null;
+        for (var i = 1; i <= 3; i++)
+        for (var j = 1; j <= 3; j++)
+        {
+            var point = new POINT { X = frame.X + frame.Width * i / 4, Y = frame.Y + frame.Height * j / 4 };
+            var under = GetAncestor(WindowFromPoint(point), GA_ROOT);
+            if (under != hwnd && !AppWindows.IsOwn(under)) return null; // covered (the dock may sit over it: that's fine)
+        }
+        if (Screenshot.Grab(frame) is not { } image || IsBlank(image)) return null;
+        Log($"snapshot of {hwnd} taken from the screen");
+        var result = (image, frame);
+        Snapshots[hwnd] = result;
+        return result;
     }
 
     /// <summary>
@@ -467,6 +589,50 @@ internal static class Genie
         }
     }
 
+    // Windows' own minimize/restore animation is switched off for just the window being animated
+    // (DWMWA_TRANSITIONS_FORCEDISABLED), and back on a moment later. Only if a window won't take it (apps running
+    // as administrator) is it switched off for all windows, for the length of the call.
+    private static readonly Dictionary<IntPtr, long> NoTransitions = [];
+    private static System.Windows.Threading.DispatcherTimer? _transitionsTimer;
+
+    private static bool SetTransitions(IntPtr hwnd, bool on)
+    {
+        var disabled = on ? 0 : 1;
+        return IsWindow(hwnd) && DwmSetWindowAttribute(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, ref disabled, sizeof(int)) == 0;
+    }
+
+    /// <summary>Switches Windows' animation off for one window for a while. False if the window won't have it.</summary>
+    private static bool NoTransitionsFor(IntPtr hwnd, double ms)
+    {
+        if (!NoTransitions.ContainsKey(hwnd) && !SetTransitions(hwnd, false)) return false;
+        var until = Clock.ElapsedMilliseconds + (long)ms;
+        NoTransitions[hwnd] = NoTransitions.TryGetValue(hwnd, out var old) ? Math.Max(old, until) : until;
+        if (_transitionsTimer is null)
+        {
+            _transitionsTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(200) };
+            _transitionsTimer.Tick += (_, _) =>
+            {
+                var now = Clock.ElapsedMilliseconds;
+                foreach (var (window, end) in NoTransitions.ToList())
+                {
+                    if (end > now || Busy.Contains(window)) continue;
+                    SetTransitions(window, true);
+                    NoTransitions.Remove(window);
+                }
+                if (NoTransitions.Count == 0) _transitionsTimer!.Stop();
+            };
+        }
+        _transitionsTimer.Start();
+        return true;
+    }
+
+    /// <summary>Runs a ShowWindow call with Windows' animation off for that window.</summary>
+    private static void WithoutAnimation(IntPtr hwnd, Action action, double ms = 800)
+    {
+        if (NoTransitionsFor(hwnd, ms)) action();
+        else WithoutSystemAnimation(action);
+    }
+
     /// <summary>Runs a ShowWindow call with Windows' minimize/restore animation off, then puts the setting back.</summary>
     private static void WithoutSystemAnimation(Action action)
     {
@@ -496,56 +662,39 @@ internal static class Genie
 
     // ---------------------------------------------------------------- The effect
 
-    private sealed record Effect(ImageSource Image, Int32Rect Frame, Int32Rect Icon, bool Reverse, double Milliseconds)
+    private sealed record Effect(ImageSource? Image, Int32Rect Frame, Int32Rect Icon, bool Reverse, double Milliseconds)
     {
-        public Action? OnShown { get; init; }
-        public Action? OnDone { get; init; }
+        public Action? OnShown { get; set; }
+        public Action? OnDone { get; set; }
         public int Frames { get; set; }
-        public long LastFrame { get; set; }
+        public double LastFrame { get; set; }
         public double Elapsed { get; set; }
         public double Progress { get; set; }
+        /// <summary>Landed: OnDone has run; a restore's picture may still be held over the window, then fade.</summary>
+        public bool Landed { get; set; }
+        public double TailOpacity { get; set; } = 1;
 
         /// <summary>Which way it pours (the dock's edge when it started).</summary>
-        public DockEdge Edge { get; } = Genie.Edge;
+        public DockEdge Edge { get; init; } = Genie.Edge;
+
+        /// <summary>The animation style when it started.</summary>
+        public string Style { get; init; } = Genie.Style;
 
         /// <summary>
-        /// One brush per strip, each showing its own slice of the picture. Made once: every frame only moves
-        /// rectangles, and the graphics card keeps the one picture.
+        /// Without a picture (Image null): the window whose live DWM thumbnail is drawn instead, and where its frame
+        /// is inside its own window rectangle (thumbnails count from there).
         /// </summary>
-        public ImageBrush[] Slices => _slices ??= MakeSlices(Image, Edge);
-        private ImageBrush[]? _slices;
+        public IntPtr Source { get; init; }
+        public Int32Rect SourceArea { get; init; }
+        public List<IntPtr> Thumbs { get; } = [];
 
-        /// <summary>
-        /// The picture cut into strips across the way it pours, the first being the side farthest from the
-        /// dock: rows from the top for a dock at the bottom, columns from the far side for a side dock.
-        /// </summary>
-        private static ImageBrush[] MakeSlices(ImageSource image, DockEdge edge)
-        {
-            var slices = new ImageBrush[Strips];
-            for (var i = 0; i < Strips; i++)
-            {
-                var slice = new ImageBrush(image)
-                {
-                    Stretch = Stretch.Fill,
-                    ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
-                    Viewbox = edge switch
-                    {
-                        DockEdge.Left => new Rect(1 - (double)(i + 1) / Strips, 0, 1.0 / Strips, 1),
-                        DockEdge.Right => new Rect((double)i / Strips, 0, 1.0 / Strips, 1),
-                        _ => new Rect(0, (double)i / Strips, 1, 1.0 / Strips),
-                    },
-                };
-                // Mipmapped: a big window shrunk to an icon stays smooth instead of grainy.
-                RenderOptions.SetBitmapScalingMode(slice, BitmapScalingMode.HighQuality);
-                RenderOptions.SetCachingHint(slice, CachingHint.Cache);
-                slice.Freeze();
-                slices[i] = slice;
-            }
-            return slices;
-        }
+        /// <summary>The genie's mesh: the picture laid on a strip of rows that the graphics card draws.</summary>
+        public System.Windows.Media.Media3D.GeometryModel3D? Model { get; set; }
+        public ImageBrush? Brush { get; set; }
     }
 
     private static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
+    private static double _lastRenderingTime = -1;
 
     private static void Start(Effect effect)
     {
@@ -554,6 +703,7 @@ internal static class Genie
         Effects.Add(effect);
         _emptyFrames = 0;
         _overlay.Appear();
+        if (effect.Source != IntPtr.Zero) RegisterThumbs(effect, _overlay.Handle);
 
         if (_running) return;
         _running = true;
@@ -562,7 +712,12 @@ internal static class Genie
 
     private static void OnFrame(object? sender, EventArgs e)
     {
-        var now = Clock.ElapsedMilliseconds;
+        // The time of the frame being drawn (when it will be on screen), not when this happens to run: steadier.
+        // WPF may call this more than once for the same frame; only the first counts.
+        var now = e is RenderingEventArgs r ? r.RenderingTime.TotalMilliseconds : Clock.Elapsed.TotalMilliseconds;
+        if (now == _lastRenderingTime) return;
+        _lastRenderingTime = now;
+
         foreach (var effect in Effects.ToList())
         {
             effect.Frames++;
@@ -578,17 +733,33 @@ internal static class Genie
             // Time moves on at most a few frames' worth per frame: after a while idle the first frames can take
             // long (the graphics card waking up, the picture going to it), and a plain clock would then have
             // finished the effect before it was ever seen.
-            if (now - effect.LastFrame > 250) Log($"slow frame: {now - effect.LastFrame} ms");
-            effect.Elapsed += Math.Min(now - effect.LastFrame, MaxStepMs);
+            if (now - effect.LastFrame > 250) Log($"slow frame: {now - effect.LastFrame:0} ms");
+            effect.Elapsed += Math.Max(0, Math.Min(now - effect.LastFrame, MaxStepMs));
             effect.LastFrame = now;
             var t = Math.Min(1, effect.Elapsed / effect.Milliseconds);
-            effect.Progress = effect.Reverse ? 1 - t : t;
+            // "Scale" copies Windows 11: fast out, soft landing (its motion guidance's cubic-bezier(0, 0, 0, 1)).
+            var eased = effect.Style == "scale" ? Bezier(0, 0, 0, 1, t) : t;
+            effect.Progress = effect.Reverse ? 1 - eased : eased;
             if (t < 1) continue;
 
-            Effects.Remove(effect);
-            effect.OnDone?.Invoke();
+            if (!effect.Landed)
+            {
+                effect.Landed = true;
+                effect.OnDone?.Invoke();
+                if (effect.Reverse && effect.Image is not null) continue; // held over the window a moment
+            }
+            else
+            {
+                var tail = effect.Elapsed - effect.Milliseconds;
+                effect.TailOpacity = tail < HoldMs ? 1 : Math.Max(0, 1 - (tail - HoldMs) / FadeMs);
+                if (tail < HoldMs + FadeMs) continue;
+            }
+            Remove(effect);
         }
 
+        if (_overlay is not null)
+            foreach (var effect in Effects)
+                if (effect.Thumbs.Count > 0) UpdateThumbs(effect, _overlay.Bounds);
         _overlay?.InvalidateDrawing();
 
         // When nothing is left, draw one empty frame before hiding, so it never shows a stale picture next time.
@@ -599,33 +770,40 @@ internal static class Genie
         _running = false;
     }
 
-    /// <summary>
-    /// Draws an effect at its current moment (0 = the window, 1 = inside the icon), in overlay DIPs.
-    /// The sides curve in (the bottom first) while the bottom, then the top, slide into the icon.
-    /// </summary>
-    private static void DrawEffect(DrawingContext dc, Effect effect, Point origin, double scale)
+    private static void Remove(Effect effect)
     {
-        // Worked out as if the dock were at the bottom: "down" (u) runs toward the dock, "across" (v) along it.
-        // For a side dock the same shape is turned on its side.
-        var window = new Rect((effect.Frame.X - origin.X) / scale, (effect.Frame.Y - origin.Y) / scale, effect.Frame.Width / scale, effect.Frame.Height / scale);
-        var iconRect = new Rect((effect.Icon.X - origin.X) / scale, (effect.Icon.Y - origin.Y) / scale, effect.Icon.Width / scale, effect.Icon.Height / scale);
-        var edge = effect.Edge;
-        (double Across0, double Across1, double Down0, double Down1) Turn(Rect r) => edge switch
-        {
-            DockEdge.Left => (r.Top, r.Bottom, -r.Right, -r.Left),
-            DockEdge.Right => (r.Top, r.Bottom, r.Left, r.Right),
-            _ => (r.Left, r.Right, r.Top, r.Bottom),
-        };
-        Point OnScreen(double across, double down) => edge switch
-        {
-            DockEdge.Left => new Point(-down, across),
-            DockEdge.Right => new Point(down, across),
-            _ => new Point(across, down),
-        };
-        var (wl, wr, wt, wb) = Turn(window);
-        var (il, ir, it, ib) = Turn(iconRect);
+        Effects.Remove(effect);
+        if (effect.Model is not null) _overlay?.Models.Children.Remove(effect.Model);
+        foreach (var thumb in effect.Thumbs) DwmUnregisterThumbnail(thumb);
+        effect.Thumbs.Clear();
+    }
 
-        var t = effect.Progress;
+    // ---- The shapes, worked out as if the dock were at the bottom: "down" runs toward the dock, "across" along it.
+    // For a side dock the same shape is turned on its side.
+
+    private static (double Across0, double Across1, double Down0, double Down1) Turn(Rect r, DockEdge edge) => edge switch
+    {
+        DockEdge.Left => (r.Top, r.Bottom, -r.Right, -r.Left),
+        DockEdge.Right => (r.Top, r.Bottom, r.Left, r.Right),
+        _ => (r.Left, r.Right, r.Top, r.Bottom),
+    };
+
+    private static Point OnScreen(double across, double down, DockEdge edge) => edge switch
+    {
+        DockEdge.Left => new Point(-down, across),
+        DockEdge.Right => new Point(down, across),
+        _ => new Point(across, down),
+    };
+
+    /// <summary>
+    /// The genie at moment t (0 = the window, 1 = inside the icon): the sides curve in (the side nearest the dock
+    /// first) while the near edge, then the far one, slide into the icon. Returns where the far edge is, how long
+    /// the shape is, its opacity and its sides at any "down" position; null once there's nothing to see.
+    /// </summary>
+    private static (double Top, double Height, double Fade, Func<double, (double Left, double Right)> Sides)? GenieShape(double t, Rect window, Rect icon, DockEdge edge)
+    {
+        var (wl, wr, wt, wb) = Turn(window, edge);
+        var (il, ir, it, ib) = Turn(icon, edge);
         var pinch = Ease(Clamp(t / 0.45));
         var bottomSlide = Ease(Clamp((t - 0.12) / 0.6));
         var topSlide = Ease(Clamp((t - 0.3) / 0.7));
@@ -634,52 +812,323 @@ internal static class Genie
         var height = bottomY - topY;
         var span = Math.Max(1, ib - wt);
         var fade = t > 0.92 ? (1 - t) / 0.08 : 1;
-        if (height < 0.2) return;
-
-        // The sides at a given height: they curve in toward the icon.
-        (double Left, double Right) Sides(double y)
+        if (height < 0.2) return null;
+        return (topY, height, fade, y =>
         {
-            var squeeze = Math.Max(pinch * SmoothStep(Clamp((y - wt) / span)), topSlide);
+            // Smootherstep: the curve of the sides has no kink where it starts or ends.
+            var squeeze = Math.Max(pinch * SmootherStep(Clamp((y - wt) / span)), topSlide);
             return (Lerp(wl, il, squeeze), Lerp(wr, ir, squeeze));
+        });
+    }
+
+    /// <summary>The other styles: where the whole window is drawn, and how opaque, at moment p.</summary>
+    private static (Rect Dest, double Opacity) Simple(string style, Rect w, Rect icon, double p, DockEdge edge)
+    {
+        var q = p * p;
+        var cx = w.X + w.Width / 2;
+        var cy = w.Y + w.Height / 2;
+        switch (style)
+        {
+            case "scale":
+            {
+                // Shrinks to 30 % while its centre travels to the icon, and fades (Windows 11's own minimize).
+                var s = Lerp(1, 0.3, p);
+                var x = Lerp(cx, icon.X + icon.Width / 2, p);
+                var y = Lerp(cy, icon.Y + icon.Height / 2, p);
+                return (new Rect(x - w.Width * s / 2, y - w.Height * s / 2, w.Width * s, w.Height * s), 1 - p);
+            }
+            case "pop":
+            {
+                // Sinks back a little about its centre while it fades.
+                var s = 1 - 0.08 * q;
+                return (new Rect(cx - w.Width * s / 2, cy - w.Height * s / 2, w.Width * s, w.Height * s), 1 - q);
+            }
+            default:
+            {
+                // Glide: slides a little toward the dock while it fades.
+                var d = 0.18 * q;
+                var dx = edge == DockEdge.Left ? -w.Width * d : edge == DockEdge.Right ? w.Width * d : 0;
+                var dy = edge == DockEdge.Bottom ? w.Height * d : 0;
+                return (new Rect(w.X + dx, w.Y + dy, w.Width, w.Height), 1 - q);
+            }
+        }
+    }
+
+    /// <summary>Draws an effect with a picture at its current moment, in overlay DIPs.</summary>
+    private static void DrawEffect(DrawingContext dc, Effect effect, Point origin, double scale)
+    {
+        if (effect.Image is null) return; // drawn by DWM (live thumbnail)
+        var window = new Rect((effect.Frame.X - origin.X) / scale, (effect.Frame.Y - origin.Y) / scale, effect.Frame.Width / scale, effect.Frame.Height / scale);
+        var iconRect = new Rect((effect.Icon.X - origin.X) / scale, (effect.Icon.Y - origin.Y) / scale, effect.Icon.Width / scale, effect.Icon.Height / scale);
+        var edge = effect.Edge;
+
+        if (effect.Style != "genie")
+        {
+            var (dest, opacity) = Simple(effect.Style, window, iconRect, effect.Progress, edge);
+            opacity *= effect.TailOpacity;
+            if (opacity <= 0.003 || dest.Width < 0.5 || dest.Height < 0.5) return;
+            dc.PushOpacity(opacity);
+            dc.DrawImage(effect.Image, dest);
+            dc.Pop();
+            return;
         }
 
-        if (fade < 1) dc.PushOpacity(fade);
-        var top = Sides(topY);
-        for (var i = 0; i < Strips; i++)
+        // The genie is the mesh (UpdateMesh), drawn by the graphics card over this.
+    }
+
+    /// <summary>
+    /// The genie as a mesh of rows, like Lucent's funnel: every row of the picture is stretched to exactly the
+    /// width the shape has there, so the sides are true curves (the graphics card smooths their edges) and the
+    /// picture follows them. Rows crowd where the sides bend most. In overlay DIPs, like DrawEffect.
+    /// </summary>
+    private static void UpdateMesh(Effect effect, Overlay overlay, double scale)
+    {
+        if (effect.Image is null || effect.Style != "genie") return;
+        if (effect.Model is null)
         {
-            // Each strip is a slanted band, its sides joining the next strip's: the edge is one smooth curve
-            // instead of a staircase of little rectangles.
-            var y0 = topY + height * i / Strips;
-            var y1 = topY + height * (i + 1) / Strips;
-            var bottom = Sides(y1);
-            var overlap = i < Strips - 1 ? 0.6 : 0; // a hair of overlap hides the seams between strips
-            if (Math.Max(top.Right - top.Left, bottom.Right - bottom.Left) >= 0.1)
+            var brush = new ImageBrush(effect.Image)
             {
-                var band = new StreamGeometry();
-                using (var g = band.Open())
-                {
-                    g.BeginFigure(OnScreen(top.Left, y0), isFilled: true, isClosed: true);
-                    g.LineTo(OnScreen(top.Right, y0), isStroked: false, isSmoothJoin: false);
-                    g.LineTo(OnScreen(bottom.Right, y1 + overlap), isStroked: false, isSmoothJoin: false);
-                    g.LineTo(OnScreen(bottom.Left, y1 + overlap), isStroked: false, isSmoothJoin: false);
-                }
-                band.Freeze();
-                dc.DrawGeometry(effect.Slices[i], null, band);
+                Stretch = Stretch.Fill,
+                ViewportUnits = BrushMappingMode.Absolute, // texture 0..1 is the whole picture, whatever the mesh
+                Viewport = new Rect(0, 0, 1, 1),
+            };
+            // Mipmapped: a big window squeezed into the neck stays smooth instead of shimmering.
+            RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality);
+            RenderOptions.SetCachingHint(brush, CachingHint.Cache);
+            var material = new System.Windows.Media.Media3D.DiffuseMaterial(brush);
+            var indices = new System.Windows.Media.Int32Collection(Rows * 6);
+            for (var k = 0; k < Rows; k++)
+            {
+                indices.Add(2 * k); indices.Add(2 * k + 1); indices.Add(2 * k + 2);
+                indices.Add(2 * k + 1); indices.Add(2 * k + 3); indices.Add(2 * k + 2);
             }
-            top = bottom;
+            indices.Freeze();
+            effect.Brush = brush;
+            effect.Model = new System.Windows.Media.Media3D.GeometryModel3D
+            {
+                Geometry = new System.Windows.Media.Media3D.MeshGeometry3D { TriangleIndices = indices },
+                Material = material,
+                BackMaterial = material,
+            };
+            overlay.Models.Children.Add(effect.Model);
         }
-        if (fade < 1) dc.Pop();
+
+        var origin = overlay.Origin;
+        var window = new Rect((effect.Frame.X - origin.X) / scale, (effect.Frame.Y - origin.Y) / scale, effect.Frame.Width / scale, effect.Frame.Height / scale);
+        var iconRect = new Rect((effect.Icon.X - origin.X) / scale, (effect.Icon.Y - origin.Y) / scale, effect.Icon.Width / scale, effect.Icon.Height / scale);
+        var edge = effect.Edge;
+        var mesh = (System.Windows.Media.Media3D.MeshGeometry3D)effect.Model.Geometry;
+        if (GenieShape(effect.Progress, window, iconRect, edge) is not { } shape)
+        {
+            effect.Brush!.Opacity = 0;
+            return;
+        }
+        effect.Brush!.Opacity = shape.Fade * effect.TailOpacity;
+
+        var (a0, a1, _, _) = Turn(window, edge);
+        var full = Math.Max(1, a1 - a0);
+        var cuts = StripBounds(Rows, a =>
+        {
+            var (l, r) = shape.Sides(shape.Top + shape.Height * a);
+            return 1 - (r - l) / full;
+        });
+        var positions = new System.Windows.Media.Media3D.Point3DCollection(2 * (Rows + 1));
+        var texture = new PointCollection(2 * (Rows + 1));
+        foreach (var a in cuts)
+        {
+            var y = shape.Top + shape.Height * a;
+            var (l, r) = shape.Sides(y);
+            var p0 = OnScreen(l, y, edge);
+            var p1 = OnScreen(r, y, edge);
+            positions.Add(new System.Windows.Media.Media3D.Point3D(p0.X, -p0.Y, 0));
+            positions.Add(new System.Windows.Media.Media3D.Point3D(p1.X, -p1.Y, 0));
+            // Row a of the picture counts from the side farthest from the dock.
+            switch (edge)
+            {
+                case DockEdge.Left:
+                    texture.Add(new Point(1 - a, 0));
+                    texture.Add(new Point(1 - a, 1));
+                    break;
+                case DockEdge.Right:
+                    texture.Add(new Point(a, 0));
+                    texture.Add(new Point(a, 1));
+                    break;
+                default:
+                    texture.Add(new Point(0, a));
+                    texture.Add(new Point(1, a));
+                    break;
+            }
+        }
+        positions.Freeze();
+        texture.Freeze();
+        mesh.Positions = positions;
+        mesh.TextureCoordinates = texture;
+    }
+
+    // ---- Live thumbnails: when an app won't give a picture of itself, DWM draws the window itself, stretched,
+    // in strips (each a flat rectangle). The strips crowd where the sides curve most, so the curve stays smooth.
+
+    private static void RegisterThumbs(Effect effect, IntPtr overlay)
+    {
+        var down = effect.Edge == DockEdge.Bottom ? effect.Frame.Height : effect.Frame.Width;
+        var count = effect.Style == "genie" ? Math.Clamp(down / 8, 24, 64) : 1;
+        for (var i = 0; i < count; i++)
+        {
+            if (DwmRegisterThumbnail(overlay, effect.Source, out var thumb) != 0) break;
+            effect.Thumbs.Add(thumb);
+        }
+        if (_overlay is not null) UpdateThumbs(effect, _overlay.Bounds);
+    }
+
+    private static void UpdateThumbs(Effect effect, Int32Rect bounds)
+    {
+        var edge = effect.Edge;
+        var window = new Rect(effect.Frame.X, effect.Frame.Y, effect.Frame.Width, effect.Frame.Height);
+        var icon = new Rect(effect.Icon.X, effect.Icon.Y, effect.Icon.Width, effect.Icon.Height);
+        var strips = new List<(double A, double B, Rect Dest)>();
+        double opacity = 0;
+        if (effect.Style != "genie")
+        {
+            var (dest, o) = Simple(effect.Style, window, icon, effect.Progress, edge);
+            strips.Add((0, 1, dest));
+            opacity = o;
+        }
+        else if (GenieShape(effect.Progress, window, icon, edge) is { } shape)
+        {
+            var (a0, a1, _, _) = Turn(window, edge);
+            var full = Math.Max(1, a1 - a0);
+            var n = effect.Thumbs.Count;
+            var cuts = StripBounds(n, a =>
+            {
+                var (l, r) = shape.Sides(shape.Top + shape.Height * a);
+                return 1 - (r - l) / full;
+            });
+            for (var k = 0; k < n; k++)
+            {
+                var (a, b) = (cuts[k], cuts[k + 1]);
+                var y0 = shape.Top + shape.Height * a;
+                var y1 = shape.Top + shape.Height * b;
+                var (l, r) = shape.Sides((y0 + y1) / 2);
+                strips.Add((a, b, new Rect(OnScreen(l, y0, edge), OnScreen(r, y1, edge))));
+            }
+            opacity = shape.Fade;
+        }
+
+        var area = effect.SourceArea;
+        for (var i = 0; i < effect.Thumbs.Count; i++)
+        {
+            var props = new DWM_THUMBNAIL_PROPERTIES { dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_RECTSOURCE | DWM_TNP_OPACITY | DWM_TNP_VISIBLE | DWM_TNP_SOURCECLIENTAREAONLY };
+            if (i >= strips.Count || opacity <= 0.003 || strips[i].Dest.Width < 0.5 || strips[i].Dest.Height < 0.5)
+            {
+                props.dwFlags = DWM_TNP_VISIBLE;
+                props.fVisible = false;
+                DwmUpdateThumbnailProperties(effect.Thumbs[i], ref props);
+                continue;
+            }
+            var (a, b, dest) = strips[i];
+            // DWM draws each stretched thumbnail with a soft edge: every strip but the last runs 1 px into the next
+            // one, so no hairline of desktop shows between them.
+            var seam = b < 1 ? 1 : 0;
+            var d = new RECT
+            {
+                Left = (int)Math.Round(dest.Left - bounds.X),
+                Top = (int)Math.Round(dest.Top - bounds.Y),
+                Right = (int)Math.Round(dest.Right - bounds.X),
+                Bottom = (int)Math.Round(dest.Bottom - bounds.Y),
+            };
+            RECT s;
+            switch (edge)
+            {
+                case DockEdge.Left: // columns from the right (the side farthest from the dock)
+                    s = new RECT { Left = area.X + (int)Math.Round((1 - b) * area.Width) - seam, Top = area.Y, Right = area.X + (int)Math.Round((1 - a) * area.Width), Bottom = area.Y + area.Height };
+                    s.Left = Math.Max(area.X, s.Left);
+                    d.Left -= seam;
+                    break;
+                case DockEdge.Right:
+                    s = new RECT { Left = area.X + (int)Math.Round(a * area.Width), Top = area.Y, Right = Math.Min(area.X + area.Width, area.X + (int)Math.Round(b * area.Width) + seam), Bottom = area.Y + area.Height };
+                    d.Right += seam;
+                    break;
+                default:
+                    s = new RECT { Left = area.X, Top = area.Y + (int)Math.Round(a * area.Height), Right = area.X + area.Width, Bottom = Math.Min(area.Y + area.Height, area.Y + (int)Math.Round(b * area.Height) + seam) };
+                    d.Bottom += seam;
+                    break;
+            }
+            props.rcDestination = d;
+            props.rcSource = s;
+            props.opacity = (byte)Math.Round(255 * Clamp(opacity));
+            props.fVisible = true;
+            props.fSourceClientAreaOnly = false;
+            DwmUpdateThumbnailProperties(effect.Thumbs[i], ref props);
+        }
+    }
+
+    /// <summary>
+    /// Where to cut n strips (n + 1 fractions from 0 to 1): an even share each, plus more where the width changes
+    /// fastest (the waist). pinchAt(a) is how far in the sides are at fraction a (0 = window width).
+    /// </summary>
+    private static double[] StripBounds(int n, Func<double, double> pinchAt)
+    {
+        const int Grid = 256;
+        var cum = new double[Grid + 1];
+        var prev = pinchAt(0);
+        for (var j = 1; j <= Grid; j++)
+        {
+            var next = pinchAt((double)j / Grid);
+            cum[j] = cum[j - 1] + 1.0 / Grid + 2 * Math.Abs(next - prev);
+            prev = next;
+        }
+        var total = cum[Grid];
+        var cuts = new double[n + 1];
+        var g = 0;
+        for (var k = 0; k <= n; k++)
+        {
+            var target = total * k / n;
+            while (g < Grid - 1 && cum[g + 1] < target) g++;
+            var f = Clamp((target - cum[g]) / Math.Max(1e-9, cum[g + 1] - cum[g]));
+            cuts[k] = (g + f) / Grid;
+        }
+        cuts[0] = 0;
+        cuts[n] = 1;
+        return cuts;
     }
 
     private static double Clamp(double v) => Math.Max(0, Math.Min(1, v));
     private static double Lerp(double a, double b, double t) => a + (b - a) * t;
-    private static double SmoothStep(double x) => x * x * (3 - 2 * x);
+    private static double SmootherStep(double x) => x * x * x * (x * (6 * x - 15) + 10);
     private static double Ease(double t) => t < 0.5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2;
+
+    /// <summary>CSS cubic-bezier(x1, y1, x2, y2) at x, solved by halving.</summary>
+    private static double Bezier(double x1, double y1, double x2, double y2, double x)
+    {
+        if (x <= 0 || x >= 1) return Clamp(x);
+        static double At(double t, double a, double b)
+        {
+            var u = 1 - t;
+            return 3 * u * u * t * a + 3 * u * t * t * b + t * t * t;
+        }
+        double lo = 0, hi = 1;
+        for (var i = 0; i < 24; i++)
+        {
+            var mid = (lo + hi) / 2;
+            if (At(mid, x1, x2) < x) lo = mid; else hi = mid;
+        }
+        return At((lo + hi) / 2, y1, y2);
+    }
 
     /// <summary>The see-through window the effect is drawn on: the whole desktop, made once, hidden when idle.</summary>
     private sealed class Overlay : Window
     {
         private readonly Surface _surface = new();
+        private readonly System.Windows.Controls.Viewport3D _viewport = new() { IsHitTestVisible = false, ClipToBounds = false };
+        private readonly System.Windows.Media.Media3D.OrthographicCamera _camera = new()
+        {
+            LookDirection = new System.Windows.Media.Media3D.Vector3D(0, 0, -1),
+            UpDirection = new System.Windows.Media.Media3D.Vector3D(0, 1, 0),
+            NearPlaneDistance = 1,
+            FarPlaneDistance = 1000,
+        };
+        /// <summary>The genie meshes, lit flat so the picture keeps its colors.</summary>
+        public System.Windows.Media.Media3D.Model3DGroup Models { get; } = new();
         private IntPtr _hwnd;
         private Int32Rect _bounds;
 
@@ -692,8 +1141,17 @@ internal static class Genie
             ShowInTaskbar = false;
             ShowActivated = false;
             Topmost = true;
-            Content = _surface;
+            Models.Children.Add(new System.Windows.Media.Media3D.AmbientLight(Colors.White));
+            _viewport.Camera = _camera;
+            _viewport.Children.Add(new System.Windows.Media.Media3D.ModelVisual3D { Content = Models });
+            RenderOptions.SetBitmapScalingMode(_viewport, BitmapScalingMode.HighQuality);
+            RenderOptions.SetEdgeMode(_viewport, EdgeMode.Unspecified); // smoothed edges
+            var layers = new System.Windows.Controls.Grid();
+            layers.Children.Add(_surface);
+            layers.Children.Add(_viewport);
+            Content = layers;
             Title = "CleanDock genie";
+            RenderOptions.SetBitmapScalingMode(_surface, BitmapScalingMode.HighQuality);
 
             SourceInitialized += (_, _) =>
             {
@@ -718,6 +1176,8 @@ internal static class Genie
         }
 
         public Point Origin => new(_bounds.X, _bounds.Y);
+        public Int32Rect Bounds => _bounds;
+        public IntPtr Handle => _hwnd;
 
         public void Appear()
         {
@@ -734,13 +1194,23 @@ internal static class Genie
 
         public void Disappear() => Hide();
 
-        public void InvalidateDrawing() => _surface.InvalidateVisual();
+        public void InvalidateDrawing()
+        {
+            // The meshes are in DIPs from the overlay's top left, y pointing up in 3D.
+            var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            var width = _bounds.Width / scale;
+            var height = _bounds.Height / scale;
+            _camera.Width = width;
+            _camera.Position = new System.Windows.Media.Media3D.Point3D(width / 2, -height / 2, 10);
+            foreach (var effect in Effects) UpdateMesh(effect, this, scale);
+            _surface.InvalidateVisual();
+        }
 
         private sealed class Surface : FrameworkElement
         {
             protected override void OnRender(DrawingContext dc)
             {
-                if (Parent is not Overlay window) return;
+                if (_overlay is not { } window) return;
                 var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
                 foreach (var effect in Effects) DrawEffect(dc, effect, window.Origin, scale);
             }
@@ -756,6 +1226,28 @@ internal static class Genie
     private static readonly IntPtr HWND_BOTTOM = new(1);
     private const uint PW_RENDERFULLCONTENT = 2;
     private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+    private const int DWMWA_TRANSITIONS_FORCEDISABLED = 3;
+    private const int DWM_TNP_RECTDESTINATION = 0x1, DWM_TNP_RECTSOURCE = 0x2, DWM_TNP_OPACITY = 0x4, DWM_TNP_VISIBLE = 0x8, DWM_TNP_SOURCECLIENTAREAONLY = 0x10;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DWM_THUMBNAIL_PROPERTIES
+    {
+        public int dwFlags;
+        public RECT rcDestination;
+        public RECT rcSource;
+        public byte opacity;
+        [MarshalAs(UnmanagedType.Bool)] public bool fVisible;
+        [MarshalAs(UnmanagedType.Bool)] public bool fSourceClientAreaOnly;
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmRegisterThumbnail(IntPtr destination, IntPtr source, out IntPtr thumbnail);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmUnregisterThumbnail(IntPtr thumbnail);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmUpdateThumbnailProperties(IntPtr thumbnail, ref DWM_THUMBNAIL_PROPERTIES properties);
     private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     private const int DWMWA_BORDER_COLOR = 34;
     private const int DWMWCP_DONOTROUND = 1;
@@ -902,6 +1394,9 @@ internal static class Genie
 
     [DllImport("user32.dll")]
     private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
 
     [DllImport("user32.dll")]
     private static extern bool IsWindow(IntPtr hWnd);

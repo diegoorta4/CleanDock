@@ -673,7 +673,7 @@ internal sealed class TopBar : Window
     }
 
     /// <summary>The top-level window that holds the desktop icons (Progman, or a WorkerW on some setups).</summary>
-    private static IntPtr DesktopWindow()
+    internal static IntPtr DesktopWindow()
     {
         var progman = FindWindow("Progman", null);
         if (progman != IntPtr.Zero && FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return progman;

@@ -35,7 +35,7 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 
 ## Riesgos que conviene saber
 
-- **La palabra «Mac».** Las fichas usan «Mac-style» y llevan la aclaración de que macOS es una marca de Apple y CleanDock no tiene relación con Apple. Si la Store lo rechaza por propiedad intelectual, se quitan «Mac» y «macOS» de los textos y de las palabras clave.
+- **La palabra «Mac» y otras marcas.** El 20/12/2026 la primera certificación falló por «10.1.4.3 App Quality – Description» («una descripción clara y sobre tu app»): la ficha hablaba del Mac, de macOS y de Apple, y usaba «Launchpad» y «efecto genio», nombres de Apple. Se reescribió sin ellos: «lanzador de apps» y «animación al minimizar». No volver a ponerlos en la ficha (sí pueden seguir dentro de la app).
 - **Cambios en el sistema por defecto.** Al abrirse, CleanDock oculta la barra de tareas de Windows y la tecla Windows abre el Launchpad, porque las dos opciones vienen activadas. La política pide no hacer cambios inesperados. Ambas cosas están explicadas en la ficha y en las notas para la certificación, y se deshacen al salir. Si la rechazan por esto, la solución es que la versión de la Store empiece con las dos opciones apagadas.
 - **El vigilante usa PowerShell.** En el paquete, Task Manager cierra todas las copias de CleanDock.exe a la vez (también una lanzada desde fuera, porque Windows la mete en el paquete), así que el vigilante es `watchdog.ps1` ejecutado con Windows PowerShell, que no es del paquete. Probado: tras cerrar todos los procesos del paquete, la barra volvió con su ajuste. Un revisor o un antivirus podría ver con recelo un PowerShell oculto; está explicado en las notas para la certificación.
 - **Actualizaciones.** Windows no actualiza un paquete mientras la app está abierta; espera a que se cierre. Si se desinstala con CleanDock abierto, la app intenta devolver la barra de Windows antes de cerrarse, pero eso solo se puede probar con el paquete instalado.
@@ -50,29 +50,29 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 
 **Short description** (shown at the top):
 
-> A Mac-style dock and menu bar for Windows 11: magnifying icons, the genie effect, a Launchpad on the Windows key and frosted glass.
+> A dock and a menu bar for Windows 11. Pinned and open apps sit on frosted glass, icons magnify under the mouse, windows animate into the dock, and a full-screen app launcher opens with the Windows key.
 
 **Description:**
 
-> CleanDock gives your Windows desktop the calm, clean look of a Mac: a glass dock that magnifies under your mouse, a slim menu bar on top and a Launchpad on the Windows key. It keeps working the Windows way.
+> CleanDock replaces the Windows taskbar with a glass dock at the bottom of the screen and a slim menu bar at the top, for a calmer and tidier desktop.
 >
 > THE DOCK
 > • Your pinned apps and the ones that are open, each with a dot underneath, on frosted glass with rounded corners.
 > • Icons grow under the mouse, bounce while an app opens, and slide in and out as apps come and go.
 > • Click an app to bring all its windows to the front; click again to minimize them.
-> • The genie effect: windows pour into their icon when they minimize and flow back out, even with the window's own minimize button.
+> • Minimize animation: windows flow into their dock icon when they minimize and flow back out when they restore, also with the window's own minimize button.
 > • Live thumbnails when an app has several windows.
-> • A Trash at the end, so your desktop can stay clean: drop files on it to send them to the Recycle Bin.
+> • A Trash at the end of the dock: drop files on it to send them to the Recycle Bin.
 > • At the bottom, left or right of the screen, with auto-hide if you like.
 >
 > THE MENU BAR
-> • The app in front, Wi-Fi, volume, battery, search and the clock.
-> • Sleep, restart, shut down or lock from the logo menu, with a clean confirmation.
-> • It can live on the desktop only, under your windows.
+> • The name of the app in front, Wi-Fi, volume, battery, search and the clock.
+> • Sleep, restart, shut down or lock from the logo menu, each with a confirmation.
+> • It can stay on the desktop only, under your windows.
 >
 > AND MORE
-> • Launchpad: press the Windows key for all your apps in pages, with instant search. Shortcuts like Win+E keep working.
-> • A Mac-style volume overlay when the volume changes.
+> • App launcher: press the Windows key to see all your apps in pages, with instant search. Shortcuts like Win+E keep working.
+> • A clean volume overlay when the volume changes.
 > • Light, dark or automatic theme, adjustable transparency and blur.
 > • English and Spanish.
 >
@@ -83,22 +83,20 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 > No accounts, no ads, no tracking. CleanDock never connects to the internet.
 >
 > To quit, right-click the edge of the dock and choose Quit CleanDock. All the options are in CleanDock Settings.
->
-> macOS is a trademark of Apple Inc. CleanDock is an independent app and is not affiliated with Apple.
 
 **What's new in this version:**
 
-> A Trash in the dock (drop files on it, with a little hop and a crumple sound you can turn off), an option to hide the Recycle Bin from the desktop, and a Mac-style volume overlay.
+> A Trash in the dock (drop files on it, with a little hop and a crumple sound you can turn off), an option to hide the Recycle Bin from the desktop, and a volume overlay.
 
 **Product features** (one per line):
 
-> Mac-style dock with magnification
-> Genie effect when windows minimize and restore
+> Dock with magnifying icons
+> Minimize and restore animation into the dock
 > Menu bar with Wi-Fi, volume, battery, search and clock
-> Launchpad on the Windows key with instant search
+> Full-screen app launcher on the Windows key, with instant search
 > Live window thumbnails
 > Trash in the dock
-> Mac-style volume overlay
+> Volume overlay
 > Light, dark and automatic themes with frosted glass
 > Dock at the bottom, left or right, with auto-hide
 > Gives the Windows taskbar back when it closes
@@ -106,12 +104,12 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 
 **Keywords** (max. 7):
 
-> dock, mac dock, menu bar, launchpad, taskbar replacement, genie effect, desktop customization
+> dock, taskbar replacement, menu bar, app launcher, desktop customization, windows 11 dock, frosted glass
 
 **Screenshots** (`listing/screenshots/en`, in this order), with captions:
 
-1. `1-genie.png` — The genie effect, as windows pour into the dock
-2. `2-launchpad.png` — Launchpad on the Windows key
+1. `1-genie.png` — Windows flow into the dock when they minimize
+2. `2-launchpad.png` — All your apps on the Windows key
 3. `3-settings-dark.png` — Settings, in the dark theme
 4. `4-settings-light.png` — And in the light theme
 
@@ -121,29 +119,29 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 
 **Descripción breve:**
 
-> Un dock y una barra de menú estilo Mac para Windows 11: iconos que se amplían, el efecto genio, un Launchpad con la tecla Windows y cristal difuminado.
+> Un dock y una barra de menú para Windows 11. Tus apps fijadas y abiertas sobre cristal difuminado, iconos que se amplían bajo el ratón, ventanas que se animan hacia el dock y un lanzador de apps a pantalla completa con la tecla Windows.
 
 **Descripción:**
 
-> CleanDock le da a tu escritorio de Windows el aire tranquilo y limpio de un Mac: un dock de cristal que se amplía bajo el ratón, una barra de menú fina arriba y un Launchpad con la tecla Windows. Y sigue funcionando a la manera de Windows.
+> CleanDock sustituye la barra de tareas de Windows por un dock de cristal abajo y una barra de menú fina arriba, para un escritorio más tranquilo y ordenado.
 >
 > EL DOCK
 > • Tus apps fijadas y las que están abiertas, cada una con un punto debajo, sobre cristal difuminado con esquinas redondeadas.
 > • Los iconos crecen bajo el ratón, rebotan mientras se abre una app y entran y salen deslizándose cuando las apps se abren y se cierran.
 > • Clic en una app para traer todas sus ventanas al frente; otro clic para minimizarlas.
-> • El efecto genio: las ventanas se vierten en su icono al minimizarse y vuelven a salir, también con el botón de minimizar de la propia ventana.
+> • Animación al minimizar: las ventanas se vierten en su icono del dock al minimizarse y vuelven a salir al restaurarse, también con el botón de minimizar de la propia ventana.
 > • Miniaturas en directo cuando una app tiene varias ventanas.
-> • Una papelera al final, para que el escritorio quede limpio: suelta archivos encima para mandarlos a la papelera.
+> • Una papelera al final del dock: suelta archivos encima para mandarlos a la papelera.
 > • Abajo, a la izquierda o a la derecha de la pantalla, y se puede ocultar solo.
 >
 > LA BARRA DE MENÚ
-> • La app de delante, el wifi, el volumen, la batería, el buscador y la hora.
-> • Suspender, reiniciar, apagar o bloquear desde el menú del logo, con una confirmación limpia.
+> • El nombre de la app de delante, el wifi, el volumen, la batería, el buscador y la hora.
+> • Suspender, reiniciar, apagar o bloquear desde el menú del logo, siempre con confirmación.
 > • Puede quedarse solo en el escritorio, debajo de las ventanas.
 >
 > Y ADEMÁS
-> • Launchpad: pulsa la tecla Windows y salen todas tus apps por páginas, con buscador instantáneo. Los atajos como Win+E siguen funcionando.
-> • Un aviso de volumen como el del Mac cuando cambia el volumen.
+> • Lanzador de apps: pulsa la tecla Windows y salen todas tus apps por páginas, con buscador instantáneo. Los atajos como Win+E siguen funcionando.
+> • Un aviso de volumen limpio cuando cambia el volumen.
 > • Tema claro, oscuro o automático, con transparencia y difuminado a tu gusto.
 > • En español e inglés.
 >
@@ -154,22 +152,20 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 > Sin cuentas, sin anuncios, sin seguimiento. CleanDock nunca se conecta a internet.
 >
 > Para salir, clic derecho en el borde del dock › Salir de CleanDock. Todas las opciones están en Configuración de CleanDock.
->
-> macOS es una marca de Apple Inc. CleanDock es una app independiente y no tiene relación con Apple.
 
 **Novedades de esta versión:**
 
-> Una papelera en el dock (suelta archivos encima, con un saltito y un sonido de papel arrugado que se puede quitar), una opción para ocultar la papelera del escritorio y un aviso de volumen como el del Mac.
+> Una papelera en el dock (suelta archivos encima, con un saltito y un sonido de papel arrugado que se puede quitar), una opción para ocultar la papelera del escritorio y un aviso de volumen.
 
 **Características del producto:**
 
-> Dock estilo Mac con efecto lupa
-> Efecto genio al minimizar y restaurar ventanas
+> Dock con iconos que se amplían
+> Animación al minimizar y restaurar hacia el dock
 > Barra de menú con wifi, volumen, batería, buscador y hora
-> Launchpad con la tecla Windows y buscador instantáneo
+> Lanzador de apps a pantalla completa con la tecla Windows y buscador instantáneo
 > Miniaturas de las ventanas en directo
 > Papelera en el dock
-> Aviso de volumen estilo Mac
+> Aviso de volumen
 > Temas claro, oscuro y automático con cristal difuminado
 > Dock abajo, a la izquierda o a la derecha, con ocultación automática
 > Devuelve la barra de tareas de Windows al cerrarse
@@ -177,13 +173,13 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 
 **Palabras clave:**
 
-> dock, dock mac, barra de menú, launchpad, barra de tareas, efecto genio, personalizar escritorio
+> dock, sustituir barra de tareas, barra de menú, lanzador de apps, personalizar escritorio, dock windows 11, cristal difuminado
 
 **Capturas** (`listing/screenshots/es`, en este orden), con su texto:
 
 1. `1-hero.png` — El escritorio con CleanDock y su configuración
-2. `2-genie.png` — El efecto genio, con las ventanas vertiéndose en el dock
-3. `3-launchpad.png` — El Launchpad con la tecla Windows
+2. `2-genie.png` — Las ventanas se vierten en el dock al minimizarse
+3. `3-launchpad.png` — Todas tus apps con la tecla Windows
 4. `4-settings-dark.png` — La configuración, en el tema oscuro
 5. `5-settings-light.png` — Y en el tema claro
 

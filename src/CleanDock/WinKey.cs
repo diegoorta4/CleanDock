@@ -26,9 +26,17 @@ internal static class WinKey
     /// <summary>Raised, on CleanDock's main thread, for Windows+Tab (taken from Windows' Task View).</summary>
     public static event Action? TabPressed;
 
-    /// <summary>What the hook takes over: the Windows key on its own, and Windows+Tab.</summary>
+    /// <summary>What the hook takes over: the Windows key on its own, Windows+Tab and the screenshot keys.</summary>
     public static bool TakeTap { get; set; } = true;
     public static bool TakeTab { get; set; }
+
+    /// <summary>Raised, on CleanDock's main thread, for Windows+Shift+3, 4 or 5 (the digit), and whether Ctrl was held too.</summary>
+    public static event Action<int, bool>? ScreenshotPressed;
+
+    /// <summary>Whether Windows+Shift+3, 4 and 5 are taken for screenshots (the Mac's Cmd+Shift+3, 4 and 5).</summary>
+    public static bool TakeScreenshots { get; set; }
+
+    private static uint _shotKeyDown; // the digit held now, so its key repeat doesn't take a picture again
 
     private static bool _tabDown;
     private static bool _coverWin; // a shortcut of ours was taken: Windows must not open Start when the key goes up
@@ -76,6 +84,21 @@ internal static class WinKey
                     _coverWin = true;
                     return (IntPtr)1;
                 }
+                else if (key.vkCode is VK_3 or VK_4 or VK_5 && _winDown && TakeScreenshots && (down || up)
+                         && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0)
+                {
+                    // Windows+Shift+digit normally opens another copy of a taskbar app: taken, Windows never sees it.
+                    if (down && _shotKeyDown != key.vkCode)
+                    {
+                        var digit = (int)(key.vkCode - '0');
+                        var ctrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+                        Application.Current.Dispatcher.BeginInvoke(() => ScreenshotPressed?.Invoke(digit, ctrl));
+                    }
+                    _shotKeyDown = down ? key.vkCode : 0;
+                    _usedInShortcut = true;
+                    _coverWin = true;
+                    return (IntPtr)1;
+                }
                 else if (!isWin && down && _winDown)
                 {
                     _usedInShortcut = true;
@@ -106,6 +129,11 @@ internal static class WinKey
     private const uint VK_LWIN = 0x5B;
     private const uint VK_RWIN = 0x5C;
     private const uint VK_TAB = 0x09;
+    private const uint VK_3 = 0x33;
+    private const uint VK_4 = 0x34;
+    private const uint VK_5 = 0x35;
+    private const int VK_SHIFT = 0x10;
+    private const int VK_CONTROL = 0x11;
     private const byte VK_UNASSIGNED = 0xE8;
     private const uint KEYEVENTF_KEYUP = 0x0002;
     private const uint LLKHF_INJECTED = 0x10;
@@ -133,6 +161,9 @@ internal static class WinKey
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr GetModuleHandle(string? moduleName);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int key);
 
     [DllImport("user32.dll")]
     private static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extraInfo);

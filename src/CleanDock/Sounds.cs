@@ -19,6 +19,50 @@ internal static class Sounds
         PlaySound(_crumple, IntPtr.Zero, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
     }
 
+    private static byte[]? _shutter;
+
+    /// <summary>A camera's click, for screenshots.</summary>
+    public static void Shutter()
+    {
+        _shutter ??= MakeShutter();
+        PlaySound(_shutter, IntPtr.Zero, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+    }
+
+    /// <summary>
+    /// A small mechanical shutter, about a sixth of a second: the curtain opening and, a moment later, closing.
+    /// Each is a short, bright tick (a burst of noise and a quickly fading ring) with a soft clack under it.
+    /// </summary>
+    private static byte[] MakeShutter()
+    {
+        var random = new Random(11);
+        var length = (int)(Rate * 0.17);
+        var samples = new double[length];
+
+        void Tick(double at, double loudness, double ring)
+        {
+            var start = (int)(at * Rate);
+            for (var i = 0; start + i < length; i++)
+            {
+                var t = i / (double)Rate;
+                var noise = (random.NextDouble() * 2 - 1) * Math.Exp(-t / 0.0035);
+                var tone = Math.Sin(2 * Math.PI * ring * t) * Math.Exp(-t / 0.006);
+                var clack = Math.Sin(2 * Math.PI * 420 * t) * Math.Exp(-t / 0.012) * 0.5;
+                samples[start + i] += loudness * (noise * 0.8 + tone * 0.55 + clack);
+            }
+        }
+
+        Tick(0.004, 1.0, 2600);
+        Tick(0.072, 0.75, 2100);
+
+        var peak = samples.Max(Math.Abs);
+        for (var i = 0; i < length; i++)
+        {
+            var edge = Math.Min(1, (length - i) / (Rate * 0.03));
+            samples[i] = samples[i] / peak * 0.5 * edge;
+        }
+        return Wave(samples);
+    }
+
     /// <summary>
     /// Two squeezes of a sheet of paper, about half a second: many short, bright crackles of noise, thicker in
     /// the middle of each squeeze, over a soft rustle. A fixed seed makes it sound the same every time.

@@ -90,6 +90,7 @@ internal static class Watchdog
         }
 
         Taskbar.RestoreFromDisk();
+        DesktopIcons.Restore(); // only if the desktop stacks had hidden them
         RestoreMinimizeAnimation();
     }
 
