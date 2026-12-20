@@ -59,8 +59,27 @@ internal static class AppCatalog
 
     public static ImageSource? Icon(LaunchApp app)
     {
-        if (!Icons.TryGetValue(app.Id, out var icon)) Icons[app.Id] = icon = Shell.GetIcon(app.Target);
+        if (!Icons.TryGetValue(app.Id, out var icon)) Icons[app.Id] = icon = Shrink(Shell.GetIcon(app.Target));
         return icon;
+    }
+
+    /// <summary>
+    /// Kept at the size the Launchpad shows them (96 DIPs, a little more while dragged), not the 256 px Windows
+    /// gives: a quarter of the memory for every installed app. Shrunk smoothly from the large one, so the edges
+    /// stay clean (asking Windows for a small icon gives rough ones).
+    /// </summary>
+    private static ImageSource? Shrink(System.Windows.Media.Imaging.BitmapSource? icon)
+    {
+        if (icon is null) return null;
+        var size = (int)Math.Ceiling(108 * Screens.Scale);
+        if (icon.PixelWidth <= size) return icon;
+        var visual = new System.Windows.Media.DrawingVisual();
+        System.Windows.Media.RenderOptions.SetBitmapScalingMode(visual, System.Windows.Media.BitmapScalingMode.HighQuality);
+        using (var dc = visual.RenderOpen()) dc.DrawImage(icon, new System.Windows.Rect(0, 0, size, size * (double)icon.PixelHeight / icon.PixelWidth));
+        var small = new System.Windows.Media.Imaging.RenderTargetBitmap(size, (int)Math.Ceiling(size * (double)icon.PixelHeight / icon.PixelWidth), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        small.Render(visual);
+        small.Freeze();
+        return small;
     }
 
     /// <summary>Loads the list and, a few at a time while CleanDock is idle, every icon, so the Launchpad opens at once.</summary>

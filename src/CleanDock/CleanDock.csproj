@@ -15,6 +15,8 @@
     <RootNamespace>CleanDock</RootNamespace>
     <Product>CleanDock</Product>
     <Version>1.10.0</Version>
+    <!-- A dock that sits idle most of the time: no background collector thread, and a heap kept small. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <ApplicationIcon>CleanDock.ico</ApplicationIcon>
     <Description>A macOS-style dock and menu bar for Windows 11</Description>
   </PropertyGroup>
@@ -28,4 +30,8 @@
     <None Update="watchdog.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="'$(Store)' == 'true'" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The collector works a little harder to keep the heap compact (CleanDock allocates little once started). -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
 </Project>

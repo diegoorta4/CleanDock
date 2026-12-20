@@ -342,7 +342,7 @@ internal sealed class ForceQuit : Window
             try
             {
                 using var process = Process.GetProcessById(pid);
-                process.Kill();
+                process.Kill(entireProcessTree: true); // browsers and the like: their helper processes too
             }
             catch (ArgumentException)
             {
@@ -395,6 +395,9 @@ internal sealed class ForceQuit : Window
     private static int RealProcessOf(IntPtr hwnd)
     {
         var pid = ProcessOf(hwnd);
+        // Only Store apps are framed. Other apps' windows hold windows of their own helper processes too (a
+        // Chromium browser's graphics process): ending that one instead of the app did nothing visible.
+        if (!IsFrameHost(pid)) return pid;
         var inner = 0;
         EnumChildWindows(hwnd, (child, _) =>
         {
@@ -415,6 +418,19 @@ internal sealed class ForceQuit : Window
             return 0;
         }
         return pid;
+    }
+
+    private static bool IsFrameHost(int pid)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return process.ProcessName.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     private delegate bool EnumProc(IntPtr hwnd, IntPtr data);

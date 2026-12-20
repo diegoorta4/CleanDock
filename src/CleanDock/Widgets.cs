@@ -894,6 +894,7 @@ internal static class MusicWidget
         title.TextWrapping = TextWrapping.NoWrap;
 
         GlobalSystemMediaTransportControlsSession? session = null;
+        var shownSong = "";
         var play = Button("\uE768", small ? 30 : 36, () => session?.TryTogglePlayPauseAsync());
         var playGlyph = (TextBlock)play.Child;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
@@ -950,13 +951,20 @@ internal static class MusicWidget
                     title.Text = Lang.T("Nada en reproducción", "Not Playing");
                     artist.Text = "";
                     art.Source = null;
+                    shownSong = "";
                     playGlyph.Text = "\uE768";
                     return;
                 }
                 var props = await session.TryGetMediaPropertiesAsync();
                 title.Text = string.IsNullOrWhiteSpace(props.Title) ? Lang.T("Nada en reproducción", "Not Playing") : props.Title;
                 artist.Text = props.Artist ?? "";
-                art.Source = props.Thumbnail is null ? null : await Picture(props.Thumbnail);
+                // The cover only when the song changes: decoding it every couple of seconds wasted memory.
+                var song = session.SourceAppUserModelId + "|" + props.Title + "|" + props.Artist;
+                if (song != shownSong)
+                {
+                    shownSong = song;
+                    art.Source = props.Thumbnail is null ? null : await Picture(props.Thumbnail);
+                }
                 playGlyph.Text = session.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing ? "\uE769" : "\uE768";
             }
             catch (Exception)

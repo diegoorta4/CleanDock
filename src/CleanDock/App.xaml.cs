@@ -74,6 +74,9 @@ public partial class App : Application
 
         // Read the installed apps and their icons in spare moments, so the Launchpad opens at once.
         AppCatalog.WarmUp(Dispatcher);
+
+        // Memory used by big windows goes back to Windows when they close.
+        Memory.Watch();
     }
 
     /// <summary>Notes what went wrong in %AppData%\CleanDock\error.log, so a crash can be looked into.</summary>

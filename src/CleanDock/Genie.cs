@@ -60,6 +60,21 @@ internal static class Genie
 
     /// <summary>A picture of each window taken just before it minimized (used if a fresh one can't be taken).</summary>
     private static readonly Dictionary<IntPtr, (BitmapSource Image, Int32Rect Frame)> Snapshots = [];
+    /// <summary>The order they were taken in: only the last few are kept (each is a whole window, megabytes).</summary>
+    private static readonly List<IntPtr> SnapshotOrder = [];
+    private const int SnapshotsKept = 6;
+
+    private static void Keep(IntPtr hwnd, (BitmapSource Image, Int32Rect Frame) shot)
+    {
+        Snapshots[hwnd] = shot;
+        SnapshotOrder.Remove(hwnd);
+        SnapshotOrder.Add(hwnd);
+        while (SnapshotOrder.Count > SnapshotsKept)
+        {
+            Snapshots.Remove(SnapshotOrder[0]);
+            SnapshotOrder.RemoveAt(0);
+        }
+    }
     /// <summary>Windows made invisible while they pour out, with how to put them back.</summary>
     private static readonly Dictionary<IntPtr, HiddenWindow> Hidden = [];
     /// <summary>Windows in the middle of an effect: the minimize hook leaves them alone.</summary>
@@ -432,7 +447,11 @@ internal static class Genie
 
     private static (BitmapSource Image, Int32Rect Frame)? Snapshot(IntPtr hwnd, bool keep = true)
     {
-        foreach (var gone in Snapshots.Keys.Where(k => !IsWindow(k)).ToList()) Snapshots.Remove(gone);
+        foreach (var gone in Snapshots.Keys.Where(k => !IsWindow(k)).ToList())
+        {
+            Snapshots.Remove(gone);
+            SnapshotOrder.Remove(gone);
+        }
 
         // PrintWindow waits for the app to draw: never ask a frozen one, or the dock would freeze too.
         if (IsIconic(hwnd) || IsHungAppWindow(hwnd) || !GetWindowRect(hwnd, out var outer) || FrameOf(hwnd) is not { } frame)
@@ -466,7 +485,7 @@ internal static class Genie
                 return keep ? FromScreen(hwnd, frame) : null;
             }
             var result = ((BitmapSource)image, new Int32Rect(frame.X, frame.Y, crop.Width, crop.Height));
-            if (keep) Snapshots[hwnd] = result;
+            if (keep) Keep(hwnd, result);
             return result;
         }
         catch
@@ -499,7 +518,7 @@ internal static class Genie
         if (Screenshot.Grab(frame) is not { } image || IsBlank(image)) return null;
         Log($"snapshot of {hwnd} taken from the screen");
         var result = (image, frame);
-        Snapshots[hwnd] = result;
+        Keep(hwnd, result);
         return result;
     }
 
