@@ -564,6 +564,20 @@ internal sealed class SettingsWindow : Window
                         _config.Blur = on;
                         _apply();
                     }), Lang.T("Del Dock y los menús. La barra de menú tiene el suyo en su sección.", "Of the Dock and menus. The menu bar has its own in its section.")));
+                yield return Caption(Lang.T("Dock", "Dock"));
+                yield return GroupOf(
+                    Row(Lang.T("Esquinas", "Corners"), Segmented(
+                        [(Lang.T("Poco", "Slight"), "small"), (Lang.T("Medio", "Medium"), "medium"), (Lang.T("Muy redondas", "Very round"), "large")], _config.DockCorners, value =>
+                        {
+                            _config.DockCorners = value;
+                            _apply();
+                        })),
+                    Row(Lang.T("Punto de las apps abiertas", "Dot under open apps"), Segmented(
+                        [(Lang.T("Blanco", "White"), "white"), (Lang.T("Negro", "Black"), "black"), (Lang.T("Automático", "Auto"), "auto")], _config.DotColor, value =>
+                        {
+                            _config.DotColor = value;
+                            _apply();
+                        }), Lang.T("Automático lo pone negro con el tema claro y blanco con el oscuro.", "Auto makes it black on the light theme and white on the dark one.")));
                 yield return Caption(Lang.T("Al minimizar", "When minimizing"));
                 yield return GroupOf(
                     Row(Lang.T("Animación", "Animation"), ChoiceButton(

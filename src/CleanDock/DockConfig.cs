@@ -73,6 +73,12 @@ public sealed class DockConfig
     /// <summary>A thin line in the dock, like the Mac's: "none", "trash" (before the folders and the Trash) or "all" (also before the open apps that aren't kept).</summary>
     public string Separators { get; set; } = "trash";
 
+    /// <summary>How round the dock's corners are: "small" (like Windows' windows), "medium" or "large".</summary>
+    public string DockCorners { get; set; } = "medium";
+
+    /// <summary>The colour of the dot under open apps: "white", "black" or "auto" (black on the light theme).</summary>
+    public string DotColor { get; set; } = "white";
+
     /// <summary>Hide the Windows taskbar while CleanDock runs. It comes back when CleanDock quits.</summary>
     public bool HideTaskbar { get; set; } = true;
 
@@ -241,6 +247,8 @@ public sealed class DockConfig
             if (config.WindowAnimation is not ("genie" or "scale" or "pop" or "glide" or "none")) config.WindowAnimation = "genie";
             if (config.AnimationSpeed is not ("fast" or "normal" or "slow")) config.AnimationSpeed = "slow";
             if (config.Separators is not ("none" or "trash" or "all")) config.Separators = "trash";
+            if (config.DockCorners is not ("small" or "medium" or "large")) config.DockCorners = "medium";
+            if (config.DotColor is not ("white" or "black" or "auto")) config.DotColor = "white";
             config.ScreenshotTimer = config.ScreenshotTimer >= 10 ? 10 : config.ScreenshotTimer >= 5 ? 5 : 0;
             config.LaunchpadOrder ??= [];
             config.LaunchpadFolders ??= [];

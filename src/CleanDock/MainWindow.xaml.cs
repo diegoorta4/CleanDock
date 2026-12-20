@@ -23,6 +23,9 @@ public partial class MainWindow : Window
     /// <summary>Height of the row under each icon that holds the "open" dot.</summary>
     private const double DotRow = 7;
 
+    /// <summary>The "open" dot is black (chosen, or automatic on the light theme) instead of white.</summary>
+    private bool BlackDot => _config.DotColor == "black" || (_config.DotColor == "auto" && Theme.IsLight);
+
     private readonly GlassWindow _glass = new();
     private readonly List<IconView> _views = [];
     private readonly List<IconView> _leaving = []; // icons shrinking away
@@ -266,6 +269,7 @@ public partial class MainWindow : Window
     {
         Lang.Apply(_config);
         Theme.Apply(_config);
+        _glass.SetCorners(_config.DockCorners);
         Genie.Edge = _config.Edge;
         Genie.Style = _config.WindowAnimation;
         Genie.Speed = Genie.SpeedOf(_config.AnimationSpeed);
@@ -530,19 +534,22 @@ public partial class MainWindow : Window
         };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
 
+        // A black dot looks smaller than a white one on the glass: it's drawn a little bigger (in the same row).
+        var dotSide = BlackDot ? 5.5 : 4;
+        var dotGap = 6 - dotSide;
         var dot = new Ellipse
         {
-            Width = 4,
-            Height = 4,
+            Width = dotSide,
+            Height = dotSide,
             // The dot sits between the icon and the screen edge.
             Margin = _edge switch
             {
-                DockEdge.Left => new Thickness(DotRow - 6, 0, 2, 0),
-                DockEdge.Right => new Thickness(2, 0, DotRow - 6, 0),
-                _ => new Thickness(0, 2, 0, DotRow - 6),
+                DockEdge.Left => new Thickness(DotRow - 6, 0, dotGap, 0),
+                DockEdge.Right => new Thickness(dotGap, 0, DotRow - 6, 0),
+                _ => new Thickness(0, dotGap, 0, DotRow - 6),
             },
-            Fill = new SolidColorBrush(Color.FromArgb(0xF0, 0xFF, 0xFF, 0xFF)),
-            Stroke = new SolidColorBrush(Color.FromArgb(0x50, 0x00, 0x00, 0x00)),
+            Fill = BlackDot ? new SolidColorBrush(Color.FromArgb(0xF0, 0x1A, 0x1A, 0x1C)) : new SolidColorBrush(Color.FromArgb(0xF0, 0xFF, 0xFF, 0xFF)),
+            Stroke = BlackDot ? new SolidColorBrush(Color.FromArgb(0x50, 0xFF, 0xFF, 0xFF)) : new SolidColorBrush(Color.FromArgb(0x50, 0x00, 0x00, 0x00)),
             StrokeThickness = 0.5,
             Visibility = item.IsRunning ? Visibility.Visible : Visibility.Hidden,
         };
