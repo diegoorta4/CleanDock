@@ -47,6 +47,7 @@ internal sealed class TopBar : Window
     private readonly TextBlock _appName;
     private readonly TextBlock _wifi, _volume, _batteryIcon, _batteryText, _clock;
     private readonly Border _batteryItem;
+    private readonly Border _ejectItem;
 
     private IntPtr _hwnd;
     private int _callbackMessage;
@@ -133,6 +134,12 @@ internal sealed class TopBar : Window
         SyncScreens();
     }
 
+    /// <summary>Shows or hides the eject button after its setting changed.</summary>
+    public static void RefreshEject()
+    {
+        foreach (var bar in Bars) bar.UpdateEject();
+    }
+
     /// <summary>Gives the screen space back to Windows (on exit or a crash).</summary>
     public static void Unregister()
     {
@@ -203,8 +210,15 @@ internal sealed class TopBar : Window
         // The date and time open a calendar, like the Mac's; Windows' notifications are a button in it.
         var clockItem = Item(_clock, item => ShowMenu(item, [new("") { Content = CalendarPanel.Build(() => PressKeys(VK_LWIN, (byte)'N')) }]), padding: new Thickness(10, 0, 12, 0));
 
+        // Eject: only while a USB stick, a card or an external disk is plugged in.
+        _ejectItem = Item(EjectIcon(), ShowEjectMenu);
+        ExternalDrives.Start();
+        ExternalDrives.Changed += UpdateEject;
+        Closed += (_, _) => ExternalDrives.Changed -= UpdateEject;
+        UpdateEject();
+
         var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 6, 0) };
-        foreach (var item in new[] { _batteryItem, wifiItem, volumeItem, controlItem, searchItem, clockItem }) right.Children.Add(item);
+        foreach (var item in new[] { _ejectItem, _batteryItem, wifiItem, volumeItem, controlItem, searchItem, clockItem }) right.Children.Add(item);
 
         var grid = new Grid { Background = Theme.Brush(Theme.BarFill) };
         grid.Children.Add(left);
@@ -310,6 +324,51 @@ internal sealed class TopBar : Window
         VerticalAlignment = VerticalAlignment.Center,
         Margin = margin ?? new Thickness(0),
     };
+
+    /// <summary>The eject sign: a triangle over a bar.</summary>
+    private static FrameworkElement EjectIcon()
+    {
+        var canvas = new Canvas { Width = 14, Height = 13, VerticalAlignment = VerticalAlignment.Center };
+        var triangle = new System.Windows.Shapes.Polygon
+        {
+            Points = [new Point(0.5, 8), new Point(7, 1), new Point(13.5, 8)],
+            Fill = TextBrush,
+            StrokeLineJoin = PenLineJoin.Round,
+            Stroke = TextBrush,
+            StrokeThickness = 0.8,
+        };
+        var bar = new System.Windows.Shapes.Rectangle { Width = 13, Height = 2.2, RadiusX = 0.8, RadiusY = 0.8, Fill = TextBrush };
+        Canvas.SetLeft(bar, 0.5);
+        Canvas.SetTop(bar, 10);
+        canvas.Children.Add(triangle);
+        canvas.Children.Add(bar);
+        return canvas;
+    }
+
+    private void UpdateEject() =>
+        _ejectItem.Visibility = _config().EjectInMenuBar && ExternalDrives.Current.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>Each drive with its free space, "Open" and "Eject"; and "Eject All" when there are several.</summary>
+    private void ShowEjectMenu(Border item)
+    {
+        var drives = ExternalDrives.Current;
+        if (drives.Count == 0) return;
+        var entries = new List<MenuEntry>();
+        foreach (var drive in drives)
+        {
+            if (entries.Count > 0) entries.Add(MenuEntry.Separator());
+            entries.Add(new(drive.Name));
+            entries.Add(new(ExternalDrives.Space(drive)));
+            entries.Add(new(Lang.T("Abrir", "Open"), () => OpenUri(drive.Root)));
+            entries.Add(new(Lang.T("Expulsar", "Eject"), () => ExternalDrives.Eject(drive)));
+        }
+        if (drives.Count > 1)
+        {
+            entries.Add(MenuEntry.Separator());
+            entries.Add(new(Lang.T("Expulsar todas", "Eject All"), () => { foreach (var d in drives) ExternalDrives.Eject(d); }));
+        }
+        ShowMenu(item, entries);
+    }
 
     /// <summary>The Control Centre's icon: two little switches, one on to the right and one to the left.</summary>
     private static FrameworkElement ControlCenterIcon()

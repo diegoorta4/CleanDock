@@ -142,6 +142,9 @@ public sealed class DockConfig
     /// <summary>With an app full screen, pushing the pointer against the top edge slides the menu bar down over it, like the Mac.</summary>
     public bool MenuBarInFullScreen { get; set; } = false;
 
+    /// <summary>An eject button in the menu bar while a USB stick, a memory card or an external disk is plugged in.</summary>
+    public bool EjectInMenuBar { get; set; } = true;
+
     /// <summary>A menu bar on every screen; off: only on the main screen.</summary>
     public bool MenuBarOnAllScreens { get; set; } = true;
 

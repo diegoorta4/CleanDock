@@ -401,6 +401,12 @@ internal sealed class SettingsWindow : Window
                         _config.MenuBarInFullScreen = on;
                         _apply();
                     }), Lang.T("Lleva el ratón al borde de arriba para verla, con la hora. No sale mientras juegas.", "Push the pointer against the top edge to see it, with the time. Not while you play.")),
+                    Row(Lang.T("Botón para expulsar", "Eject button"), Toggle(_config.EjectInMenuBar, on =>
+                    {
+                        _config.EjectInMenuBar = on;
+                        _apply();
+                        TopBar.RefreshEject();
+                    }), Lang.T("Sale al conectar un USB, una tarjeta o un disco externo, para quitarlo sin riesgo.", "Shows up when a USB stick, a card or an external disk is plugged in, to remove it safely.")),
                     Row(Lang.T("En todas las pantallas", "On every display"), Toggle(_config.MenuBarOnAllScreens, on =>
                     {
                         _config.MenuBarOnAllScreens = on;
