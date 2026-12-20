@@ -28,6 +28,43 @@ internal static class Sounds
         PlaySound(_shutter, IntPtr.Zero, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
     }
 
+    private static byte[]? _chime;
+
+    /// <summary>A soft bell, two notes, for the end of a pomodoro.</summary>
+    public static void Chime()
+    {
+        _chime ??= MakeChime();
+        PlaySound(_chime, IntPtr.Zero, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+    }
+
+    /// <summary>Two soft bell notes (a fifth apart), each with a few fading overtones, about 1.4 seconds.</summary>
+    private static byte[] MakeChime()
+    {
+        var length = (int)(Rate * 1.4);
+        var samples = new double[length];
+        void Bell(double at, double pitch)
+        {
+            var start = (int)(at * Rate);
+            for (var i = 0; start + i < length; i++)
+            {
+                var t = i / (double)Rate;
+                var attack = Math.Min(1, t / 0.004);
+                samples[start + i] += attack * (Math.Sin(2 * Math.PI * pitch * t) * Math.Exp(-t / 0.45)
+                    + 0.35 * Math.Sin(2 * Math.PI * pitch * 2.01 * t) * Math.Exp(-t / 0.22)
+                    + 0.12 * Math.Sin(2 * Math.PI * pitch * 3.02 * t) * Math.Exp(-t / 0.1));
+            }
+        }
+        Bell(0.0, 880);
+        Bell(0.28, 1318.5);
+        var peak = samples.Max(Math.Abs);
+        for (var i = 0; i < length; i++)
+        {
+            var edge = Math.Min(1, (length - i) / (Rate * 0.05));
+            samples[i] = samples[i] / peak * 0.45 * edge;
+        }
+        return Wave(samples);
+    }
+
     /// <summary>
     /// A small mechanical shutter, about a sixth of a second: the curtain opening and, a moment later, closing.
     /// Each is a short, bright tick (a burst of noise and a quickly fading ring) with a soft clack under it.

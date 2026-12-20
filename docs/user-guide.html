@@ -183,7 +183,7 @@
     <ul>
       <li>By default CleanDock <b>hides the Windows taskbar</b> while it runs, and frees the space it used, so maximized windows reach the bottom of the screen.</li>
       <li>When you quit CleanDock, the taskbar comes back <b>exactly as you had it</b> (including its own auto-hide setting).</li>
-      <li>CleanDock runs a tiny helper alongside it: if CleanDock is closed from Task Manager or stops unexpectedly, the helper gives the taskbar back anyway.</li>
+      <li>CleanDock runs a tiny helper alongside it: if CleanDock is closed from Task Manager or stops unexpectedly, the helper gives the taskbar back anyway. And if anything goes wrong, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> quits CleanDock at once and brings the taskbar back, even if CleanDock has frozen.</li>
       <li>If CleanDock opens with Windows, the taskbar stays hidden from the start, so you don't see it flash while CleanDock starts.</li>
       <li>To keep both, turn off <span class="path">Settings › Dock › <b>Hide the Windows taskbar</b></span>.</li>
     </ul>
@@ -229,6 +229,8 @@
     </ul>
     <h3>On the right</h3>
     <ul>
+      <li><b>Pomodoro</b> (the stopwatch): <b>Start Focus</b> (25 minutes) or <b>Start Break</b> (5 minutes). While it runs, the minutes left show next to the icon (fainter during a break or a pause), and the menu offers <b>Pause</b>/<b>Resume</b>, <b>Skip to Break</b> or <b>Skip to Focus</b>, and <b>Stop</b>. <b>Focus Length</b> and <b>Break Length</b> change the minutes. When time is up, a soft chime plays and a notice offers to start the next stretch.</li>
+      <li><b>Note</b> (the notepad): a glass note opens underneath to jot something down. It saves itself as you type and closes with <kbd>Esc</kbd>, a click elsewhere, or another click on the icon.</li>
       <li><b>Eject</b>: shows up only while a USB stick, a memory card or an external USB disk is plugged in. Click it to see each drive with its free space, <b>Open</b> and <b>Eject</b> (and <b>Eject All</b> when there are several). It ejects the way File Explorer does: if a file on the drive is still open, Windows tells you and the drive stays, so nothing is lost.</li>
       <li><b>Wi-Fi</b> (or the cable icon): the network's name and signal, <b>Available Networks…</b> and <b>Network Settings…</b>.</li>
       <li><b>Volume</b>: click it for a <b>Sound</b> panel with a slider and <b>Sound Settings…</b>.</li>
@@ -243,6 +245,7 @@
       <li><b>Show the menu bar</b>.</li>
       <li><b>Only on the desktop</b>: the bar lives just above your wallpaper, under every window. Windows that reach the top cover it; wherever the desktop shows, the bar shows too. It doesn't reserve room. Turned off, the bar is always on top and maximized windows fit underneath it.</li>
       <li><b>Show it in full screen</b>: in a full-screen app or video, hold the pointer at the top edge for a moment and the bar slides down over it; it goes back up shortly after you move away. It doesn't come out in games that capture the pointer.</li>
+      <li><b>Quick note</b> and <b>Pomodoro timer</b>: their icons in the bar (both on by default).</li>
       <li><b>Eject button</b>: the eject icon for USB sticks, cards and external disks (on by default).</li>
       <li><b>On every display</b>: a bar on each screen.</li>
       <li><b>Blur what's behind</b>: frosted glass for the bar.</li>
@@ -457,6 +460,7 @@
       <tr><td><kbd>Shift</kbd> + <kbd>Windows</kbd> + <kbd>5</kbd></td><td>Screenshot toolbar</td></tr>
       <tr><td>…with <kbd>Ctrl</kbd> added</td><td>Copy the screenshot instead of saving it</td></tr>
       <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd></td><td>Force Quit</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>Emergency exit: quits CleanDock and brings the Windows taskbar back, even if CleanDock has frozen</td></tr>
       <tr><td>Volume keys</td><td>Volume in 16 steps, with the overlay</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Closes menus, Launchpad, Spotlight, Mission Control and Quick Look</td></tr>
     </table>

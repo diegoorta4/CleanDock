@@ -79,6 +79,7 @@ internal static class Watchdog
                 // Then this copy waits itself.
             }
         }
+        StartEmergencyKey(pid);
         try
         {
             using var dock = Process.GetProcessById(pid);
@@ -92,6 +93,46 @@ internal static class Watchdog
         Taskbar.RestoreFromDisk();
         DesktopIcons.Restore(); // only if the desktop stacks had hidden them
         RestoreMinimizeAnimation();
+    }
+
+    /// <summary>The message a dock gets when Ctrl+Alt+Shift+R asks it to quit at once.</summary>
+    public const string EmergencyMessage = "CleanDock.EmergencyExit";
+
+    /// <summary>
+    /// Ctrl+Alt+Shift+R, the emergency way out: CleanDock quits and the Windows taskbar comes back as it was.
+    /// The watchdog listens for it, not the dock, so it works even if the dock hangs. A dock that still answers
+    /// quits normally (putting everything back itself); one that doesn't within a few seconds is ended, and the
+    /// watchdog puts things back.
+    /// </summary>
+    private static void StartEmergencyKey(int pid)
+    {
+        var thread = new Thread(() =>
+        {
+            if (!RegisterHotKey(IntPtr.Zero, 1, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, (uint)'R')) return;
+            while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
+                if (msg.message == WM_HOTKEY) EmergencyExit(pid);
+        }) { IsBackground = true };
+        thread.Start();
+    }
+
+    private static void EmergencyExit(int pid)
+    {
+        try
+        {
+            using var dock = Process.GetProcessById(pid);
+            var message = RegisterWindowMessage(EmergencyMessage);
+            EnumWindows((hwnd, _) =>
+            {
+                GetWindowThreadProcessId(hwnd, out var owner);
+                if (owner == pid) PostMessage(hwnd, message, IntPtr.Zero, IntPtr.Zero);
+                return true;
+            }, IntPtr.Zero);
+            if (!dock.WaitForExit(4000)) dock.Kill();
+        }
+        catch (Exception)
+        {
+            // Already gone: the main thread puts things back.
+        }
     }
 
     /// <summary>Switches the minimize animation back on if it's on in the user's settings but off right now.</summary>
@@ -116,4 +157,37 @@ internal static class Watchdog
 
     [DllImport("user32.dll")]
     private static extern bool SystemParametersInfo(uint action, uint param, ref ANIMATIONINFO info, uint winIni);
+
+    private const uint MOD_ALT = 0x1, MOD_CONTROL = 0x2, MOD_SHIFT = 0x4, MOD_NOREPEAT = 0x4000;
+    private const uint WM_HOTKEY = 0x0312;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSG
+    {
+        public IntPtr hwnd;
+        public uint message;
+        public IntPtr wParam, lParam;
+        public uint time;
+        public int x, y;
+    }
+
+    private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
+
+    [DllImport("user32.dll")]
+    private static extern int GetMessage(out MSG msg, IntPtr hwnd, uint min, uint max);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern uint RegisterWindowMessage(string name);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out int processId);
+
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 }

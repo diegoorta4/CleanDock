@@ -401,6 +401,18 @@ internal sealed class SettingsWindow : Window
                         _config.MenuBarInFullScreen = on;
                         _apply();
                     }), Lang.T("Lleva el ratón al borde de arriba para verla, con la hora. No sale mientras juegas.", "Push the pointer against the top edge to see it, with the time. Not while you play.")),
+                    Row(Lang.T("Nota rápida", "Quick note"), Toggle(_config.QuickNoteInMenuBar, on =>
+                    {
+                        _config.QuickNoteInMenuBar = on;
+                        _apply();
+                        TopBar.RefreshEject();
+                    }), Lang.T("Una nota siempre a mano, que se guarda sola.", "A note always at hand, saved as you type.")),
+                    Row(Lang.T("Temporizador pomodoro", "Pomodoro timer"), Toggle(_config.PomodoroInMenuBar, on =>
+                    {
+                        _config.PomodoroInMenuBar = on;
+                        _apply();
+                        TopBar.RefreshEject();
+                    }), Lang.T("Ratos de enfoque y descansos, con los minutos que quedan en la barra.", "Stretches of focus and breaks, with the minutes left in the bar.")),
                     Row(Lang.T("Botón para expulsar", "Eject button"), Toggle(_config.EjectInMenuBar, on =>
                     {
                         _config.EjectInMenuBar = on;

@@ -145,6 +145,14 @@ public sealed class DockConfig
     /// <summary>An eject button in the menu bar while a USB stick, a memory card or an external disk is plugged in.</summary>
     public bool EjectInMenuBar { get; set; } = true;
 
+    /// <summary>A note at hand in the menu bar.</summary>
+    public bool QuickNoteInMenuBar { get; set; } = true;
+
+    /// <summary>A pomodoro timer in the menu bar, and its lengths in minutes.</summary>
+    public bool PomodoroInMenuBar { get; set; } = true;
+    public int PomodoroFocus { get; set; } = 25;
+    public int PomodoroBreak { get; set; } = 5;
+
     /// <summary>A menu bar on every screen; off: only on the main screen.</summary>
     public bool MenuBarOnAllScreens { get; set; } = true;
 

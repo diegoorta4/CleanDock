@@ -48,6 +48,8 @@ internal sealed class TopBar : Window
     private readonly TextBlock _wifi, _volume, _batteryIcon, _batteryText, _clock;
     private readonly Border _batteryItem;
     private readonly Border _ejectItem;
+    private readonly Border _noteItem, _pomodoroItem;
+    private readonly TextBlock _pomodoroTime;
 
     private IntPtr _hwnd;
     private int _callbackMessage;
@@ -137,7 +139,11 @@ internal sealed class TopBar : Window
     /// <summary>Shows or hides the eject button after its setting changed.</summary>
     public static void RefreshEject()
     {
-        foreach (var bar in Bars) bar.UpdateEject();
+        foreach (var bar in Bars)
+        {
+            bar.UpdateEject();
+            bar.UpdatePomodoro();
+        }
     }
 
     /// <summary>Gives the screen space back to Windows (on exit or a crash).</summary>
@@ -217,8 +223,25 @@ internal sealed class TopBar : Window
         Closed += (_, _) => ExternalDrives.Changed -= UpdateEject;
         UpdateEject();
 
+        // A note always at hand, and a pomodoro timer that shows the minutes left while it runs.
+        _noteItem = Item(Glyph("\uE70B", size: 14), item =>
+        {
+            _openItem = item;
+            item.Background = OpenBrush;
+            QuickNote.Toggle(AnchorOf(item), () => { if (_openItem == item) OnMenusClosed(); });
+        });
+        _pomodoroTime = Label("", margin: new Thickness(5, 0, 0, 0));
+        var pomodoroContent = new StackPanel { Orientation = Orientation.Horizontal };
+        pomodoroContent.Children.Add(Glyph("\uE916", size: 14));
+        pomodoroContent.Children.Add(_pomodoroTime);
+        _pomodoroItem = Item(pomodoroContent, ShowPomodoroMenu);
+        Pomodoro.Init(_config);
+        Pomodoro.Changed += UpdatePomodoro;
+        Closed += (_, _) => Pomodoro.Changed -= UpdatePomodoro;
+        UpdatePomodoro();
+
         var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 6, 0) };
-        foreach (var item in new[] { _ejectItem, _batteryItem, wifiItem, volumeItem, controlItem, searchItem, clockItem }) right.Children.Add(item);
+        foreach (var item in new[] { _pomodoroItem, _noteItem, _ejectItem, _batteryItem, wifiItem, volumeItem, controlItem, searchItem, clockItem }) right.Children.Add(item);
 
         var grid = new Grid { Background = Theme.Brush(Theme.BarFill) };
         grid.Children.Add(left);
@@ -343,6 +366,53 @@ internal sealed class TopBar : Window
         canvas.Children.Add(triangle);
         canvas.Children.Add(bar);
         return canvas;
+    }
+
+    /// <summary>The note and the timer, as their settings say; the timer shows the time left while it runs.</summary>
+    private void UpdatePomodoro()
+    {
+        var config = _config();
+        _noteItem.Visibility = config.QuickNoteInMenuBar ? Visibility.Visible : Visibility.Collapsed;
+        var running = Pomodoro.Current != Pomodoro.Phase.Idle;
+        _pomodoroItem.Visibility = config.PomodoroInMenuBar || running ? Visibility.Visible : Visibility.Collapsed;
+        _pomodoroTime.Text = running ? Pomodoro.Clock : "";
+        _pomodoroTime.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        // A break, or a pause, shows a little softer than focus.
+        _pomodoroItem.Opacity = !running || (Pomodoro.Current == Pomodoro.Phase.Focus && !Pomodoro.Paused) ? 1 : 0.7;
+    }
+
+    /// <summary>Start focus or a break; while it runs: pause or resume, skip to the other, stop. And the lengths.</summary>
+    private void ShowPomodoroMenu(Border item)
+    {
+        var entries = new List<MenuEntry>();
+        var phase = Pomodoro.Current;
+        if (phase == Pomodoro.Phase.Idle)
+        {
+            entries.Add(new("Pomodoro"));
+            entries.Add(new(Lang.T($"Empezar enfoque · {Pomodoro.FocusMinutes} min", $"Start Focus · {Pomodoro.FocusMinutes} min"), () => Pomodoro.Start(Pomodoro.Phase.Focus)));
+            entries.Add(new(Lang.T($"Empezar descanso · {Pomodoro.BreakMinutes} min", $"Start Break · {Pomodoro.BreakMinutes} min"), () => Pomodoro.Start(Pomodoro.Phase.Break)));
+        }
+        else
+        {
+            var name = phase == Pomodoro.Phase.Focus ? Lang.T("Enfoque", "Focus") : Lang.T("Descanso", "Break");
+            entries.Add(new(Pomodoro.Paused ? Lang.T($"{name} · en pausa, quedan {Pomodoro.Clock}", $"{name} · paused, {Pomodoro.Clock} left")
+                                            : Lang.T($"{name} · quedan {Pomodoro.Clock}", $"{name} · {Pomodoro.Clock} left")));
+            entries.Add(Pomodoro.Paused ? new(Lang.T("Reanudar", "Resume"), Pomodoro.Resume) : new(Lang.T("Pausar", "Pause"), Pomodoro.Pause));
+            entries.Add(phase == Pomodoro.Phase.Focus
+                ? new(Lang.T("Pasar al descanso", "Skip to Break"), () => Pomodoro.Start(Pomodoro.Phase.Break))
+                : new(Lang.T("Pasar al enfoque", "Skip to Focus"), () => Pomodoro.Start(Pomodoro.Phase.Focus)));
+            entries.Add(new(Lang.T("Parar", "Stop"), Pomodoro.Stop));
+        }
+        entries.Add(MenuEntry.Separator());
+        MenuEntry Length(int minutes, bool focus) => new(Pomodoro.Minutes(minutes), () =>
+        {
+            var config = _config();
+            if (focus) config.PomodoroFocus = minutes; else config.PomodoroBreak = minutes;
+            config.Save();
+        }) { IsChecked = minutes == (focus ? Pomodoro.FocusMinutes : Pomodoro.BreakMinutes) };
+        entries.Add(new(Lang.T("Duración del enfoque", "Focus Length")) { Children = [.. new[] { 15, 25, 45, 50, 60 }.Select(m => Length(m, true))] });
+        entries.Add(new(Lang.T("Duración del descanso", "Break Length")) { Children = [.. new[] { 5, 10, 15, 20 }.Select(m => Length(m, false))] });
+        ShowMenu(item, entries);
     }
 
     private void UpdateEject() =>
@@ -507,12 +577,16 @@ internal sealed class TopBar : Window
 
     // ---------------------------------------------------------------- Menus
 
-    private void ShowMenu(Border item, List<MenuEntry> entries)
+    private Rect AnchorOf(Border item)
     {
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var origin = item.PointToScreen(new Point(0, 0));
-        var anchor = new Rect(origin.X / scale, origin.Y / scale, item.ActualWidth, item.ActualHeight);
-        DockMenu.Show(entries, anchor, below: true, alignLeft: true);
+        return new Rect(origin.X / scale, origin.Y / scale, item.ActualWidth, item.ActualHeight);
+    }
+
+    private void ShowMenu(Border item, List<MenuEntry> entries)
+    {
+        DockMenu.Show(entries, AnchorOf(item), below: true, alignLeft: true);
         _openItem = item;
         item.Background = OpenBrush;
     }

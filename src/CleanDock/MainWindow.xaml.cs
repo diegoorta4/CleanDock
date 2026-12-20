@@ -1535,9 +1535,14 @@ public partial class MainWindow : Window
         RegisterHotKey(hwnd, ForceQuitHotKey, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_ESCAPE);
         ApplySpotlightKey();
         var taskbarCreated = RegisterWindowMessage("TaskbarCreated");
+        // Ctrl+Alt+Shift+R: the watchdog hears it and asks the dock to quit (see Watchdog). In the Store package
+        // the watchdog is a script without a keyboard, so there the dock listens for the keys itself.
+        var emergency = RegisterWindowMessage(Watchdog.EmergencyMessage);
+        if (StorePackage.IsPackaged) RegisterHotKey(hwnd, EmergencyHotKey, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 'R');
         HwndSource.FromHwnd(hwnd)?.AddHook((IntPtr _, int msg, IntPtr wParam, IntPtr _, ref bool _) =>
         {
-            if (msg == WM_HOTKEY && wParam.ToInt32() == ForceQuitHotKey) ForceQuit.Open();
+            if ((emergency != 0 && msg == emergency) || (msg == WM_HOTKEY && wParam.ToInt32() == EmergencyHotKey)) Application.Current.Shutdown();
+            else if (msg == WM_HOTKEY && wParam.ToInt32() == ForceQuitHotKey) ForceQuit.Open();
             else if (msg == WM_HOTKEY && wParam.ToInt32() == SpotlightHotKey) OpenSpotlight();
             else if (taskbarCreated != 0 && msg == taskbarCreated) Dispatcher.BeginInvoke(TopBar.Recreate);
             return IntPtr.Zero;
@@ -1546,6 +1551,7 @@ public partial class MainWindow : Window
         {
             UnregisterHotKey(hwnd, ForceQuitHotKey);
             UnregisterHotKey(hwnd, SpotlightHotKey);
+            UnregisterHotKey(hwnd, EmergencyHotKey);
         };
     }
 
@@ -1575,6 +1581,8 @@ public partial class MainWindow : Window
 
     private const int ForceQuitHotKey = 0xCD01;
     private const int SpotlightHotKey = 0xCD02;
+    private const int EmergencyHotKey = 0xCD03;
+    private const uint MOD_SHIFT = 0x4;
     private const uint VK_SPACE = 0x20;
     private const int WM_HOTKEY = 0x0312;
     private const uint MOD_ALT = 0x1;
