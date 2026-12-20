@@ -278,6 +278,8 @@ public partial class MainWindow : Window
         else Taskbar.Restore();
         ApplyWinKeySetting();
         VolumeHud.Enable(_config.VolumeHud);
+        ShakeToFind.Enable(_config.ShakeToFind);
+        CleanDock.ClipboardHistory.Apply(_config.ClipboardHistory);
         TopBar.Apply(_config.ShowMenuBar, _config.MenuBarOnlyOnDesktop, _config.MenuBarOnAllScreens, () => _config, OpenLaunchpad, OpenSettings);
         TopBar.UpdateGlass();
         DesktopMenu.Enable(_config.DesktopMenu, _config.HideDesktopOnClick);
@@ -355,7 +357,21 @@ public partial class MainWindow : Window
             case "notifications": HotCorners.ShowNotifications(); break;
             case "displaySleep": HotCorners.SleepDisplays(); break;
             case "lock": HotCorners.Lock(); break;
+            case "quickNote": OpenQuickNoteAtCorner(); break;
         }
+    }
+
+    /// <summary>The quick note, opened in the corner of the screen the pointer was pushed into.</summary>
+    private static void OpenQuickNoteAtCorner()
+    {
+        if (QuickNote.IsOpen) return;
+        var screen = Screens.AtCursor();
+        var work = screen.WorkDip;
+        GetCursorPos(out var cursor);
+        var p = new Point(cursor.X / Screens.Scale, cursor.Y / Screens.Scale);
+        var right = p.X > work.Left + work.Width / 2;
+        var bottom = p.Y > work.Top + work.Height / 2;
+        QuickNote.Open(new Point(right ? work.Right : work.Left, bottom ? work.Bottom : work.Top), right, bottom);
     }
 
     private void OpenLaunchpad()

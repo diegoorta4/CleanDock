@@ -117,10 +117,10 @@
       <tr><td><b>Trash</b></td><td>The Trash in the dock, its sound and the Recycle Bin on the desktop</td></tr>
       <tr><td><b>Menu Bar</b></td><td>Showing it, only on the desktop, in full screen, every display and blur</td></tr>
       <tr><td><b>Hot Corners</b></td><td>What each corner of the screen does</td></tr>
-      <tr><td><b>Launchpad</b></td><td>The Windows key, Windows + Tab, Alt + Space, Quick Look and hidden apps</td></tr>
+      <tr><td><b>Launchpad</b></td><td>The Windows key, Windows + Tab, Alt + Space, clipboard history, Quick Look and hidden apps</td></tr>
       <tr><td><b>Screenshots</b></td><td>Shortcuts, where to save, the timer, the thumbnail, shadow and sound</td></tr>
       <tr><td><b>Desktop</b></td><td>Widgets, desktop stacks, hiding the desktop with a click and the desktop menu</td></tr>
-      <tr><td><b>Appearance</b></td><td>Theme, glass, the dock's corners and dot, minimize animation and the volume overlay</td></tr>
+      <tr><td><b>Appearance</b></td><td>Theme, glass, the dock's corners and dot, minimize animation, the volume overlay and shake to find the pointer</td></tr>
       <tr><td><b>Startup</b></td><td>Opening CleanDock with Windows</td></tr>
       <tr><td><b>Language</b></td><td>English, Spanish or the same as Windows</td></tr>
       <tr><td><b>Advanced</b></td><td>Updates, the settings file and the version</td></tr>
@@ -257,6 +257,7 @@
       <li><b>Wi-Fi</b> and <b>Bluetooth</b>: click to turn them on or off.</li>
       <li><b>Dark Mode</b>: switches Windows (and CleanDock, if its theme follows Windows) between light and dark.</li>
       <li><b>Screenshot</b>: opens the screenshot toolbar.</li>
+      <li><b>Keep Awake</b> (the cup): stops the computer from sleeping and the screen from turning off. The round button turns it on until you turn it off; <b>1 h</b> and <b>2 h</b> turn it off by themselves. While it's on, a cup shows in the menu bar, with a menu to stop it. It lasts only while CleanDock is open.</li>
       <li><b>Project</b>: Windows' panel to show your screen on another one: PC screen only, Duplicate, Extend or Second screen only.</li>
       <li><b>Display</b>: a brightness slider, on monitors that let the computer change it (many external monitors do; laptop screens usually don't, so it doesn't appear there).</li>
       <li><b>Sound</b>: a volume slider.</li>
@@ -278,6 +279,9 @@
       <li>The keyboard's <b>volume keys</b> move in those 16 steps; turning it up also unmutes.</li>
       <li>Turn the overlay off in <span class="path">Settings › Appearance › Volume › <b>Show the volume when it changes</b></span>; the volume keys then go back to Windows.</li>
     </ul>
+
+    <h3>Shake to find the pointer</h3>
+    <p>Lost the pointer? Move the mouse quickly back and forth and it grows big for a moment, then shrinks back when you stop. Not while a mouse button is held, nor in games that hide the pointer. Turn it off in <span class="path">Settings › Appearance › Pointer › <b>Shake the mouse to find it</b></span>.</p>
 
     <h2 id="launchpad">Launchpad</h2>
     <p>Press the <b>Windows key</b> on its own, or choose Dock › Open Launchpad, to see every app on your PC full screen over a blurred background, in pages of 35.</p>
@@ -314,9 +318,19 @@
       <li><b>Applications</b>, those that start with what you typed first.</li>
       <li><b>Settings</b>: pages of Windows Settings (Wi-Fi, Bluetooth, display, sound…) found by keywords in English or Spanish, and CleanDock's own settings.</li>
       <li><b>Documents</b> and <b>Folders</b> in your user folder, using Windows' search index.</li>
+      <li><b>Clipboard</b>: text you copied lately that matches.</li>
       <li><b>Search the Web</b> for what you typed.</li>
     </ul>
     <p>The first result is selected: move with the arrows and press <kbd>Enter</kbd> to open. <kbd>Ctrl</kbd> + <kbd>Enter</kbd> shows a file in File Explorer. <kbd>Esc</kbd> or clicking elsewhere closes it. Turn the shortcut off in Settings › Launchpad.</p>
+    <h3>Clipboard history</h3>
+    <p>Press <kbd>Ctrl</kbd> + <kbd>4</kbd> in Spotlight, or click the clipboard button at the right of the search box, to see what you copied lately: text, pictures and files, newest first. Type to filter it.</p>
+    <ul>
+      <li><kbd>Enter</kbd> or a click pastes it into the window you were using; <kbd>Ctrl</kbd> + <kbd>Enter</kbd> only copies it.</li>
+      <li><kbd>Delete</kbd> removes the selected item; <b>Clear History</b>, at the end of the list, removes them all.</li>
+      <li><kbd>Ctrl</kbd> + <kbd>4</kbd> again goes back to the normal search.</li>
+      <li>How long it keeps things: <span class="path">Settings › Launchpad › Spotlight › <b>Clipboard history</b></span> (Off, 30 min, 8 h or 7 days; 8 h by default).</li>
+      <li>It's kept only in memory, never written to disk, and goes away when CleanDock closes. Anything an app marks as private, as password managers do, isn't kept.</li>
+    </ul>
 
     <h2 id="mission">Mission Control</h2>
     <p>Press <kbd>Windows</kbd> + <kbd>Tab</kbd>, or choose Dock › Open Mission Control, to see every open window at once, live, laid out side by side on its own screen.</p>
@@ -331,7 +345,7 @@
     <h2 id="corners">Hot Corners</h2>
     <p>A hot corner does something when you push the pointer into a corner of the screen. In <span class="path">Settings › <b>Hot Corners</b></span>, click a corner of the drawn screen and pick:</p>
     <ul>
-      <li><b>Mission Control</b>, <b>Desktop</b> (shows the desktop), <b>Launchpad</b>, <b>Spotlight</b>, <b>Notifications</b>, <b>Put Display to Sleep</b>, <b>Lock Screen</b>, or — to turn it off.</li>
+      <li><b>Mission Control</b>, <b>Desktop</b> (shows the desktop), <b>Launchpad</b>, <b>Spotlight</b>, <b>Notifications</b>, <b>Quick Note</b> (opens the note in that corner), <b>Put Display to Sleep</b>, <b>Lock Screen</b>, or — to turn it off.</li>
     </ul>
     <p>The pointer has to stay in the corner for a moment, so it doesn't fire by accident. Corners between two screens don't count, and nothing happens while you hold a mouse button (dragging a window) or while a full-screen app or game is in front.</p>
 
@@ -454,6 +468,7 @@
       <tr><td><kbd>Windows</kbd></td><td>Open or close Launchpad</td></tr>
       <tr><td><kbd>Windows</kbd> + <kbd>Tab</kbd></td><td>Mission Control</td></tr>
       <tr><td><kbd>Alt</kbd> + <kbd>Space</kbd></td><td>Spotlight</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>4</kbd> (in Spotlight)</td><td>Clipboard history</td></tr>
       <tr><td><kbd>Space</kbd> (File Explorer or desktop)</td><td>Quick Look</td></tr>
       <tr><td><kbd>Shift</kbd> + <kbd>Windows</kbd> + <kbd>3</kbd></td><td>Screenshot of the screen</td></tr>
       <tr><td><kbd>Shift</kbd> + <kbd>Windows</kbd> + <kbd>4</kbd></td><td>Screenshot of an area (then <kbd>Space</kbd> for a window)</td></tr>

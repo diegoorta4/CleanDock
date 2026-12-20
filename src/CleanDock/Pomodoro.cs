@@ -145,6 +145,21 @@ internal sealed class QuickNote : Window
         _open._box.CaretIndex = _open._box.Text.Length;
     }
 
+    /// <summary>Opens it in a corner of the work area (a hot corner), taking the keyboard.</summary>
+    public static void Open(Point corner, bool right, bool bottom)
+    {
+        if (_open is not null) return;
+        DockMenu.CloseAll();
+        _open = new QuickNote(new Rect(corner, new Size(0, 0)));
+        _open.Left = right ? corner.X - _open.Width - 10 : corner.X + 10;
+        _open.Top = bottom ? corner.Y - _open.Height - 10 : corner.Y + 10;
+        _open.Show();
+        Native.ForceForeground(new WindowInteropHelper(_open).Handle);
+        _open.Activate();
+        _open._box.Focus();
+        _open._box.CaretIndex = _open._box.Text.Length;
+    }
+
     private QuickNote(Rect anchor)
     {
         WindowStyle = WindowStyle.None;

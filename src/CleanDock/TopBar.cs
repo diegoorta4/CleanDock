@@ -48,7 +48,7 @@ internal sealed class TopBar : Window
     private readonly TextBlock _wifi, _volume, _batteryIcon, _batteryText, _clock;
     private readonly Border _batteryItem;
     private readonly Border _ejectItem;
-    private readonly Border _noteItem, _pomodoroItem;
+    private readonly Border _noteItem, _pomodoroItem, _awakeItem;
     private readonly TextBlock _pomodoroTime;
 
     private IntPtr _hwnd;
@@ -240,8 +240,14 @@ internal sealed class TopBar : Window
         Closed += (_, _) => Pomodoro.Changed -= UpdatePomodoro;
         UpdatePomodoro();
 
+        // A cup while "Keep Awake" (Control Centre) is on, with a menu to stop it.
+        _awakeItem = Item(Glyph("\uEC32", size: 14), ShowAwakeMenu);
+        KeepAwake.Changed += UpdateAwake;
+        Closed += (_, _) => KeepAwake.Changed -= UpdateAwake;
+        UpdateAwake();
+
         var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 6, 0) };
-        foreach (var item in new[] { _pomodoroItem, _noteItem, _ejectItem, _batteryItem, wifiItem, volumeItem, controlItem, searchItem, clockItem }) right.Children.Add(item);
+        foreach (var item in new[] { _awakeItem, _pomodoroItem, _noteItem, _ejectItem, _batteryItem, wifiItem, volumeItem, controlItem, searchItem, clockItem }) right.Children.Add(item);
 
         var grid = new Grid { Background = Theme.Brush(Theme.BarFill) };
         grid.Children.Add(left);
@@ -413,6 +419,22 @@ internal sealed class TopBar : Window
         entries.Add(new(Lang.T("Duración del enfoque", "Focus Length")) { Children = [.. new[] { 15, 25, 45, 50, 60 }.Select(m => Length(m, true))] });
         entries.Add(new(Lang.T("Duración del descanso", "Break Length")) { Children = [.. new[] { 5, 10, 15, 20 }.Select(m => Length(m, false))] });
         ShowMenu(item, entries);
+    }
+
+    private void UpdateAwake() => _awakeItem.Visibility = KeepAwake.IsOn ? Visibility.Visible : Visibility.Collapsed;
+
+    private void ShowAwakeMenu(Border item)
+    {
+        if (!KeepAwake.IsOn) return;
+        ShowMenu(item,
+        [
+            new(Lang.T("Mantener despierto", "Keep Awake")),
+            new(KeepAwake.Describe()),
+            MenuEntry.Separator(),
+            new(Lang.T("Durante 1 hora", "For 1 Hour"), () => KeepAwake.Start(60)),
+            new(Lang.T("Hasta que lo apague", "Until I Turn It Off"), () => KeepAwake.Start(null)),
+            new(Lang.T("Desactivar", "Turn Off"), KeepAwake.Stop),
+        ]);
     }
 
     private void UpdateEject() =>
@@ -788,9 +810,15 @@ internal sealed class TopBar : Window
         if (!_autoHide || _hwnd == IntPtr.Zero || _peeking) return;
         var desktop = DesktopWindow();
         if (desktop == IntPtr.Zero) return;
-        // Fine while it is among the bars stacked right above the desktop (one per screen).
-        for (var w = GetWindow(desktop, GW_HWNDPREV); w != IntPtr.Zero && Bars.Any(b => b._hwnd == w); w = GetWindow(w, GW_HWNDPREV))
+        // Fine while it is among the bars stacked right above the desktop (one per screen). Hidden windows in
+        // between don't count: WPF's hidden owner windows sit there, and moving the bar again and again made
+        // Windows show the pointer that apps hide while typing (it blinked with every key).
+        for (var w = GetWindow(desktop, GW_HWNDPREV); w != IntPtr.Zero; w = GetWindow(w, GW_HWNDPREV))
+        {
             if (w == _hwnd) return;
+            if (!IsWindowVisible(w)) continue;
+            if (!Bars.Any(b => b._hwnd == w)) break;
+        }
         PositionBar();
     }
 
@@ -1128,6 +1156,9 @@ internal sealed class TopBar : Window
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetWindow(IntPtr hWnd, uint command);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
 
     [DllImport("user32.dll")]
     private static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr module, WinEventDelegate callback, uint processId, uint threadId, uint flags);

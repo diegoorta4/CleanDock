@@ -93,6 +93,7 @@ internal static class Watchdog
         Taskbar.RestoreFromDisk();
         DesktopIcons.Restore(); // only if the desktop stacks had hidden them
         RestoreMinimizeAnimation();
+        ShakeToFind.RestoreAfterCrash(); // the pointer, if it was left big
     }
 
     /// <summary>The message a dock gets when Ctrl+Alt+Shift+R asks it to quit at once.</summary>

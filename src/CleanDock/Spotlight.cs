@@ -45,8 +45,12 @@ internal sealed class Spotlight : Window
     private int _selected;
     private int _searchId;
     private bool _closing;
+    private bool _clipboardMode;
+    private readonly TextBlock _magnifier;
+    private readonly Border _clipButton;
 
-    private sealed record Result(string Section, string Title, string? Detail, Action Open, ImageSource? Icon = null, string? Glyph = null, string? Path = null);
+    private sealed record Result(string Section, string Title, string? Detail, Action Open, ImageSource? Icon = null, string? Glyph = null, string? Path = null,
+        ClipboardEntry? Clip = null);
 
     public static bool IsOpen => _current is not null;
 
@@ -112,7 +116,7 @@ internal sealed class Spotlight : Window
         var field = new Grid();
         field.Children.Add(_placeholder);
         field.Children.Add(_box);
-        var magnifier = new TextBlock
+        var magnifier = _magnifier = new TextBlock
         {
             Text = "\uE721",
             FontFamily = IconFont,
@@ -121,9 +125,39 @@ internal sealed class Spotlight : Window
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 12, 0),
         };
-        var searchLine = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0) };
+        // The clipboard: what was copied lately (Ctrl+4, like the Mac's ⌘4).
+        _clipButton = new Border
+        {
+            Width = 32,
+            Height = 32,
+            CornerRadius = new CornerRadius(8),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(10, 0, 0, 0),
+            Cursor = Cursors.Hand,
+            Background = Brushes.Transparent,
+            ToolTip = Lang.T("Portapapeles (Ctrl + 4)", "Clipboard (Ctrl + 4)"),
+            Child = new TextBlock
+            {
+                Text = "\uE77F",
+                FontFamily = IconFont,
+                FontSize = 16,
+                Foreground = dim,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        _clipButton.MouseEnter += (_, _) => { if (!_clipboardMode) _clipButton.Background = Theme.Brush(Theme.HoverFill); };
+        _clipButton.MouseLeave += (_, _) => PaintClipButton();
+        _clipButton.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            ToggleClipboard();
+        };
+        var searchLine = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 12, 0) };
         DockPanel.SetDock(magnifier, Dock.Left);
         searchLine.Children.Add(magnifier);
+        DockPanel.SetDock(_clipButton, Dock.Right);
+        searchLine.Children.Add(_clipButton);
         searchLine.Children.Add(field);
 
         // ---- The results, under a thin line, once there's something typed.
@@ -224,6 +258,19 @@ internal sealed class Spotlight : Window
             case Key.Escape:
                 CloseAndReturn();
                 break;
+            case Key.D4 or Key.NumPad4 when (Keyboard.Modifiers & ModifierKeys.Control) != 0:
+                ToggleClipboard();
+                break;
+            case Key.Delete when _clipboardMode && _box.CaretIndex == _box.Text.Length && _selected < _rows.Count && _rows[_selected].Result.Clip is { } gone:
+                ClipboardHistory.Remove(gone);
+                var keep = _selected;
+                Search();
+                Select(keep);
+                break;
+            case Key.Enter when (Keyboard.Modifiers & ModifierKeys.Control) != 0 && _selected < _rows.Count && _rows[_selected].Result.Clip is { } only:
+                CloseQuietly();
+                ClipboardHistory.Copy(only); // just copied, not pasted
+                break;
             case Key.Down:
                 Select(_selected + 1);
                 break;
@@ -262,6 +309,11 @@ internal sealed class Spotlight : Window
         var text = _box.Text.Trim();
         _placeholder.Visibility = _box.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
         _fileTimer.Stop();
+        if (_clipboardMode)
+        {
+            Show(ClipboardResults(text));
+            return;
+        }
         if (text.Length == 0)
         {
             _files = [];
@@ -311,11 +363,88 @@ internal sealed class Spotlight : Window
             results.Add(new Result(Lang.T("Configuración", "Settings"), Lang.T("Configuración de CleanDock", "CleanDock Settings"), null,
                 _openSettings, Glyph: "\uE713"));
 
+        if (text.Length >= 2)
+            results.AddRange(ClipboardHistory.Entries.Where(e => e.Text is { } t && Matches(t, text)).Take(3).Select(ClipResult));
+
         results.AddRange(_files);
 
         results.Add(new Result(Lang.T("Buscar en la web", "Search the Web"), Lang.T($"Buscar «{text}» en la web", $"Search the web for “{text}”"), null,
             () => Process.Start(new ProcessStartInfo("https://www.google.com/search?q=" + Uri.EscapeDataString(text)) { UseShellExecute = true }), Glyph: "\uE774"));
         return results;
+    }
+
+    // ---------------------------------------------------------------- The clipboard
+
+    private void ToggleClipboard()
+    {
+        _clipboardMode = !_clipboardMode;
+        _placeholder.Text = _clipboardMode ? Lang.T("Buscar en el portapapeles", "Search Clipboard") : Lang.T("Buscar con Spotlight", "Spotlight Search");
+        _magnifier.Text = _clipboardMode ? "\uE77F" : "\uE721";
+        PaintClipButton();
+        _files = [];
+        _filesFor = "";
+        Search();
+        _box.Focus();
+    }
+
+    private void PaintClipButton()
+    {
+        _clipButton.Background = _clipboardMode ? Theme.Brush(Theme.Accent) : Brushes.Transparent;
+        ((TextBlock)_clipButton.Child).Foreground = _clipboardMode ? Brushes.White
+            : Theme.Brush(Theme.IsLight ? Color.FromArgb(0x80, 0, 0, 0) : Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF));
+    }
+
+    /// <summary>Everything copied lately (or what matches the text), newest first.</summary>
+    private List<Result> ClipboardResults(string text)
+    {
+        var section = Lang.T("Portapapeles", "Clipboard");
+        if (!ClipboardHistory.IsOn)
+            return [new Result(section, Lang.T("El historial del portapapeles está desactivado", "Clipboard history is turned off"),
+                Lang.T("Activarlo en Configuración", "Turn it on in Settings"), _openSettings, Glyph: "\uE713")];
+        var entries = ClipboardHistory.Entries.Where(e => text.Length == 0 || Describe(e).Any(s => Matches(s, text))).ToList();
+        if (entries.Count == 0)
+            return [new Result(section, text.Length == 0 ? Lang.T("Aún no has copiado nada", "Nothing copied yet") : Lang.T("No hay nada parecido", "No matches"),
+                null, () => { }, Glyph: "\uE77F")];
+        var results = entries.Select(ClipResult).ToList();
+        if (text.Length == 0)
+            results.Add(new Result(" ", Lang.T("Borrar el historial", "Clear History"), null, ClipboardHistory.Clear, Glyph: "\uE74D"));
+        return results;
+
+        static IEnumerable<string> Describe(ClipboardEntry e) =>
+            e.Text is { } t ? [t] : e.Files is { } f ? f.Select(System.IO.Path.GetFileName).OfType<string>() : [Lang.T("imagen", "image")];
+    }
+
+    private Result ClipResult(ClipboardEntry entry)
+    {
+        var section = Lang.T("Portapapeles", "Clipboard");
+        var ago = ClipboardHistory.Ago(entry.When);
+        if (entry.Files is { } files)
+        {
+            var title = files.Length == 1 ? System.IO.Path.GetFileName(files[0]) : Lang.T($"{files.Length} archivos", $"{files.Length} files");
+            return new Result(section, title, ago, () => Paste(entry), Icon: FileIcon(files[0]), Clip: entry);
+        }
+        if (entry.Png is not null)
+            return new Result(section, Lang.T($"Imagen · {entry.PixelWidth} × {entry.PixelHeight}", $"Image · {entry.PixelWidth} × {entry.PixelHeight}"), ago,
+                () => Paste(entry), Icon: entry.Thumbnail, Glyph: "\uEB9F", Clip: entry);
+        var line = string.Join(' ', (entry.Text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (line.Length > 160) line = line[..160] + "…";
+        return new Result(section, line, ago, () => Paste(entry), Glyph: "\uE8C8", Clip: entry);
+    }
+
+    /// <summary>Back on the clipboard and pasted into the window that was in front (only copied if there was none).</summary>
+    private static void Paste(ClipboardEntry entry)
+    {
+        if (!ClipboardHistory.Copy(entry)) return;
+        var target = _returnTo;
+        if (target == IntPtr.Zero || !AppWindows.Exists(target)) return;
+        AppWindows.Activate(target);
+        var timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(150) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (AppWindows.Foreground() == target) TopBar.PressKeys(0x11, (byte)'V'); // Ctrl+V, only into that window
+        };
+        timer.Start();
     }
 
     /// <summary>

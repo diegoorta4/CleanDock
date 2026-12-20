@@ -94,6 +94,9 @@ public sealed class DockConfig
     /// <summary>Alt+Space opens Spotlight (apps, settings, files and sums), instead of the window's own menu.</summary>
     public bool SpotlightOnAltSpace { get; set; } = true;
 
+    /// <summary>How long Spotlight's clipboard keeps what was copied: off, 30m, 8h or 7d (only in memory).</summary>
+    public string ClipboardHistory { get; set; } = "8h";
+
     /// <summary>The Mac's desktop stacks: the desktop's files gathered into piles down the right side (nothing is moved).</summary>
     public bool DesktopStacks { get; set; }
 
@@ -187,6 +190,9 @@ public sealed class DockConfig
 
     /// <summary>The Mac-style volume overlay when the volume changes (it takes over the volume keys).</summary>
     public bool VolumeHud { get; set; } = true;
+
+    /// <summary>Shaking the mouse makes the pointer big for a moment, to find it (like the Mac).</summary>
+    public bool ShakeToFind { get; set; } = true;
 
     /// <summary>Once a day, ask GitHub whether there's a newer CleanDock, and offer to update (not in the Store version: the Store updates it).</summary>
     public bool CheckForUpdates { get; set; } = true;

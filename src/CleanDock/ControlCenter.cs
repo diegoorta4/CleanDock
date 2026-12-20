@@ -77,6 +77,9 @@ internal static class ControlCenter
         top.Children.Add(right);
         panel.Children.Add(top);
 
+        // ---- Keep awake: no sleep and no screen off, for an hour, two, or until turned off.
+        panel.Children.Add(KeepAwakeTile());
+
         // The radios answer slowly: their switches show as soon as Windows says how they are.
         wifi.Enabled = bluetooth.Enabled = false;
         LoadRadio(RadioKind.WiFi, wifi, on => statusChanged());
@@ -106,6 +109,57 @@ internal static class ControlCenter
         _ = media.Load();
 
         return panel;
+    }
+
+    private static Border KeepAwakeTile()
+    {
+        var toggle = new Toggle("\uEC32", Lang.T("Mantener despierto", "Keep Awake"), KeepAwake.Describe()) { On = KeepAwake.IsOn };
+        toggle.Changed += on => { if (on) KeepAwake.Start(null); else KeepAwake.Stop(); };
+
+        var chips = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var options = new (string Label, int? Minutes)[] { ("1 h", 60), ("2 h", 120), ("\u221E", null) };
+        var borders = new List<(Border Chip, int? Minutes)>();
+        foreach (var (label, minutes) in options)
+        {
+            var chip = new Border
+            {
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(9, 3, 9, 4),
+                Margin = new Thickness(4, 0, 0, 0),
+                Cursor = Cursors.Hand,
+                Child = new TextBlock { Text = label, FontFamily = TextFont, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center },
+            };
+            chip.MouseLeftButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                KeepAwake.Start(minutes);
+            };
+            borders.Add((chip, minutes));
+            chips.Children.Add(chip);
+        }
+
+        void Paint()
+        {
+            toggle.On = KeepAwake.IsOn;
+            toggle.Subtitle = KeepAwake.Describe();
+            foreach (var (chip, minutes) in borders)
+            {
+                // The chip of the running choice is blue (a timed one counts from when it was picked).
+                var picked = KeepAwake.IsOn && (minutes is null ? KeepAwake.Until is null : KeepAwake.Until is not null && KeepAwake.Minutes == minutes);
+                chip.Background = picked ? Theme.Brush(Theme.Accent) : OffFill;
+                ((TextBlock)chip.Child).Foreground = picked ? Brushes.White : Text;
+            }
+        }
+        Paint();
+        KeepAwake.Changed += Paint;
+
+        var line = new DockPanel();
+        DockPanel.SetDock(chips, Dock.Right);
+        line.Children.Add(chips);
+        line.Children.Add(toggle.Element);
+        var tile = Tile(line);
+        tile.Unloaded += (_, _) => KeepAwake.Changed -= Paint;
+        return tile;
     }
 
     private static string OnOff(bool on) => on ? Lang.T("Activado", "On") : Lang.T("Desactivado", "Off");

@@ -100,6 +100,7 @@ public partial class App : Application
         TopBar.Unregister();
         Taskbar.Restore();
         DesktopIcons.Restore();
+        ShakeToFind.RestoreCursors();
     }
 
     protected override void OnExit(ExitEventArgs e)

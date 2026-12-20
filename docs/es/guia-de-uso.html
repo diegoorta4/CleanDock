@@ -117,10 +117,10 @@
       <tr><td><b>Papelera</b></td><td>La papelera en el Dock, su sonido y la del escritorio</td></tr>
       <tr><td><b>Barra de menú</b></td><td>Mostrarla, solo en el escritorio, en pantalla completa, todas las pantallas y el difuminado</td></tr>
       <tr><td><b>Esquinas activas</b></td><td>Qué hace cada esquina de la pantalla</td></tr>
-      <tr><td><b>Launchpad</b></td><td>La tecla Windows, Windows + Tab, Alt + Espacio, la vista rápida y las apps ocultas</td></tr>
+      <tr><td><b>Launchpad</b></td><td>La tecla Windows, Windows + Tab, Alt + Espacio, el historial del portapapeles, la vista rápida y las apps ocultas</td></tr>
       <tr><td><b>Capturas de pantalla</b></td><td>Atajos, dónde guardar, temporizador, miniatura, sombra y sonido</td></tr>
       <tr><td><b>Escritorio</b></td><td>Widgets, apilar, ocultar el escritorio con un clic y el menú del escritorio</td></tr>
-      <tr><td><b>Apariencia</b></td><td>Tema, cristal, las esquinas y el punto del Dock, animación al minimizar y el aviso de volumen</td></tr>
+      <tr><td><b>Apariencia</b></td><td>Tema, cristal, las esquinas y el punto del Dock, animación al minimizar, el aviso de volumen y agitar el ratón para encontrarlo</td></tr>
       <tr><td><b>Inicio</b></td><td>Abrir CleanDock al encender el ordenador</td></tr>
       <tr><td><b>Idioma</b></td><td>Español, inglés o el de Windows</td></tr>
       <tr><td><b>Avanzado</b></td><td>Actualizaciones, el archivo de configuración y la versión</td></tr>
@@ -257,6 +257,7 @@
       <li><b>Wifi</b> y <b>Bluetooth</b>: púlsalos para encenderlos o apagarlos.</li>
       <li><b>Modo oscuro</b>: cambia Windows (y CleanDock, si su tema sigue a Windows) entre claro y oscuro.</li>
       <li><b>Captura</b>: abre la barra de capturas de pantalla.</li>
+      <li><b>Mantener despierto</b> (la taza): el ordenador no se suspende ni se apaga la pantalla. El botón redondo lo deja encendido hasta que lo apagues; <b>1 h</b> y <b>2 h</b> se apagan solos. Mientras está encendido sale una taza en la barra de menú, con un menú para pararlo. Dura solo mientras CleanDock esté abierto.</li>
       <li><b>Proyectar</b>: el panel de Windows para mostrar tu pantalla en otra: Solo pantalla de PC, Duplicar, Extender o Solo segunda pantalla.</li>
       <li><b>Pantalla</b>: un deslizador de brillo, en los monitores que dejan cambiarlo desde el ordenador (muchos externos sí; las pantallas de portátil normalmente no, así que ahí no sale).</li>
       <li><b>Sonido</b>: un deslizador de volumen.</li>
@@ -278,6 +279,9 @@
       <li>Las <b>teclas de volumen</b> del teclado suben y bajan en esos 16 pasos; subirlo también quita el silencio.</li>
       <li>El aviso se apaga en <span class="path">Configuración › Apariencia › Volumen › <b>Mostrar el volumen al cambiarlo</b></span>; entonces las teclas de volumen vuelven a ser de Windows.</li>
     </ul>
+
+    <h3>Agitar el ratón para encontrarlo</h3>
+    <p>¿No ves el puntero? Mueve el ratón deprisa de un lado a otro y se hace grande un momento; al parar vuelve a su tamaño. No con un botón del ratón pulsado ni en los juegos que esconden el puntero. Se apaga en <span class="path">Configuración › Apariencia › Puntero › <b>Agitar el ratón para encontrarlo</b></span>.</p>
 
     <h2 id="launchpad">Launchpad</h2>
     <p>Pulsa la <b>tecla Windows</b> sola, o elige Dock › Abrir el Launchpad, para ver todas las apps de tu PC a pantalla completa sobre un fondo difuminado, en páginas de 35.</p>
@@ -314,9 +318,19 @@
       <li><b>Aplicaciones</b>, primero las que empiezan por lo que has escrito.</li>
       <li><b>Configuración</b>: páginas de la Configuración de Windows (wifi, Bluetooth, pantalla, sonido…) por palabras clave en español o en inglés, y la configuración de CleanDock.</li>
       <li><b>Documentos</b> y <b>Carpetas</b> de tu carpeta de usuario, con el índice de búsqueda de Windows.</li>
+      <li><b>Portapapeles</b>: texto que has copiado hace poco y que coincide.</li>
       <li><b>Buscar en la web</b> lo que has escrito.</li>
     </ul>
     <p>El primero va seleccionado: muévete con las flechas y pulsa <kbd>Intro</kbd> para abrir. <kbd>Ctrl</kbd> + <kbd>Intro</kbd> muestra un archivo en el Explorador. <kbd>Esc</kbd> o un clic fuera lo cierran. El atajo se apaga en Configuración › Launchpad.</p>
+    <h3>Historial del portapapeles</h3>
+    <p>Pulsa <kbd>Ctrl</kbd> + <kbd>4</kbd> en Spotlight, o el botón del portapapeles a la derecha de la caja, para ver lo último que has copiado: textos, imágenes y archivos, lo más reciente arriba. Escribe para filtrarlo.</p>
+    <ul>
+      <li><kbd>Intro</kbd> o un clic lo pegan en la ventana que estabas usando; <kbd>Ctrl</kbd> + <kbd>Intro</kbd> solo lo copia.</li>
+      <li><kbd>Supr</kbd> quita el elegido; <b>Borrar el historial</b>, al final de la lista, los quita todos.</li>
+      <li><kbd>Ctrl</kbd> + <kbd>4</kbd> otra vez vuelve a la búsqueda normal.</li>
+      <li>Cuánto tiempo lo guarda: <span class="path">Configuración › Launchpad › Spotlight › <b>Historial del portapapeles</b></span> (No, 30 min, 8 h o 7 días; 8 h por defecto).</li>
+      <li>Se guarda solo en la memoria, nunca en el disco, y se borra al cerrar CleanDock. No guarda lo que una app marca como privado, como hacen los gestores de contraseñas.</li>
+    </ul>
 
     <h2 id="mission">Mission Control</h2>
     <p>Pulsa <kbd>Windows</kbd> + <kbd>Tab</kbd>, o elige Dock › Abrir Mission Control, para ver todas las ventanas abiertas a la vez, en directo, colocadas una junto a otra en su propia pantalla.</p>
@@ -331,7 +345,7 @@
     <h2 id="esquinas">Esquinas activas</h2>
     <p>Una esquina activa hace algo al llevar el ratón a una esquina de la pantalla. En <span class="path">Configuración › <b>Esquinas activas</b></span>, pulsa una esquina de la pantalla dibujada y elige:</p>
     <ul>
-      <li><b>Mission Control</b>, <b>Escritorio</b> (muestra el escritorio), <b>Launchpad</b>, <b>Spotlight</b>, <b>Notificaciones</b>, <b>Apagar la pantalla</b>, <b>Bloquear pantalla</b>, o — para desactivarla.</li>
+      <li><b>Mission Control</b>, <b>Escritorio</b> (muestra el escritorio), <b>Launchpad</b>, <b>Spotlight</b>, <b>Notificaciones</b>, <b>Nota rápida</b> (abre la nota en esa esquina), <b>Apagar la pantalla</b>, <b>Bloquear pantalla</b>, o — para desactivarla.</li>
     </ul>
     <p>El ratón tiene que quedarse un momento en la esquina, para que no salte sin querer. Las esquinas entre dos pantallas no cuentan, y no pasa nada mientras tienes un botón del ratón pulsado (arrastrando una ventana) ni con una app o un juego a pantalla completa delante.</p>
 
@@ -454,6 +468,7 @@
       <tr><td><kbd>Windows</kbd></td><td>Abrir o cerrar el Launchpad</td></tr>
       <tr><td><kbd>Windows</kbd> + <kbd>Tab</kbd></td><td>Mission Control</td></tr>
       <tr><td><kbd>Alt</kbd> + <kbd>Espacio</kbd></td><td>Spotlight</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + <kbd>4</kbd> (en Spotlight)</td><td>Historial del portapapeles</td></tr>
       <tr><td><kbd>Espacio</kbd> (Explorador o escritorio)</td><td>Vista rápida</td></tr>
       <tr><td><kbd>Mayús</kbd> + <kbd>Windows</kbd> + <kbd>3</kbd></td><td>Captura de la pantalla</td></tr>
       <tr><td><kbd>Mayús</kbd> + <kbd>Windows</kbd> + <kbd>4</kbd></td><td>Captura de una zona (y <kbd>Espacio</kbd> para una ventana)</td></tr>

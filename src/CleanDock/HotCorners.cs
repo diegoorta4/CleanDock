@@ -42,7 +42,7 @@ public sealed class HotCornerSettings
 
     internal static readonly string[] Corners = ["topLeft", "topRight", "bottomLeft", "bottomRight"];
 
-    internal static readonly string[] Actions = ["none", "missionControl", "desktop", "launchpad", "spotlight", "notifications", "displaySleep", "lock"];
+    internal static readonly string[] Actions = ["none", "missionControl", "desktop", "launchpad", "spotlight", "notifications", "quickNote", "displaySleep", "lock"];
 
     internal static string ActionName(string action) => action switch
     {
@@ -51,6 +51,7 @@ public sealed class HotCornerSettings
         "launchpad" => "Launchpad",
         "spotlight" => "Spotlight",
         "notifications" => Lang.T("Notificaciones", "Notifications"),
+        "quickNote" => Lang.T("Nota rápida", "Quick Note"),
         "displaySleep" => Lang.T("Apagar la pantalla", "Put Display to Sleep"),
         "lock" => Lang.T("Bloquear pantalla", "Lock Screen"),
         _ => "—",

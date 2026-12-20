@@ -466,7 +466,14 @@ internal sealed class SettingsWindow : Window
                         _config.SpotlightOnAltSpace = on;
                         _apply();
                     }), Lang.T("Busca apps, ajustes, archivos y cuentas. También con la lupa de la barra de menú.",
-                        "Finds apps, settings, files and sums. Also from the magnifier in the menu bar.")));
+                        "Finds apps, settings, files and sums. Also from the magnifier in the menu bar.")),
+                    Row(Lang.T("Historial del portapapeles", "Clipboard history"), Segmented(
+                        [(Lang.T("No", "Off"), "off"), ("30 min", "30m"), ("8 h", "8h"), (Lang.T("7 días", "7 days"), "7d")], _config.ClipboardHistory, value =>
+                        {
+                            _config.ClipboardHistory = value;
+                            _apply();
+                        }), Lang.T("En Spotlight, Ctrl + 4 enseña lo último que has copiado; Intro lo pega. Se guarda solo en la memoria, nunca en el disco, y no guarda lo que marcan como privado los gestores de contraseñas.",
+                                   "In Spotlight, Ctrl + 4 shows what you copied lately; Enter pastes it. Kept only in memory, never on disk, and anything password managers mark as private is left out.")));
                 yield return Caption(Lang.T("Vista rápida", "Quick Look"));
                 yield return GroupOf(
                     Row(Lang.T("Espacio en el Explorador abre la vista rápida", "Space in File Explorer opens Quick Look"), Toggle(_config.QuickLookOnSpace, on =>
@@ -621,6 +628,14 @@ internal sealed class SettingsWindow : Window
                         _apply();
                     }), Lang.T("Un aviso como el del Mac en lugar del de Windows, con las teclas de volumen o de cualquier otra forma.",
                                "A Mac-style overlay instead of Windows' own, with the volume keys or any other way.")));
+                yield return Caption(Lang.T("Puntero", "Pointer"));
+                yield return GroupOf(
+                    Row(Lang.T("Agitar el ratón para encontrarlo", "Shake the mouse to find it"), Toggle(_config.ShakeToFind, on =>
+                    {
+                        _config.ShakeToFind = on;
+                        _apply();
+                    }), Lang.T("Al mover el ratón deprisa de un lado a otro, el puntero se hace grande un momento.",
+                               "Moving the mouse quickly back and forth makes the pointer big for a moment.")));
                 break;
 
             case "startup":

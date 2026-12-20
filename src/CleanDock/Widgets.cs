@@ -373,8 +373,9 @@ internal sealed class WidgetWindow : Window
         for (var w = GetWindow(desktop, GW_HWNDPREV); w != IntPtr.Zero; w = GetWindow(w, GW_HWNDPREV))
         {
             if (w == _hwnd) return;
+            if (!IsWindowVisible(w)) continue; // hidden windows in between don't count (moving it again and again made the pointer blink)
             GetWindowThreadProcessId(w, out var pid);
-            if (pid != ours || !IsWindowVisible(w) || (GetWindowLong(w, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0) break;
+            if (pid != ours || (GetWindowLong(w, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0) break;
             last = w;
         }
         SetWindowPos(_hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);

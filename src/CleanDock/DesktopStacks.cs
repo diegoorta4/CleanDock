@@ -467,8 +467,9 @@ internal sealed class DesktopLayer : Window
         for (var w = GetWindow(desktop, GW_HWNDPREV); w != IntPtr.Zero; w = GetWindow(w, GW_HWNDPREV))
         {
             if (w == _hwnd) return;
+            if (!IsWindowVisible(w)) continue; // hidden windows in between don't count (moving it again and again made the pointer blink)
             GetWindowThreadProcessId(w, out var pid);
-            if (pid != ours || !IsWindowVisible(w)) break;
+            if (pid != ours) break;
         }
         var above = GetWindow(desktop, GW_HWNDPREV);
         SetWindowPos(_hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
