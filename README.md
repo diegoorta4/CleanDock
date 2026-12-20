@@ -32,7 +32,8 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
   - Click an open app to bring all its windows to the front; click again to minimize them.
   - Magnification under the mouse, icons that bounce while an app opens and grow or shrink as apps come and go.
   - The genie effect when windows minimize or come back, also with the window's own minimize button, drawn by the graphics card; or Scale, Fade, Glide or no animation, at three speeds (Settings › Appearance).
-  - Optional auto-hide with a smooth slide.
+  - Optional auto-hide with a smooth slide, and the option to keep the dock in sight on the desktop, screen by screen.
+  - An optional separator line before the Trash, like on a Mac.
   - Drag icons to reorder them; drop an open app to keep it in the dock, or pull an icon out to remove it (in a puff).
   - Live window thumbnails when you click an app with two or more windows open, each with a red dot to close it.
   - A Trash at the end, so the desktop can stay clean: drop files on it to send them to the Recycle Bin (with a little hop and a crumple sound you can turn off). Settings can also hide the Recycle Bin from the desktop.
@@ -90,7 +91,8 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
   - Clic en una app abierta para traer al frente todas sus ventanas; otro clic para minimizarlas.
   - Efecto lupa al pasar el ratón, iconos que rebotan mientras se abre una app y que crecen o se encogen al entrar y salir.
   - Efecto genio al minimizar y restaurar ventanas, también con el botón de minimizar de la propia ventana, dibujado por la tarjeta gráfica; o Escala, Desvanecer, Deslizar o ninguna, a tres velocidades (Configuración › Apariencia).
-  - Ocultar automáticamente (opcional), con un deslizamiento suave.
+  - Ocultar automáticamente (opcional), con un deslizamiento suave, y la opción de que se quede a la vista en el escritorio, pantalla por pantalla.
+  - Una línea separadora opcional antes de la papelera, como en el Mac.
   - Arrastra los iconos para ordenarlos; suelta una app abierta para fijarla en el Dock, o saca un icono para quitarlo (con una nubecita).
   - Miniaturas en directo de las ventanas al pulsar una app con dos o más abiertas, cada una con un punto rojo para cerrarla.
   - Una papelera al final, para dejar el escritorio limpio: suelta archivos encima para mandarlos a la papelera (con un saltito y un sonido de papel arrugado que se puede quitar). La configuración también puede ocultar la papelera del escritorio.
