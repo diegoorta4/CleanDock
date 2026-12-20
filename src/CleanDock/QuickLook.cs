@@ -14,7 +14,7 @@ using System.Windows.Threading;
 namespace CleanDock;
 
 /// <summary>
-/// Quick Look, like the Mac's: select a file in File Explorer and press Space to see it large (pictures, PDFs,
+/// Quick Look, like the Mac's: select a file in File Explorer (or on the desktop) and press Space to see it large (pictures, PDFs,
 /// videos and music, text and code; anything else as its big icon and details). Space or Esc closes it;
 /// the arrow keys move the selection in File Explorer and the preview follows.
 /// </summary>
@@ -123,20 +123,107 @@ internal static class QuickLook
         (GetAsyncKeyState(0x10) & 0x8000) != 0 || (GetAsyncKeyState(0x11) & 0x8000) != 0 ||
         (GetAsyncKeyState(0x12) & 0x8000) != 0 || (GetAsyncKeyState(0x5B) & 0x8000) != 0 || (GetAsyncKeyState(0x5C) & 0x8000) != 0;
 
-    /// <summary>File Explorer is in front with its list of files focused (not a box being typed in).</summary>
+    /// <summary>
+    /// File Explorer is in front with its list of files focused (not a box being typed in), or the desktop is,
+    /// with its icons focused.
+    /// </summary>
     private static bool ExplorerListFocused(out IntPtr explorer)
     {
         explorer = GetForegroundWindow();
-        if (ClassOf(explorer) != "CabinetWClass") return false;
+        var desktop = IsDesktop(explorer);
+        if (!desktop && ClassOf(explorer) != "CabinetWClass") return false;
         var info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
         var thread = GetWindowThreadProcessId(explorer, out _);
         if (!GetGUIThreadInfo(thread, ref info) || info.hwndFocus == IntPtr.Zero) return false;
-        return ClassOf(info.hwndFocus) == "DirectUIHWND";
+        if (desktop) return ClassOf(info.hwndFocus) == "SysListView32";
+        return ClassOf(info.hwndFocus) == "DirectUIHWND" || InModernView(info.hwndFocus, explorer);
+    }
+
+    /// <summary>
+    /// Home and Gallery are drawn by WinUI inside a FileExplorer_FolderViewIsland; the address bar and the search
+    /// box are WinUI too, but outside it. So focus inside the island means the list, never a box being typed in.
+    /// </summary>
+    private static bool InModernView(IntPtr focus, IntPtr explorer)
+    {
+        for (var hwnd = focus; hwnd != IntPtr.Zero && hwnd != explorer; hwnd = GetParent(hwnd))
+            if (ClassOf(hwnd) == "FileExplorer_FolderViewIsland") return true;
+        return false;
+    }
+
+    /// <summary>
+    /// In Home the shell doesn't always say what's selected; the focused entry's name, found among Home's items
+    /// (recent files, Quick access), says it instead.
+    /// </summary>
+    private static string? FocusedHomeItem(dynamic window)
+    {
+        try
+        {
+            var focused = System.Windows.Automation.AutomationElement.FocusedElement;
+            var name = focused?.Current.Name;
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            foreach (dynamic item in window.Document.Folder.Items())
+            {
+                string itemName = item.Name;
+                if (!string.Equals(itemName, name, StringComparison.CurrentCultureIgnoreCase)
+                    && !name.StartsWith(itemName + ",", StringComparison.CurrentCultureIgnoreCase)) continue;
+                string path = item.Path;
+                if (File.Exists(path) || Directory.Exists(path)) return path;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log($"home selection: {ex.Message}");
+        }
+        return null;
+    }
+
+    private static bool IsDesktop(IntPtr hwnd) => ClassOf(hwnd) is "Progman" or "WorkerW";
+
+    /// <summary>The first file or folder selected on the desktop, through the shell's own window list.</summary>
+    private static string? DesktopSelection()
+    {
+        try
+        {
+            dynamic? shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!);
+            if (shell is null) return null;
+            object windows = shell.Windows();
+            // FindWindowSW(CSIDL_DESKTOP, empty, SWC_DESKTOP, out hwnd, SWFO_NEEDDISPATCH): the desktop's view.
+            object?[] args = [0, null, 8, 0, 1];
+            var byRef = new System.Reflection.ParameterModifier(5);
+            byRef[3] = true;
+            dynamic? desktop = windows.GetType().InvokeMember("FindWindowSW", System.Reflection.BindingFlags.InvokeMethod,
+                null, windows, args, [byRef], null, null);
+            if (desktop is null) return null;
+            dynamic items = desktop.Document.SelectedItems();
+            if (items.Count == 0) return null;
+            string path = items.Item(0).Path;
+            return File.Exists(path) || Directory.Exists(path) ? path : null;
+        }
+        catch (Exception ex)
+        {
+            Log($"desktop selection: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>What kept a preview from showing, in %AppData%\CleanDock\quicklook.log (kept short).</summary>
+    internal static void Log(string what)
+    {
+        try
+        {
+            var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CleanDock", "quicklook.log");
+            if (File.Exists(file) && new FileInfo(file).Length > 64_000) File.Delete(file);
+            File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {what}{Environment.NewLine}");
+        }
+        catch (Exception)
+        {
+        }
     }
 
     /// <summary>The first selected file or folder in that File Explorer window (its tab in front), or null.</summary>
     private static string? SelectedPath(IntPtr explorer)
     {
+        if (IsDesktop(explorer)) return DesktopSelection();
         try
         {
             var activeTab = FindWindowEx(explorer, IntPtr.Zero, "ShellTabWindowClass", null);
@@ -150,7 +237,7 @@ internal static class QuickLook
                     // Windows 11 has tabs: every tab is a "window" with the same handle; the one in front is wanted.
                     if (activeTab != IntPtr.Zero && TabOf(window) is { } tab && tab != activeTab) continue;
                     dynamic items = window.Document.SelectedItems();
-                    if (items.Count == 0) return null;
+                    if (items.Count == 0) return FocusedHomeItem(window);
                     string path = items.Item(0).Path;
                     return File.Exists(path) || Directory.Exists(path) ? path : null;
                 }
@@ -275,6 +362,9 @@ internal static class QuickLook
     private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? className, string? title);
 
     [DllImport("user32.dll")]
+    private static extern IntPtr GetParent(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
     private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extraInfo);
 }
 
@@ -321,9 +411,12 @@ internal sealed class QuickLookWindow : Window
 
         var dot = WindowPreview.CloseDot();
         dot.MouseLeftButtonUp += (_, _) => QuickLook.Close();
-        var titleRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(150, 0, 150, 0) };
-        titleRow.Children.Add(_title);
+        // The name, shortened with "…" when it doesn't fit, and the red dot right after it.
+        _title.TextTrimming = TextTrimming.CharacterEllipsis;
+        DockPanel.SetDock(dot, Dock.Right);
+        var titleRow = new DockPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(14, 0, 10, 0), LastChildFill = true };
         titleRow.Children.Add(dot);
+        titleRow.Children.Add(_title);
 
         _openWith.CornerRadius = new CornerRadius(6);
         _openWith.Padding = new Thickness(10, 3, 10, 4);
@@ -336,9 +429,20 @@ internal sealed class QuickLookWindow : Window
         _openWith.MouseLeave += (_, _) => _openWith.Background = Theme.Brush(Theme.HoverFill);
         _openWith.MouseLeftButtonUp += (_, _) => OpenFile();
 
+        // Name in the middle, "Open with…" on the right, never on top of each other: a space as wide as the button
+        // on the left keeps the name centred, and gives way when the window is narrow (a portrait video).
         var header = new Grid { Height = TitleHeight };
+        var mirror = new ColumnDefinition { Width = new GridLength(0) };
+        header.ColumnDefinitions.Add(mirror);
+        header.ColumnDefinitions.Add(new ColumnDefinition());
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(titleRow, 1);
+        Grid.SetColumn(_openWith, 2);
         header.Children.Add(titleRow);
         header.Children.Add(_openWith);
+        void Balance() => mirror.Width = new GridLength(header.ActualWidth >= 640 ? _openWith.ActualWidth + _openWith.Margin.Right : 0);
+        header.SizeChanged += (_, _) => Balance();
+        _openWith.SizeChanged += (_, _) => Balance();
 
         var layout = new DockPanel();
         DockPanel.SetDock(header, Dock.Top);
@@ -401,7 +505,7 @@ internal sealed class QuickLookWindow : Window
         var ext = Path.GetExtension(path).ToLowerInvariant();
         Size size;
         if (isFolder) size = ShowDetails(path, true);
-        else if (Pictures.Contains(ext) && ShowPicture(path, max) is { } picture) size = picture;
+        else if (Pictures.Contains(ext)) size = ShowPicture(path, max) ?? ShowThumbnail(path, max, generation, area);
         else if (ext == ".pdf") size = ShowPdf(path, max, generation);
         else if (Videos.Contains(ext)) size = ShowMedia(path, max, video: true);
         else if (Sounds.Contains(ext)) size = ShowMedia(path, max, video: false);
@@ -441,12 +545,17 @@ internal sealed class QuickLookWindow : Window
     {
         try
         {
+            // Read from a stream, not a link: names with # or % broke the link, and a file kept only in
+            // OneDrive is fetched like any other read.
             var image = new BitmapImage();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad; // the file isn't kept open
-            image.UriSource = new Uri(path);
-            image.DecodePixelWidth = (int)Math.Min(3000, max.Width * Screens.Scale * 1.5);
-            image.EndInit();
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad; // the file isn't kept open
+                image.StreamSource = stream;
+                image.DecodePixelWidth = (int)Math.Min(3000, max.Width * Screens.Scale * 1.5);
+                image.EndInit();
+            }
             image.Freeze();
             // At its own size if it fits (no blowing up small pictures), else as big as fits.
             var w = image.PixelWidth / Screens.Scale;
@@ -458,10 +567,35 @@ internal sealed class QuickLookWindow : Window
             _body.Padding = new Thickness(0);
             return new Size(w * scale, h * scale);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            return null; // a picture Windows can't read: its details instead
+            QuickLook.Log($"picture {Path.GetExtension(path)}: {ex.Message}");
+            return null; // a picture WPF can't read (WebP, HEIC…): Windows' own preview of it instead
         }
+    }
+
+    /// <summary>
+    /// Windows' own large preview of the file (what File Explorer shows in its big icons): for pictures WPF can't
+    /// read and videos it can't play. Its details while it loads, and if there's none.
+    /// </summary>
+    private Size ShowThumbnail(string path, Size max, int generation, Rect area)
+    {
+        var details = ShowDetails(path, false);
+        var pixels = (int)Math.Min(1024, Math.Max(max.Width, max.Height) * Screens.Scale);
+        Stacks.LoadIcon(path, pixels, icon =>
+        {
+            if (generation != _generation || !IsVisible) return;
+            if (icon is not BitmapSource bitmap || bitmap.PixelWidth < 200) return; // only a file icon: the details stay
+            var w = bitmap.PixelWidth / Screens.Scale;
+            var h = bitmap.PixelHeight / Screens.Scale;
+            var scale = Math.Min(1, Math.Min(max.Width / w, max.Height / h));
+            var view = new Image { Source = bitmap, Stretch = Stretch.Uniform };
+            RenderOptions.SetBitmapScalingMode(view, BitmapScalingMode.HighQuality);
+            _body.Child = view;
+            _body.Padding = new Thickness(0);
+            Place(new Size(w * scale, h * scale), area, first: false);
+        });
+        return details;
     }
 
     /// <summary>Every page in a column to scroll through, rendered by Windows' own PDF reader as they come.</summary>
@@ -518,9 +652,18 @@ internal sealed class QuickLookWindow : Window
             LoadedBehavior = MediaState.Manual,
             UnloadedBehavior = MediaState.Close,
             Stretch = Stretch.Uniform,
-            Source = new Uri(path),
+            Source = new UriBuilder { Scheme = Uri.UriSchemeFile, Host = "", Path = path }.Uri, // # and % stay part of the name
         };
         _media = media;
+        var generation = _generation;
+        media.MediaFailed += (_, e) =>
+        {
+            QuickLook.Log($"media {Path.GetExtension(path)}: {e.ErrorException?.Message}");
+            if (generation != _generation) return;
+            StopMedia();
+            if (video) ShowThumbnail(path, max, generation, Screens.FromWindow(_explorer).WorkDip);
+            else Place(ShowDetails(path, false), Screens.FromWindow(_explorer).WorkDip, first: false);
+        };
         var playing = true;
         var playGlyph = new TextBlock { Text = "\uE769", FontFamily = IconFont, FontSize = 14, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         var play = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = new SolidColorBrush(Color.FromArgb(0x60, 0, 0, 0)), Cursor = Cursors.Hand, Child = playGlyph };

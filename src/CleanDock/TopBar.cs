@@ -604,7 +604,7 @@ internal sealed class TopBar : Window
     }
 
     /// <summary>Presses a key combination (such as Win+A for Windows' quick settings).</summary>
-    private static void PressKeys(byte modifier, byte key)
+    internal static void PressKeys(byte modifier, byte key)
     {
         keybd_event(modifier, 0, 0, UIntPtr.Zero);
         keybd_event(key, 0, 0, UIntPtr.Zero);
@@ -937,7 +937,7 @@ internal sealed class TopBar : Window
     private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
     private const uint EVENT_SYSTEM_MINIMIZESTART = 0x0016, EVENT_SYSTEM_MINIMIZEEND = 0x0017;
     private const uint WINEVENT_OUTOFCONTEXT = 0;
-    private const byte VK_LWIN = 0x5B;
+    internal const byte VK_LWIN = 0x5B;
     private const uint KEYEVENTF_KEYUP = 0x2;
     private const uint EWX_LOGOFF = 0;
 

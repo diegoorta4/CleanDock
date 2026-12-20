@@ -314,11 +314,24 @@ internal sealed class SettingsWindow : Window
                         _config.AutoHide = on;
                         _apply();
                     }), Lang.T("Se esconde y sale al llevar el ratón al borde.", "It hides, and comes back when the pointer reaches the edge.")),
+                    Row(Lang.T("Mostrarlo siempre en el escritorio", "Always show it on the desktop"), Toggle(_config.ShowOnDesktop, on =>
+                    {
+                        _config.ShowOnDesktop = on;
+                        _apply();
+                    }), Lang.T("Con ocultar automáticamente: se queda a la vista mientras estás en el escritorio.", "With auto-hide: it stays in sight while you're on the desktop.")),
                     Row(Lang.T("En todas las pantallas", "On every display"), Toggle(_config.DockOnAllScreens, on =>
                     {
                         _config.DockOnAllScreens = on;
                         _apply();
                     }), Lang.T("Un Dock igual en cada pantalla; sale el de la pantalla donde está el ratón.", "The same Dock on each display; the one where the pointer is comes out.")));
+                yield return Caption(Lang.T("Barra separadora", "Separator"));
+                yield return GroupOf(
+                    Row(Lang.T("Línea en el Dock", "Line in the Dock"), Segmented(
+                        [(Lang.T("Ninguna", "None"), "none"), (Lang.T("Papelera", "Trash"), "trash"), (Lang.T("Las dos", "Both"), "all")], _config.Separators, value =>
+                        {
+                            _config.Separators = value;
+                            _apply();
+                        }), Lang.T("Una línea fina antes de las carpetas y la papelera, y si quieres también antes de las apps abiertas que no están en el Dock.", "A thin line before the folders and the Trash, and if you like also before open apps that aren't kept in the Dock.")));
                 yield return Caption(Lang.T("Barra de tareas de Windows", "Windows taskbar"));
                 yield return GroupOf(
                     Row(Lang.T("Ocultar la barra de tareas de Windows", "Hide the Windows taskbar"), Toggle(_config.HideTaskbar, on =>

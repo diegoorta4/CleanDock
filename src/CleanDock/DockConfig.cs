@@ -67,6 +67,12 @@ public sealed class DockConfig
     /// <summary>Slide the dock away until the mouse touches the bottom of the screen.</summary>
     public bool AutoHide { get; set; }
 
+    /// <summary>With auto-hide: the dock stays in sight while the desktop is in front.</summary>
+    public bool ShowOnDesktop { get; set; }
+
+    /// <summary>A thin line in the dock, like the Mac's: "none", "trash" (before the folders and the Trash) or "all" (also before the open apps that aren't kept).</summary>
+    public string Separators { get; set; } = "none";
+
     /// <summary>Hide the Windows taskbar while CleanDock runs. It comes back when CleanDock quits.</summary>
     public bool HideTaskbar { get; set; } = true;
 
@@ -231,6 +237,7 @@ public sealed class DockConfig
             if (config.DesktopStacksGroupBy is not ("kind" or "modified" or "added")) config.DesktopStacksGroupBy = "kind";
             if (config.WindowAnimation is not ("genie" or "scale" or "pop" or "glide" or "none")) config.WindowAnimation = "genie";
             if (config.AnimationSpeed is not ("fast" or "normal" or "slow")) config.AnimationSpeed = "normal";
+            if (config.Separators is not ("none" or "trash" or "all")) config.Separators = "none";
             config.ScreenshotTimer = config.ScreenshotTimer >= 10 ? 10 : config.ScreenshotTimer >= 5 ? 5 : 0;
             config.LaunchpadOrder ??= [];
             config.LaunchpadFolders ??= [];

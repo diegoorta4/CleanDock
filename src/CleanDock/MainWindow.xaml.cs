@@ -395,7 +395,9 @@ public partial class MainWindow : Window
     {
         if (_dragging) return; // the order is the user's until the icon is let go
 
-        var (pinned, others) = DockItems.Build(_config, AppWindows.Enumerate());
+        var windows = AppWindows.Enumerate();
+        _spotCovered = SpotCovered(windows);
+        var (pinned, others) = DockItems.Build(_config, windows);
         var items = pinned.Concat(others).ToList();
         if (_isMain) Stacks.Watch(_config.Stacks.Select(s => s.FullPath));
         foreach (var stack in _config.Stacks.DistinctBy(s => s.FullPath.ToLowerInvariant()))
@@ -828,8 +830,7 @@ public partial class MainWindow : Window
     private void MoveSlot(IconView view)
     {
         var slot = _config.IconSize + 6;
-        var gap = _views.Any(v => v.Item.IsRightSide) ? TrashGap : 0;
-        var total = _views.Count * slot + gap;
+        var total = _views.Count * slot + TotalGap();
         // Kept apps come first: the dragged one goes among them (an open app joins them where it's dropped).
         var kept = _views.Count(v => v != view && v.Item.Pin is not null);
         var to = Math.Clamp((int)Math.Floor((_mouseX + total / 2) / slot), 0, kept);
@@ -924,6 +925,108 @@ public partial class MainWindow : Window
 
     /// <summary>The extra room between the apps and the Trash.</summary>
     private const double TrashGap = 8;
+
+    /// <summary>The extra room where a separator line is drawn.</summary>
+    private const double SeparatorGap = 14;
+
+    /// <summary>
+    /// Extra room before an icon: before the first folder or the Trash, and (with "all") before the first open
+    /// app that isn't kept, after the kept ones. Where a line is chosen, a little more, with the line in it.
+    /// </summary>
+    private double GapBefore(IconView view)
+    {
+        var lines = _config.Separators;
+        if (view.Item.IsRightSide)
+            return _views.FirstOrDefault(v => v.Item.IsRightSide) == view ? (lines == "none" ? TrashGap : SeparatorGap) : 0;
+        if (lines != "all" || view.Item.Pin is not null) return 0;
+        var index = _views.IndexOf(view);
+        return index > 0 && _views[index - 1].Item.Pin is not null && !_views[index - 1].Item.IsRightSide ? SeparatorGap : 0;
+    }
+
+    private double TotalGap() => _views.Sum(GapBefore);
+
+    /// <summary>
+    /// The line, drawn in the room before the icon (outside the button, which doesn't clip): as tall as most of an
+    /// icon, across the dock, fading in and out with the icon.
+    /// </summary>
+    private void ShowSeparator(IconView view, bool on, double size)
+    {
+        if (!on)
+        {
+            if (view.Separator is { } old) old.Visibility = Visibility.Collapsed;
+            return;
+        }
+        if (view.Separator is null)
+        {
+            view.Separator = new Border { IsHitTestVisible = false, CornerRadius = new CornerRadius(0.5) };
+            if (view.Button.Content is FrameworkElement content && view.Button.Content is not Grid)
+            {
+                view.Button.Content = null;
+                var holder = new Grid { ClipToBounds = false };
+                holder.Children.Add(content);
+                holder.Children.Add(view.Separator);
+                view.Button.Content = holder;
+            }
+        }
+        var line = view.Separator;
+        line.Visibility = Visibility.Visible;
+        line.Background = new SolidColorBrush(Theme.IsLight ? Color.FromArgb(0x40, 0, 0, 0) : Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF));
+        var length = size * 0.78;
+        var middle = SeparatorGap / 2 + 3 + 0.5; // from the icon's edge back to the middle of the room
+        var dotRoom = DotRow - 6 + 6; // the running dot's row stays clear
+        if (Horizontal)
+        {
+            line.Width = 1;
+            line.Height = length;
+            line.HorizontalAlignment = HorizontalAlignment.Left;
+            line.VerticalAlignment = VerticalAlignment.Bottom;
+            line.Margin = new Thickness(-middle, 0, 0, dotRoom + (size - length) / 2);
+        }
+        else
+        {
+            line.Height = 1;
+            line.Width = length;
+            line.VerticalAlignment = VerticalAlignment.Top;
+            line.HorizontalAlignment = _edge == DockEdge.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            line.Margin = _edge == DockEdge.Left
+                ? new Thickness(dotRoom + (size - length) / 2, -middle, 0, 0)
+                : new Thickness(0, -middle, dotRoom + (size - length) / 2, 0);
+        }
+    }
+
+    /// <summary>Whether a window (not minimized) covers where this dock sits on its screen; read with the windows.</summary>
+    private bool _spotCovered;
+
+    /// <summary>
+    /// "Always show it on the desktop", screen by screen like the menu bar: the dock stays up while nothing covers
+    /// its spot (the band along its edge of its own screen), whichever screen has the keyboard. Visible frames,
+    /// without Windows' invisible resize borders, so a window snapped just above doesn't count.
+    /// </summary>
+    private bool SpotCovered(List<AppWindow> windows)
+    {
+        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var depth = (int)Math.Ceiling(((Horizontal ? Panel.ActualHeight : Panel.ActualWidth) + BottomGap) * dpi);
+        var b = _screen.Bounds;
+        var (left, top, right, bottom) = _edge switch
+        {
+            DockEdge.Left => (b.X, b.Y, b.X + depth, b.Y + b.Height),
+            DockEdge.Right => (b.X + b.Width - depth, b.Y, b.X + b.Width, b.Y + b.Height),
+            _ => (b.X, b.Y + b.Height - depth, b.X + b.Width, b.Y + b.Height),
+        };
+        foreach (var window in windows)
+        {
+            if (AppWindows.IsMinimized(window.Hwnd)) continue;
+            if (DwmGetWindowAttribute(window.Hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, out var r, Marshal.SizeOf<FullRect>()) != 0
+                && !GetWindowRect(window.Hwnd, out r)) continue;
+            if (r.Left < right && r.Right > left && r.Top < bottom && r.Bottom > top) return true;
+        }
+        return false;
+    }
+
+    private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out FullRect value, int size);
     private const double TrashHopMs = 420;
     private bool _trashFull;
     private bool _trashDragOver;
@@ -1348,9 +1451,10 @@ public partial class MainWindow : Window
         if (!_hovering || _config.Magnification <= 1) return 1;
 
         var slot = _config.IconSize + 6; // icon plus its margins
-        // The Trash sits a little apart from the apps (no divider: Diego doesn't want one).
-        var gap = _views.Any(v => v.Item.IsRightSide) ? TrashGap : 0;
-        var center = (index + 0.5) * slot + (view.Item.IsRightSide ? gap : 0) - (_views.Count * slot + gap) / 2.0;
+        // The Trash sits a little apart from the apps (with a line only if chosen: Diego didn't want one at first).
+        var before = 0.0;
+        for (var i = 0; i <= index && i < _views.Count; i++) before += GapBefore(_views[i]);
+        var center = (index + 0.5) * slot + before - (_views.Count * slot + TotalGap()) / 2.0;
         var closeness = Math.Max(0, 1 - Math.Abs(_mouseX - center) / (_config.IconSize * MagnifyReach));
         return 1 + (_config.Magnification - 1) * (1 - Math.Cos(Math.PI * closeness)) / 2;
     }
@@ -1561,7 +1665,8 @@ public partial class MainWindow : Window
             };
             // An open menu or preview keeps up only a dock that is up already (the one it came from), not the other screens' docks.
             var holding = _hideTarget == 0 && (DockMenu.IsOpen || (WindowPreview.OpenFor is not null && _previewOwner == this));
-            if (atBottomEdge || overDock || attention || holding || _dragging) _lastActive = DateTime.Now;
+            var onDesktop = _config.ShowOnDesktop && !_spotCovered;
+            if (atBottomEdge || overDock || attention || holding || _dragging || onDesktop) _lastActive = DateTime.Now;
 
             var idle = DateTime.Now - _lastActive > TimeSpan.FromMilliseconds(600);
             target = idle ? (Horizontal ? Panel.ActualHeight : Panel.ActualWidth) + BottomGap + 2 : 0;
@@ -1682,7 +1787,8 @@ public partial class MainWindow : Window
     private void ApplySize(IconView view, double size)
     {
         var presence = view.Presence;
-        var gap = view.Item.IsRightSide && _views.FirstOrDefault(v => v.Item.IsRightSide) == view ? TrashGap : 0; // before the first of them
+        var gap = GapBefore(view);
+        ShowSeparator(view, gap >= SeparatorGap, size);
         if (Horizontal)
         {
             view.Button.Width = size * view.Current * presence;
@@ -1711,6 +1817,7 @@ public partial class MainWindow : Window
         /// <summary>A step aside that eases back to nothing: icons making room for a dragged one glide over.</summary>
         public TranslateTransform Shift { get; } = new();
         public Ellipse Dot { get; init; } = new();
+        public Border? Separator { get; set; }
         public Image Image { get; init; } = new();
         public double Current { get; set; } = 1;
         public double Target { get; set; } = 1;
