@@ -1548,7 +1548,7 @@ internal sealed class WidgetGallery : Window
             Cursor = Cursors.Hand,
             Child = WidgetCard.Label(Lang.T("Listo", "Done"), 13, Brushes.White, FontWeights.SemiBold),
         };
-        done.MouseLeftButtonUp += (_, _) => Close();
+        done.MouseLeftButtonUp += (_, _) => CloseOnce();
         Grid.SetRow(done, 2);
         grid.Children.Add(done);
 
@@ -1556,13 +1556,24 @@ internal sealed class WidgetGallery : Window
         Content = panel;
         KeyDown += (_, e) =>
         {
-            if (e.Key is Key.Escape or Key.Enter) Close();
+            if (e.Key is Key.Escape or Key.Enter) CloseOnce();
         };
         Deactivated += (_, _) =>
         {
-            if (IsLoaded && !DockMenu.IsOpen) Close();
+            if (IsLoaded && !DockMenu.IsOpen) CloseOnce();
         };
+        Closing += (_, _) => _closing = true;
         SourceInitialized += (_, _) => Native.HideFromAltTab(new WindowInteropHelper(this).Handle);
+    }
+
+    private bool _closing;
+
+    /// <summary>Closes it, once: closing takes the focus away, and the lost focus would close it a second time (and fail).</summary>
+    private void CloseOnce()
+    {
+        if (_closing) return;
+        _closing = true;
+        Close();
     }
 
     private static FrameworkElement Preview(string kind, string size)

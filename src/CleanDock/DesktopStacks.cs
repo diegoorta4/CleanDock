@@ -85,6 +85,10 @@ internal static class DesktopStacks
 
     /// <summary>Other folders in place of the desktop's, to draw the stacks off screen for a test.</summary>
     internal static IReadOnlyList<string>? FoldersForTests { get; set; }
+#if DEBUG
+        // Development builds only: a demo folder in place of the real desktop (for recordings), never the user's files.
+        = Environment.GetEnvironmentVariable("CLEANDOCK_DEMO_DESKTOP") is { Length: > 0 } demo && Directory.Exists(demo) ? [demo] : null;
+#endif
 
     public static string UserDesktop => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
 

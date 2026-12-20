@@ -27,7 +27,7 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
 
 ## Features
 
-- **Dock** at the bottom, left or right of the screen, on frosted glass with rounded corners.
+- **Dock** at the bottom, left or right of the screen, on frosted glass with rounded corners (slight, medium or very round), and a white, black or automatic dot under open apps.
   - Pinned apps, plus the apps that are open, each with a dot underneath.
   - Click an open app to bring all its windows to the front; click again to minimize them.
   - Magnification under the mouse, icons that bounce while an app opens and grow or shrink as apps come and go.
@@ -49,7 +49,7 @@ A macOS-style dock and menu bar for Windows 11, made with .NET 10 and WPF.
 - **Quick Look**: select a file in File Explorer and press Space to preview it large (photos, PDFs, video, music, text); the arrow keys move to the next one.
 - **Desktop widgets**: clock, calendar, weather, what's playing, system (CPU, memory, disk, battery) and notes, on the desktop under your windows. Right-click the desktop › Edit Widgets… to add them; drag to move, right-click to resize or remove.
 - **Screenshots** like the Mac: Shift+Windows+3 (screen), 4 (area, or Space for a window) and 5 (a toolbar with a timer and options); add Ctrl to copy instead. A floating thumbnail lets you open, drag or delete the picture.
-- **Desktop stacks**: right-click the desktop › Use Stacks to gather your files into piles by kind or date, without moving them. The desktop menu also has New Folder, Change Wallpaper and Windows' full menu.
+- **Desktop stacks**: right-click the desktop › Use Stacks to gather your files into piles by kind or date, without moving them. The desktop menu also has New Folder, Change Wallpaper and Windows' full menu. An option hides everything on the desktop (icons, stacks and widgets) with one click on an empty spot; another click brings it back.
 - **Updates**: once a day CleanDock asks GitHub whether there is a new version and offers to install it; it closes and opens again by itself (Settings › Advanced). The Store version is updated by the Store.
 - **Menus** in a Mac-like style: right-click an app to pick one of its windows, keep it in the dock, show it in Explorer, open a new window or close it.
 - **Launchpad** with the Windows key: every installed app in pages, with a search box (it ignores accents) and a right-click menu to keep an app in the dock, hide it or uninstall it. Drag icons to rearrange them, or drop one app onto another to make a folder. Windows shortcuts such as Win+E still work.
@@ -86,7 +86,7 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
 
 ## Qué hace
 
-- **Dock** abajo, a la izquierda o a la derecha, con cristal difuminado y esquinas redondeadas.
+- **Dock** abajo, a la izquierda o a la derecha, con cristal difuminado y esquinas redondeadas (poco, medio o muy redondas), y un punto blanco, negro o automático bajo las apps abiertas.
   - Apps fijadas y apps abiertas, cada una con un punto debajo.
   - Clic en una app abierta para traer al frente todas sus ventanas; otro clic para minimizarlas.
   - Efecto lupa al pasar el ratón, iconos que rebotan mientras se abre una app y que crecen o se encogen al entrar y salir.
@@ -108,7 +108,7 @@ Un dock y una barra de menú al estilo del Mac para Windows 11, hecho con .NET 1
 - **Vista rápida**: selecciona un archivo en el Explorador y pulsa Espacio para verlo en grande (fotos, PDF, vídeo, música, texto); con las flechas pasas al siguiente.
 - **Widgets en el escritorio**: reloj, calendario, el tiempo, lo que suena, sistema (CPU, memoria, disco, batería) y notas, en el escritorio bajo las ventanas. Clic derecho en el escritorio › Editar widgets… para añadirlos; arrástralos para moverlos y con clic derecho cambias su tamaño o los quitas.
 - **Capturas de pantalla** como en el Mac: Mayús+Windows+3 (pantalla), 4 (zona, o Espacio para una ventana) y 5 (una barra con temporizador y opciones); con Ctrl, al portapapeles. Una miniatura flotante deja abrir, arrastrar o borrar la imagen.
-- **Apilar el escritorio**: clic derecho en el escritorio › Apilar junta tus archivos en montones por clase o por fecha, sin moverlos. El menú del escritorio también tiene Nueva carpeta, Cambiar fondo y el menú completo de Windows.
+- **Apilar el escritorio**: clic derecho en el escritorio › Apilar junta tus archivos en montones por clase o por fecha, sin moverlos. El menú del escritorio también tiene Nueva carpeta, Cambiar fondo y el menú completo de Windows. Una opción oculta todo lo del escritorio (iconos, pilas y widgets) con un clic en un hueco; otro clic lo devuelve.
 - **Actualizaciones**: una vez al día CleanDock pregunta a GitHub si hay una versión nueva y te ofrece instalarla; se cierra y se vuelve a abrir solo (Configuración › Avanzado). La versión de la Store la actualiza la Store.
 - **Menús** al estilo del Mac: clic derecho en una app para elegir una de sus ventanas, mantenerla en el Dock, mostrarla en el Explorador, abrir otra ventana o salir.
 - **Launchpad** con la tecla Windows: todas las apps instaladas por páginas, con buscador (no distingue acentos) y un menú con clic derecho para mantener una app en el Dock, ocultarla o desinstalarla. Arrastra los iconos para ordenarlos, o suelta una app sobre otra para hacer una carpeta. Los atajos de Windows, como Win+E, siguen funcionando.
