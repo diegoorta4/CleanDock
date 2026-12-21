@@ -224,7 +224,7 @@ footer a { color: var(--muted); }
 .dock a { position: relative; flex: none; width: calc(var(--size) * var(--zoom, 1)); height: calc(var(--size) * var(--zoom, 1)); border-radius: 24%; color: #fff; transition: width 0.12s ease-out, height 0.12s ease-out; }
 .dock svg { display: block; width: 100%; height: 100%; padding: 22%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .dock a[aria-current]::before { content: ""; position: absolute; left: 50%; bottom: -9px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #fff; }
-.dock span { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); padding: 5px 12px; border-radius: 8px; background: rgba(30, 30, 35, 0.94); font-size: 13px; white-space: nowrap; opacity: 0; pointer-events: none; }
+.dock span { color: #fff; position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); padding: 5px 12px; border-radius: 8px; background: rgba(30, 30, 35, 0.94); font-size: 13px; white-space: nowrap; opacity: 0; pointer-events: none; }
 .dock a:hover span, .dock a:focus-visible span { opacity: 1; }
 .dock i { align-self: center; width: 1px; height: 34px; margin-top: 10px; background: rgba(255, 255, 255, 0.28); }
 .i1 { background: #3c5cc4; } .i2 { background: #6a51a8; } .i3 { background: #44464f; } .i4 { background: #96437d; }
