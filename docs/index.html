@@ -12,7 +12,7 @@
   <link rel="alternate" hreflang="es" href="https://diegoorta4.github.io/CleanDock/es/">
   <link rel="alternate" hreflang="x-default" href="https://diegoorta4.github.io/CleanDock/">
   <link rel="icon" type="image/png" href="img/icon-512.png">
-  <meta name="theme-color" content="#0d0f1a">
+  <meta name="theme-color" content="#0b0b0d">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="CleanDock – A macOS-style dock and menu bar for Windows 11">
@@ -48,7 +48,7 @@
       { "@type": "Question", "name": "Will I get my Windows taskbar back?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. CleanDock hides the taskbar only while it runs and gives it back exactly as it was when it closes, even if it is closed from Task Manager. You can also keep the taskbar by turning off Hide the Windows taskbar in Settings, Dock." } },
       { "@type": "Question", "name": "Does it work with two or more monitors?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It puts a dock and a menu bar on every screen, with the same apps and settings." } },
       { "@type": "Question", "name": "Can I keep the Start menu on the Windows key?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Turn off The Windows key opens Launchpad in CleanDock Settings, Launchpad." } },
-      { "@type": "Question", "name": "Is it safe?", "acceptedAnswer": { "@type": "Answer", "text": "CleanDock collects no data and doesn't connect to the internet. Windows SmartScreen may warn the first time because the app is new and not signed yet; choose More info, then Run anyway." } },
+      { "@type": "Question", "name": "Is it safe?", "acceptedAnswer": { "@type": "Answer", "text": "CleanDock collects no data and its source code is on GitHub. It only goes online to check for updates and, if you add the weather widget, to get the forecast. Windows SmartScreen may warn the first time because the app is new and not signed yet: choose More info › Run anyway." } },
       { "@type": "Question", "name": "Which versions of Windows does it work on?", "acceptedAnswer": { "@type": "Answer", "text": "Windows 11, 64-bit." } },
       { "@type": "Question", "name": "Is it made by Apple?", "acceptedAnswer": { "@type": "Answer", "text": "No. CleanDock is an independent app inspired by the macOS dock. It uses no Apple code, icons, fonts or images." } }
     ]
@@ -57,38 +57,36 @@
 
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="home">
 
 <nav>
   <div class="wrap">
-    <a class="brand" href="./"><img src="img/icon-512.png" alt="" width="30" height="30">CleanDock</a>
+    <a class="brand" href="./"><img src="img/icon-512.png" alt="" width="20" height="20">CleanDock</a>
     <div class="links">
       <a class="hide-small" href="#features">Features</a>
       <a class="hide-small" href="#guides">Guides</a>
       <a class="hide-small" href="#faq">FAQ</a>
-      <a href="https://github.com/diegoorta4/CleanDock">GitHub</a>
-      <a href="es/" hreflang="es" lang="es">Español</a>
+      <a class="hide-small" href="https://github.com/diegoorta4/CleanDock">GitHub</a>
+      <a href="es/" hreflang="es" lang="es" class="push">Español</a>
+      <a class="get" href="https://github.com/diegoorta4/CleanDock/releases/latest/download/CleanDock.exe" data-goatcounter-click="download-exe" data-goatcounter-title="CleanDock.exe">Download</a>
+      <span class="clock" aria-hidden="true"></span>
     </div>
   </div>
 </nav>
 
-<header class="hero">
+<header class="hero paper" id="start">
   <div class="wrap">
-    <span class="badge">Free · Windows 11 · Version 1.1</span>
-    <h1>A <span class="grad">macOS-style dock</span> and menu bar for Windows&nbsp;11</h1>
-    <p class="lead">CleanDock gives your Windows desktop the calm, clean look of a Mac: a glass dock that magnifies under your mouse, a slim menu bar on top and a Launchpad on the Windows key.</p>
-    <div class="actions">
-      <a class="button primary" href="https://github.com/diegoorta4/CleanDock/releases/latest/download/CleanDock.exe" data-goatcounter-click="download-exe" data-goatcounter-title="CleanDock.exe">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-        Download for Windows
-      </a>
-      <a class="button ghost" href="https://github.com/diegoorta4/CleanDock">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
-        Source code
-      </a>
+    <div class="words">
+      <h1>A <span class="nw">macOS-style</span> dock and menu bar for Windows&nbsp;11</h1>
+      <div>
+        <p>CleanDock gives your desktop the calm, clean look of a Mac: a glass dock that magnifies under your mouse, a slim menu bar on top and all your apps on the Windows key.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/diegoorta4/CleanDock/releases/latest/download/CleanDock.exe" data-goatcounter-click="download-exe" data-goatcounter-title="CleanDock.exe">Download for Windows</a>
+          <a class="button ghost" href="https://github.com/diegoorta4/CleanDock">Source code</a>
+        </div>
+        <p class="fine">Free · Windows 11, 64-bit · one 65 MB file, nothing to install</p>
+      </div>
     </div>
-    <p class="fine">One file, nothing to install · 64-bit · about 65 MB</p>
-
     <figure class="hero-shot"><video src="img/genie.mp4" poster="img/genie-poster.jpg" width="1920" height="1080" autoplay muted loop playsinline preload="auto" aria-label="CleanDock on Windows 11: a window minimizes into its dock icon with the genie effect and comes back out, under the menu bar"></video></figure>
     <script>if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelectorAll(".hero-shot video").forEach(v => { v.removeAttribute("autoplay"); v.pause(); });</script>
   </div>
@@ -98,169 +96,144 @@
   <section id="features">
     <div class="wrap">
       <h2>Everything you'd miss from a Mac</h2>
-      <p class="section-lead">CleanDock replaces the Windows taskbar with a dock and a menu bar that feel at home on macOS, and keeps working the Windows way.</p>
-      <div class="grid">
-        <div class="card">
-          <div class="icon c1"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 14V9M12 14V5M17 14V9"/></svg></div>
-          <h3>A dock that magnifies</h3>
-          <p>Pinned and open apps on frosted glass, with a dot under open ones. Icons grow under the mouse, bounce while an app opens and slide in and out as apps come and go.</p>
-        </div>
-        <div class="card">
-          <div class="icon c6"><svg viewBox="0 0 24 24"><path d="M4 4h16v6c-4 0-6 4-6 10h-4c0-6-2-10-6-10z"/></svg></div>
-          <h3>The genie effect</h3>
-          <p>Windows pour into their dock icon when they minimize and flow back out when you restore them, even when you use the window's own minimize button.</p>
-        </div>
-        <div class="card">
-          <div class="icon c4"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div>
-          <h3>A menu bar on top</h3>
-          <p>The app in front, Wi-Fi, a volume slider, battery, search and the clock. Sleep, restart, shut down or lock from the logo menu. It can live on the desktop only, under your windows.</p>
-        </div>
-        <div class="card">
-          <div class="icon c3"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></div>
-          <h3>Launchpad on the Windows key</h3>
-          <p>Press the Windows key for a full-screen grid of all your apps with instant search. Windows shortcuts like Win+E keep working.</p>
-        </div>
-        <div class="card">
-          <div class="icon c2"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="8" height="8" rx="1.5"/><rect x="13" y="6" width="8" height="8" rx="1.5"/><path d="M7 18h10"/></svg></div>
-          <h3>Live window previews</h3>
-          <p>Click an app with several windows to see a live thumbnail of each one: pick the one you want, or close it with its red dot.</p>
-        </div>
-        <div class="card">
-          <div class="icon c7"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="#fff"/></svg></div>
-          <h3>Light, dark and glass</h3>
-          <p>Light or dark themes, or follow Windows. Choose how see-through the glass is and whether it blurs what's behind, with its own switch for the menu bar.</p>
-        </div>
-        <div class="card">
-          <div class="icon c5"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8v8"/></svg></div>
-          <h3>Bottom, left or right</h3>
-          <p>Put the dock where you like it, set its size and magnification, or let it hide until your mouse reaches the edge.</p>
-        </div>
-        <div class="card">
-          <div class="icon c1"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
-          <h3>Your taskbar, always back</h3>
-          <p>CleanDock hides the Windows taskbar while it runs and always gives it back exactly as it was, even if CleanDock is closed from Task Manager.</p>
-        </div>
-        <div class="card">
-          <div class="icon c6"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></div>
-          <h3>Tidy up from the Launchpad</h3>
-          <p>Right-click any app in the Launchpad to keep it in the dock, hide it, or uninstall it, Store apps and classic programs alike.</p>
-        </div>
-        <div class="card">
-          <div class="icon c4"><svg viewBox="0 0 24 24"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></div>
-          <h3>A Trash in the dock</h3>
-          <p>Keep your desktop clean: the Recycle Bin lives at the end of the dock. Drop files on it and it grows, hops and crumples them away, with a sound you can turn off.</p>
-        </div>
-        <div class="card">
-          <div class="icon c2"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></div>
-          <h3>Volume like a Mac</h3>
-          <p>Change the volume with your keys or any other way and a frosted square shows it in 16 steps, in place of the Windows pop-up.</p>
-        </div>
-        <div class="card">
-          <div class="icon c5"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div>
-          <h3>It tells you when an app needs you</h3>
-          <p>When a window asks for your attention, its icon bounces in the dock until you look, even if the dock is hidden.</p>
-        </div>
-        <div class="card">
-          <div class="icon c1"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="4" width="8" height="6" rx="1.5"/><rect x="3" y="14" width="8" height="6" rx="1.5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/></svg></div>
-          <h3>Mission Control</h3>
-          <p>Press Windows + Tab and every open window spreads out on its screen, live. Click the one you want and it comes to the front.</p>
-        </div>
-        <div class="card">
-          <div class="icon c2"><svg viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M4 12h16"/></svg></div>
-          <h3>Drag to arrange the dock</h3>
-          <p>Drag icons to put them in your order. Drop an open app in the dock to keep it, or pull an icon out and it's gone in a puff.</p>
-        </div>
-        <div class="card">
-          <div class="icon c3"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="6" rx="3"/><circle cx="18" cy="8" r="2"/><rect x="3" y="13" width="18" height="6" rx="3"/><circle cx="6" cy="16" r="2"/></svg></div>
-          <h3>Control Centre</h3>
-          <p>Wi-Fi, Bluetooth, dark mode, brightness, volume and what's playing, all in one glass panel in the menu bar.</p>
-        </div>
-        <div class="card">
-          <div class="icon c4"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div>
-          <h3>Force Quit</h3>
-          <p>An app froze? Press Ctrl + Alt + Esc, pick it in the list (the stuck ones are marked) and end it at once.</p>
-        </div>
-        <div class="card">
-          <div class="icon c6"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></div>
-          <h3>Spotlight</h3>
-          <p>Press Alt + Space and type: apps, Windows settings, your files and folders, quick sums and a web search, all from one glass box.</p>
-        </div>
-        <div class="card">
-          <div class="icon c2"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9.5 13.5L12 16l2.5-2.5"/></svg></div>
-          <h3>Stacks</h3>
-          <p>Add a folder, like Downloads, next to the Trash. Click it and its files fan out or open in a grid, newest first: open them, or drag them straight into an email.</p>
-        </div>
-        <div class="card">
-          <div class="icon c5"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9V4h5M21 15v5h-5"/></svg></div>
-          <h3>Hot Corners</h3>
-          <p>Push the pointer into a corner of the screen to open Mission Control, show the desktop, open Launchpad or Spotlight, or lock the screen. You choose what each corner does.</p>
-        </div>
-        <div class="card">
-          <div class="icon c1"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
-          <h3>Quick Look</h3>
-          <p>Select a file in File Explorer and press Space to see it large: photos, PDFs, videos, music and text. The arrow keys move to the next one.</p>
-        </div>
-        <div class="card">
-          <div class="icon c3"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="7" width="4" height="4" rx="1"/><rect x="7" y="13" width="4" height="4" rx="1"/></svg></div>
-          <h3>Launchpad folders</h3>
-          <p>Drag your apps into the order you like, and drop one onto another to make a folder, named for you. Click a folder to open it, rename it or drag an app back out.</p>
-        </div>
-        <div class="card">
-          <div class="icon c2"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
-          <h3>Calendar and clock</h3>
-          <p>Click the date in the menu bar for the month at a glance and a Mac-style clock face. Watching something full screen? Push the pointer against the top edge and the bar slides down with the time.</p>
-        </div>
-        <div class="card">
-          <div class="icon c6"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 19h14"/></svg></div>
-          <h3>Always up to date</h3>
-          <p>When a new version is out, CleanDock tells you what's new and updates itself with one click: it closes and opens again on its own. You can turn it off in Settings.</p>
-        </div>
-        <div class="card">
-          <div class="icon c3"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="18" height="8" rx="2.5"/></svg></div>
-          <h3>Desktop widgets</h3>
-          <p>Put a clock, a calendar, the weather, what's playing, your PC's CPU and memory, or a note right on the desktop. Drag them where you like; right-click to change their size.</p>
-        </div>
-        <div class="card">
-          <div class="icon c4"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg></div>
-          <h3>Screenshots like a Mac</h3>
-          <p>Shift + Windows + 3 for the whole screen, 4 for an area or a window, 5 for a toolbar with a timer. A thumbnail floats in the corner: click to open, drag to share.</p>
-        </div>
-        <div class="card">
-          <div class="icon c5"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="5" rx="2"/><rect x="4" y="10" width="16" height="5" rx="2"/><rect x="4" y="16" width="16" height="4" rx="2"/></svg></div>
-          <h3>A tidy desktop</h3>
-          <p>Right-click the desktop and choose Use Stacks: your files gather into neat piles by kind or date. Nothing is moved, and turning it off brings your desktop back as it was.</p>
-        </div>
-        <div class="card">
-          <div class="icon c2"><svg viewBox="0 0 24 24"><path d="M4 5h16v9H4z"/><path d="M8 19c2-3 6-3 8 0"/></svg></div>
-          <h3>Pick your animation</h3>
-          <p>A smoother genie, drawn by your graphics card, or Scale, Fade, Glide or none, at the speed you like.</p>
-        </div>
+      <p class="section-lead">Pieces of the real app, on Windows 11.</p>
+      <div class="tiles">
+        <figure class="tile w7 blue">
+          <figcaption>
+            <h3>Launchpad</h3>
+            <p>All your apps on one screen, with a search box. Drag them into the order you like, or drop one on another to make a folder.</p>
+            <p class="keys"><kbd>Win</kbd></p>
+          </figcaption>
+          <img class="screen" src="img/launchpad.jpg" alt="CleanDock Launchpad: a full screen of app icons with a search box over the blurred desktop" width="1920" height="1080" loading="lazy">
+        </figure>
+        <figure class="tile w5 rose">
+          <figcaption>
+            <h3>Control Center</h3>
+            <p>Wi-Fi, Bluetooth, dark mode, brightness, volume and what’s playing, in one glass panel in the menu bar.</p>
+          </figcaption>
+          <div class="art"><img src="img/control-center-en.webp" alt="Control Center open under the menu bar, with Wi-Fi, dark mode, display and sound" width="346" height="287" loading="lazy"></div>
+        </figure>
+        <figure class="tile w5 teal">
+          <figcaption>
+            <h3>Spotlight</h3>
+            <p>Type to find apps, Windows settings, files and folders, do quick maths or search the web.</p>
+            <p class="keys"><kbd>Alt</kbd><kbd>Space</kbd></p>
+          </figcaption>
+          <div class="art"><img src="img/spotlight-en.webp" alt="Spotlight: the sum 12*34 typed in a glass box, with the answer 408" width="680" height="187" loading="lazy"></div>
+        </figure>
+        <figure class="tile w7 violet">
+          <figcaption>
+            <h3>Mission Control</h3>
+            <p>Every open window spreads out over its screen, live. Click the one you want and it comes to the front.</p>
+            <p class="keys"><kbd>Win</kbd><kbd>Tab</kbd></p>
+          </figcaption>
+          <img class="screen" src="img/mission-control-en.webp" alt="Mission Control: three open windows spread out side by side over the desktop" width="1920" height="1080" loading="lazy">
+        </figure>
+        <figure class="tile peach">
+          <figcaption>
+            <h3>Desktop widgets</h3>
+            <p>A clock, a calendar, the weather, what’s playing, your CPU and memory, or a note. Drag them wherever you want.</p>
+          </figcaption>
+          <div class="art widgets"><img src="img/clock-en.webp" alt="" width="164" height="164" loading="lazy"><img src="img/calwidget-en.webp" alt="A clock widget and a calendar widget on the desktop" width="344" height="164" loading="lazy"></div>
+        </figure>
+        <figure class="tile blue">
+          <figcaption>
+            <h3>Calendar and clock</h3>
+            <p>Click the date in the menu bar for the month at a glance, or push the mouse to the top edge over a full-screen app.</p>
+          </figcaption>
+          <div class="art tall"><img src="img/calendar-en.webp" alt="The CleanDock calendar open under the menu bar, with the month, today in blue and a clock" width="334" height="502" loading="lazy"></div>
+        </figure>
+        <figure class="tile teal w4">
+          <figcaption>
+            <h3>Quick folders</h3>
+            <p>Keep a folder next to the Trash. Click it and its files fan out, ready to open or drag straight into an email.</p>
+          </figcaption>
+          <img class="screen" src="img/stacks-en.webp" alt="A folder in the dock fanned out into its files, newest first" width="400" height="540" loading="lazy">
+        </figure>
+        <figure class="tile w7 rose">
+          <figcaption>
+            <h3>Quick Look</h3>
+            <p>Select a file and press Space to see it big: photos, PDFs, videos, music and text. The arrow keys move to the next one.</p>
+            <p class="keys"><kbd>Space</kbd></p>
+          </figcaption>
+          <img class="screen" src="img/quick-look-en.webp" alt="Quick Look: a photo open in a large glass window over the desktop" width="1494" height="852" loading="lazy">
+        </figure>
+        <figure class="tile w5 violet">
+          <figcaption>
+            <h3>Screenshots</h3>
+            <p>The whole screen, an area or one window, with a timer if you need it. A thumbnail waits in the corner to open or drag.</p>
+            <p class="keys"><kbd>Shift</kbd><kbd>Win</kbd><kbd>5</kbd></p>
+          </figcaption>
+          <img class="screen mid" src="img/screenshot-en.webp" alt="Taking a screenshot: an area selected on the desktop and a bar with the options" width="1920" height="1080" loading="lazy">
+        </figure>
       </div>
+    </div>
+  </section>
+
+  <section id="keys">
+    <div class="wrap">
+      <h2>Your hands stay on the keyboard</h2>
+      <p class="section-lead">Windows shortcuts like Win + E keep working.</p>
+      <dl class="shortcuts">
+        <div><dt>Open Launchpad</dt><dd><kbd>Win</kbd></dd></div>
+        <div><dt>See every window</dt><dd><kbd>Win</kbd><kbd>Tab</kbd></dd></div>
+        <div><dt>Search anything</dt><dd><kbd>Alt</kbd><kbd>Space</kbd></dd></div>
+        <div><dt>Preview a file</dt><dd><kbd>Space</kbd></dd></div>
+        <div><dt>Capture the whole screen</dt><dd><kbd>Shift</kbd><kbd>Win</kbd><kbd>3</kbd></dd></div>
+        <div><dt>Capture an area or a window</dt><dd><kbd>Shift</kbd><kbd>Win</kbd><kbd>4</kbd></dd></div>
+        <div><dt>Open the capture bar</dt><dd><kbd>Shift</kbd><kbd>Win</kbd><kbd>5</kbd></dd></div>
+        <div><dt>Force quit an app</dt><dd><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Esc</kbd></dd></div>
+      </dl>
     </div>
   </section>
 
   <section id="screenshots">
     <div class="wrap">
-      <h2>See it on a real desktop</h2>
-      <p class="section-lead">Real screenshots from Windows 11.</p>
-      <div class="shots">
-        <figure class="native">
-          <img src="img/dock.png" alt="CleanDock's dock close up: real app icons on frosted glass, magnified under the mouse, with dots under open apps" width="840" height="130" loading="lazy">
-          <figcaption>The dock at its real size, magnifying under the mouse.</figcaption>
-        </figure>
-        <figure>
-          <img src="img/launchpad.jpg" alt="CleanDock's Launchpad: a full-screen grid of apps with a search box, over a blurred desktop" width="1920" height="1080" loading="lazy">
-          <figcaption>The Launchpad, opened with the Windows key.</figcaption>
-        </figure>
-        <div class="row">
-          <figure>
-            <img src="img/settings-dark-en.png" alt="CleanDock settings in dark mode: dock size, magnification, position, auto-hide and the Windows taskbar" width="1520" height="860" loading="lazy">
-            <figcaption>Settings, dark theme.</figcaption>
-          </figure>
-          <figure>
-            <img src="img/settings-light-en.png" alt="CleanDock settings in light mode: theme, transparency and blur" width="1520" height="860" loading="lazy">
-            <figcaption>Settings, light theme.</figcaption>
-          </figure>
+      <h2>Make it yours</h2>
+      <p class="section-lead">Light or dark, more glass or less, at the bottom or on either side. Every change applies as you make it.</p>
+      <div class="themes paper">
+        <input type="radio" name="theme" id="theme-dark" checked>
+        <input type="radio" name="theme" id="theme-light">
+        <div class="switch"><label for="theme-dark">Dark</label><label for="theme-light">Light</label></div>
+        <img class="dark" src="img/settings-dark-en.png" alt="CleanDock settings in dark mode: size, magnification, position and auto-hide" width="1520" height="860" loading="lazy">
+        <img class="light" src="img/settings-light-en.png" alt="CleanDock settings in light mode: theme, transparency and blur" width="1520" height="860" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>And the rest</h2>
+      <p class="section-lead">The small things that make it feel right.</p>
+      <div class="groups">
+        <div>
+          <h3>The dock</h3>
+          <dl>
+            <div class="item"><dt>It magnifies</dt><dd>Icons grow under the mouse, bounce while an app opens and slide in and out as apps come and go.</dd></div>
+            <div class="item"><dt>The genie effect</dt><dd>Windows pour into their icon when you minimize them. Or choose Scale, Fade, Glide or none, at the speed you like.</dd></div>
+            <div class="item"><dt>Live thumbnails</dt><dd>Click an app with several windows to see each one live, and close any with its red dot.</dd></div>
+            <div class="item"><dt>Arrange by dragging</dt><dd>Drop an open app on the dock to pin it, or pull an icon out and it’s gone in a puff.</dd></div>
+            <div class="item"><dt>A Trash in the dock</dt><dd>Drop files on it: it grows, hops and crumples them, with a sound you can turn off.</dd></div>
+            <div class="item"><dt>It tells you when an app needs you</dt><dd>The icon bounces until you look, even with the dock hidden.</dd></div>
+            <div class="item"><dt>One on every screen</dt><dd>The same apps and settings on each monitor. It can also hide until your mouse reaches the edge.</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h3>The desktop</h3>
+          <dl>
+            <div class="item"><dt>Files in stacks</dt><dd>Your files gather into piles by kind or by date. Nothing is moved.</dd></div>
+            <div class="item"><dt>Hide it all with a click</dt><dd>Click an empty spot and icons, stacks and widgets go. Click again and they’re back.</dd></div>
+            <div class="item"><dt>Hot corners</dt><dd>Push the mouse into a corner to open Mission Control, show the desktop or lock the screen.</dd></div>
+            <div class="item"><dt>Volume like a Mac</dt><dd>A glass square shows the volume in 16 steps instead of the Windows pop-up.</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h3>Apps</h3>
+          <dl>
+            <div class="item"><dt>Force Quit</dt><dd>An app froze? Pick it from the list, where the ones not responding are marked, and close it.</dd></div>
+            <div class="item"><dt>Tidy from Launchpad</dt><dd>Right-click any app to keep it in the dock, hide it or uninstall it.</dd></div>
+            <div class="item"><dt>Always up to date</dt><dd>When there’s a new version, CleanDock tells you what’s in it and updates with one click.</dd></div>
+          </dl>
         </div>
       </div>
     </div>
@@ -271,10 +244,11 @@
       <h2>Up and running in a minute</h2>
       <p class="section-lead">No installer, no admin rights.</p>
       <div class="steps">
-        <div class="card"><h3>Download</h3><p>Get <b>CleanDock.exe</b> and put it wherever you like, for example in your Documents.</p></div>
-        <div class="card"><h3>Open it</h3><p>Windows may say it protected your PC, because the app is new and not signed yet. Choose <b>More info › Run anyway</b>.</p></div>
-        <div class="card"><h3>Make it yours</h3><p>Right-click the edge of the dock and pick <b>CleanDock Settings…</b> to change its size, position, theme and more.</p></div>
+        <div><h3>Download</h3><p>Get <b>CleanDock.exe</b> and put it wherever you like, for example in your Documents.</p></div>
+        <div><h3>Open it</h3><p>Windows may say it protected your PC, because the app is new and not signed yet. Choose <b>More info › Run anyway</b>.</p></div>
+        <div><h3>Set it up</h3><p>Right-click the edge of the dock and pick <b>CleanDock Settings…</b> to change its size, position, theme and more.</p></div>
       </div>
+      <p class="promise"><b>Your taskbar always comes back.</b> CleanDock hides the Windows taskbar while it runs and gives it back exactly as it was, even if it’s closed from Task Manager.</p>
     </div>
   </section>
 
@@ -303,9 +277,9 @@
   </section>
 
   <section id="faq">
-    <div class="wrap faq">
+    <div class="wrap questions">
       <h2>Questions</h2>
-      <p class="section-lead">The short answers.</p>
+      <div class="faq">
       <details open>
         <summary>Is CleanDock free?</summary>
         <p>Yes. You can download it here for free. It will also come to the Microsoft Store.</p>
@@ -344,28 +318,39 @@
       </details>
       <details>
         <summary>Is it safe?</summary>
-        <p>CleanDock collects no data and doesn't connect to the internet; its source code is on GitHub. Windows SmartScreen may warn the first time because the app is new and not signed yet: choose <b>More info › Run anyway</b>.</p>
+        <p>CleanDock collects no data and its source code is on GitHub. It only goes online to check for updates and, if you add the weather widget, to get the forecast. Windows SmartScreen may warn the first time because the app is new and not signed yet: choose <b>More info › Run anyway</b>.</p>
       </details>
       <details>
         <summary>Is it made by Apple?</summary>
         <p>No. CleanDock is an independent app inspired by the macOS dock. It uses no Apple code, icons, fonts or images.</p>
       </details>
+      </div>
     </div>
   </section>
 
-  <section class="cta">
+  <section class="cta paper">
     <div class="wrap">
+      <img src="img/icon-512.png" alt="" width="96" height="96" loading="lazy">
       <h2>Give Windows a cleaner look</h2>
-      <p class="section-lead">Free, small, and easy to undo.</p>
+      <p>Free, small, and easy to undo.</p>
       <div class="actions">
-        <a class="button primary" href="https://github.com/diegoorta4/CleanDock/releases/latest/download/CleanDock.exe" data-goatcounter-click="download-exe" data-goatcounter-title="CleanDock.exe">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-          Download CleanDock
-        </a>
+        <a class="button primary" href="https://github.com/diegoorta4/CleanDock/releases/latest/download/CleanDock.exe" data-goatcounter-click="download-exe" data-goatcounter-title="CleanDock.exe">Download CleanDock</a>
       </div>
     </div>
   </section>
 </main>
+
+<div class="dock" role="navigation" aria-label="CleanDock">
+  <a class="i1" href="#start" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg><span aria-hidden="true">Start</span></a>
+  <a class="i2" href="#features" aria-label="Features"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span aria-hidden="true">Features</span></a>
+  <a class="i3" href="#keys" aria-label="Shortcuts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg><span aria-hidden="true">Shortcuts</span></a>
+  <a class="i4" href="#screenshots" aria-label="Make it yours"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><span aria-hidden="true">Make it yours</span></a>
+  <a class="i5" href="#install" aria-label="Install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span aria-hidden="true">Install</span></a>
+  <a class="i6" href="#guides" aria-label="Guides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg><span aria-hidden="true">Guides</span></a>
+  <a class="i7" href="#faq" aria-label="FAQ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1M12 17.5h.01"/></svg><span aria-hidden="true">FAQ</span></a>
+  <i></i>
+  <a class="i8" href="https://github.com/diegoorta4/CleanDock/releases/latest/download/CleanDock.exe" data-goatcounter-click="download-exe" data-goatcounter-title="CleanDock.exe" aria-label="Download for Windows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span aria-hidden="true">Download for Windows</span></a>
+</div>
 
 <footer>
   <div class="wrap">
@@ -377,6 +362,7 @@
   </div>
 </footer>
 
+<script src="desk.js"></script>
 <script data-goatcounter="https://cleandock.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
