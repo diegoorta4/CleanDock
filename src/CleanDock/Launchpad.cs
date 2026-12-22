@@ -48,6 +48,7 @@ internal sealed class Launchpad : Window
     private int _pageCount;
     private DateTime _lastWheel;
     private bool _closing;
+    private bool _closed;
     private bool _confirming; // a question of ours is showing: losing the focus to it doesn't close the Launchpad
 
     public static bool IsOpen => _current is not null;
@@ -70,8 +71,31 @@ internal sealed class Launchpad : Window
         _returnTo = front != IntPtr.Zero && !AppWindows.IsOwn(front) && !AppWindows.IsDesktop(front) ? front : IntPtr.Zero;
         _returnToWasMinimized = _returnTo != IntPtr.Zero && AppWindows.IsMinimized(_returnTo);
 
+        var built = Stopwatch.StartNew();
         _current = new Launchpad(config, onConfigChanged);
+        Log($"open over {Describe(front)}, built in {built.ElapsedMilliseconds} ms");
         _current.Show();
+    }
+
+    private readonly Stopwatch _shownFor = new();
+    private int _takenBack; // times the focus was taken back right after opening
+
+    /// <summary>Which app a window belongs to, for the log.</summary>
+    private static string Describe(IntPtr hwnd) =>
+        hwnd == IntPtr.Zero ? "nothing" : System.IO.Path.GetFileNameWithoutExtension(AppWindows.ExePathOf(hwnd) ?? "?");
+
+    /// <summary>What happened when it opened and closed, in %AppData%\CleanDock\launchpad.log (kept short).</summary>
+    private static void Log(string what)
+    {
+        try
+        {
+            var file = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CleanDock", "launchpad.log");
+            if (System.IO.File.Exists(file) && new System.IO.FileInfo(file).Length > 64_000) System.IO.File.Delete(file);
+            System.IO.File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {what}{Environment.NewLine}");
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private Launchpad(DockConfig config, Action onConfigChanged)
@@ -203,10 +227,27 @@ internal sealed class Launchpad : Window
         };
         _dragTimer.Tick += (_, _) => TrackDrag();
         PreviewKeyDown += OnKey;
+        Activated += (_, _) =>
+        {
+            // The keys go to the search box, so Esc, the arrows and typing always work.
+            if (_folder is null && !_closing) Keyboard.Focus(_search);
+        };
         Deactivated += (_, _) =>
         {
+            if (DockMenu.IsOpen || _confirming || _closing) return;
+            var now = AppWindows.Foreground();
+            // Right after opening, Windows sometimes hands the focus to Start, the search or the window that was in
+            // front, for an instant (the Launchpad then closed by itself, the first time). Take it back instead.
+            if (_shownFor.ElapsedMilliseconds < 900 && _takenBack < 3)
+            {
+                _takenBack++;
+                Log($"lost the focus to {Describe(now)} after {_shownFor.ElapsedMilliseconds} ms: taking it back");
+                Dispatcher.BeginInvoke(TakeFocus);
+                return;
+            }
             // Another app took over (Alt+Tab, a click elsewhere): get out of the way. Not for our own menus.
-            if (!DockMenu.IsOpen && !_confirming) FadeOutAndClose(giveFocusBack: false);
+            Log($"closed: {Describe(now)} came to the front");
+            FadeOutAndClose(giveFocusBack: false);
         };
 
         SourceInitialized += (_, _) =>
@@ -217,16 +258,26 @@ internal sealed class Launchpad : Window
         };
         Loaded += (_, _) =>
         {
-            Native.ForceForeground(new WindowInteropHelper(this).Handle);
-            Activate();
-            _search.Focus();
-            Keyboard.Focus(_search);
+            _shownFor.Start();
+            TakeFocus();
+            // If Windows refused the focus (the window in front keeps it), the keys would go there and the
+            // Launchpad couldn't be closed with Esc: try again a moment later.
+            var check = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            check.Tick += (_, _) =>
+            {
+                check.Stop();
+                if (_closing || IsActive) return;
+                Log($"not in front after 250 ms ({Describe(AppWindows.Foreground())} is): taking the focus");
+                TakeFocus();
+            };
+            check.Start();
             Animate(_content, OpacityProperty, 1, 160);
             Animate(_zoom, ScaleTransform.ScaleXProperty, 1, 220);
             Animate(_zoom, ScaleTransform.ScaleYProperty, 1, 220);
         };
         Closed += (_, _) =>
         {
+            _closed = true;
             StopMagnifying();
             _dragTimer.Stop();
             if (_current == this) _current = null;
@@ -1162,11 +1213,25 @@ internal sealed class Launchpad : Window
         }
     }
 
+    /// <summary>Brings the Launchpad to the front with the keys in its search box.</summary>
+    private void TakeFocus()
+    {
+        if (_closing) return;
+        Native.ForceForeground(new WindowInteropHelper(this).Handle);
+        Activate();
+        if (_folder is null)
+        {
+            _search.Focus();
+            Keyboard.Focus(_search);
+        }
+    }
+
     /// <summary>Closes it; giveFocusBack: the window that was in front before comes back to the front.</summary>
     private void FadeOutAndClose(bool giveFocusBack = true)
     {
         if (_closing) return;
         _closing = true;
+        Log($"closing after {_shownFor.ElapsedMilliseconds} ms");
         DockMenu.CloseAll();
         _current = null;
 
@@ -1180,6 +1245,10 @@ internal sealed class Launchpad : Window
 
         var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(130));
         fade.Completed += (_, _) => Close();
+        // If the fade never ends (nothing is being drawn, for example under a full-screen game), close anyway.
+        var fallback = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        fallback.Tick += (_, _) => { fallback.Stop(); if (!_closed) { Log("the fade didn't end: closed anyway"); Close(); } };
+        fallback.Start();
         _content.BeginAnimation(OpacityProperty, fade);
         Animate(_zoom, ScaleTransform.ScaleXProperty, 1.04, 130);
         Animate(_zoom, ScaleTransform.ScaleYProperty, 1.04, 130);

@@ -25,8 +25,7 @@ namespace CleanDock;
 /// </remarks>
 internal static class QuickLook
 {
-    private static IntPtr _hook;
-    private static HookProc? _proc;
+    private static LowLevelHook? _hook;
     private static QuickLookWindow? _window;
     private static IntPtr _explorer;    // the File Explorer window the preview belongs to
     private static readonly UIntPtr OwnSpace = new(0xC1EA); // a Space sent back by CleanDock itself
@@ -36,15 +35,14 @@ internal static class QuickLook
     /// <summary>Space in File Explorer opens Quick Look (or not).</summary>
     public static void Enable(bool on)
     {
-        if (on && _hook == IntPtr.Zero)
+        if (on && _hook is null)
         {
-            _proc = Hook;
-            _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(Process.GetCurrentProcess().MainModule?.ModuleName), 0);
+            _hook = LowLevelHook.Start(LowLevelHook.Keyboard, Hook, "Quick Look keys");
         }
-        else if (!on && _hook != IntPtr.Zero)
+        else if (!on && _hook is not null)
         {
-            UnhookWindowsHookEx(_hook);
-            _hook = IntPtr.Zero;
+            _hook.Stop();
+            _hook = null;
             Close();
         }
     }
@@ -77,7 +75,7 @@ internal static class QuickLook
                     Application.Current.Dispatcher.BeginInvoke(FollowSelectionSoon); // File Explorer moves the selection first
             }
         }
-        return CallNextHookEx(IntPtr.Zero, code, message, data);
+        return LowLevelHook.Next(code, message, data);
     }
 
     private static void SpacePressed(IntPtr explorer)
@@ -305,12 +303,9 @@ internal static class QuickLook
         [PreserveSig] int ContextSensitiveHelp(bool enterMode);
     }
 
-    private const int WH_KEYBOARD_LL = 13;
     private const int WM_KEYDOWN = 0x0100;
     private const uint VK_SPACE = 0x20, VK_ESCAPE = 0x1B, VK_LEFT = 0x25, VK_UP = 0x26, VK_RIGHT = 0x27, VK_DOWN = 0x28, VK_HOME = 0x24, VK_END = 0x23;
     private const uint KEYEVENTF_KEYUP = 0x2;
-
-    private delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct KBDLLHOOKSTRUCT
@@ -333,17 +328,6 @@ internal static class QuickLook
         public RECT rcCaret;
     }
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr SetWindowsHookEx(int idHook, HookProc proc, IntPtr module, uint threadId);
-
-    [DllImport("user32.dll")]
-    private static extern bool UnhookWindowsHookEx(IntPtr hook);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr GetModuleHandle(string? moduleName);
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();

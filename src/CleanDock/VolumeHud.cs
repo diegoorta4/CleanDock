@@ -187,21 +187,15 @@ internal sealed class VolumeHud : Window
 
     // ---------------------------------------------------------------- The volume keys
 
-    private static IntPtr _hook;
-    private static HookProc? _proc;
+    private static LowLevelHook? _hook;
     private static volatile bool _available;
 
-    private static void InstallKeys()
-    {
-        if (_hook != IntPtr.Zero) return;
-        _proc = KeyHook;
-        _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(Process.GetCurrentProcess().MainModule?.ModuleName), 0);
-    }
+    private static void InstallKeys() => _hook ??= LowLevelHook.Start(LowLevelHook.Keyboard, KeyHook, "Volume keys");
 
     public static void UninstallKeys()
     {
-        if (_hook != IntPtr.Zero) UnhookWindowsHookEx(_hook);
-        _hook = IntPtr.Zero;
+        _hook?.Stop();
+        _hook = null;
     }
 
     private static IntPtr KeyHook(int code, IntPtr message, IntPtr data)
@@ -217,7 +211,7 @@ internal sealed class VolumeHud : Window
                 return 1; // Windows never sees it, so its own flyout stays away
             }
         }
-        return CallNextHookEx(IntPtr.Zero, code, message, data);
+        return LowLevelHook.Next(code, message, data);
     }
 
     /// <summary>Up and down in the Mac's 16 steps; turning it up unmutes.</summary>
@@ -241,14 +235,11 @@ internal sealed class VolumeHud : Window
         }
     }
 
-    private const int WH_KEYBOARD_LL = 13;
     private const int WM_KEYDOWN = 0x0100;
     private const int WM_SYSKEYDOWN = 0x0104;
     private const uint VK_VOLUME_MUTE = 0xAD;
     private const uint VK_VOLUME_DOWN = 0xAE;
     private const uint VK_VOLUME_UP = 0xAF;
-
-    private delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct KBDLLHOOKSTRUCT
@@ -259,16 +250,4 @@ internal sealed class VolumeHud : Window
         public uint time;
         public IntPtr extraInfo;
     }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr SetWindowsHookEx(int idHook, HookProc proc, IntPtr module, uint threadId);
-
-    [DllImport("user32.dll")]
-    private static extern bool UnhookWindowsHookEx(IntPtr hook);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr GetModuleHandle(string? moduleName);
 }

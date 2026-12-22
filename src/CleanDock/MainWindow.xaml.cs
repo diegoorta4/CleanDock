@@ -1555,8 +1555,15 @@ public partial class MainWindow : Window
         // the watchdog is a script without a keyboard, so there the dock listens for the keys itself.
         var emergency = RegisterWindowMessage(Watchdog.EmergencyMessage);
         if (StorePackage.IsPackaged) RegisterHotKey(hwnd, EmergencyHotKey, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 'R');
+#if DEBUG
+        // Only in a development copy: lets a test open the Launchpad (the Windows key ignores simulated keys).
+        var testLaunchpad = RegisterWindowMessage("CleanDock.Test.Launchpad");
+#endif
         HwndSource.FromHwnd(hwnd)?.AddHook((IntPtr _, int msg, IntPtr wParam, IntPtr _, ref bool _) =>
         {
+#if DEBUG
+            if (testLaunchpad != 0 && msg == testLaunchpad) { OpenLaunchpad(); return IntPtr.Zero; }
+#endif
             if ((emergency != 0 && msg == emergency) || (msg == WM_HOTKEY && wParam.ToInt32() == EmergencyHotKey)) Application.Current.Shutdown();
             else if (msg == WM_HOTKEY && wParam.ToInt32() == ForceQuitHotKey) ForceQuit.Open();
             else if (msg == WM_HOTKEY && wParam.ToInt32() == SpotlightHotKey) OpenSpotlight();
