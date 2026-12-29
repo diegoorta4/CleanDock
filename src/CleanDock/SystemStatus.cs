@@ -164,14 +164,14 @@ internal static class SystemStatus
         if (_endpoint is not null && DateTime.Now - _endpointTime < TimeSpan.FromSeconds(5)) return _endpoint;
         try
         {
-            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+            var enumerator = (IMMDeviceEnumerator)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"))!)!;
             if (enumerator.GetDefaultAudioEndpoint(0 /* render */, 1 /* multimedia */, out var device) != 0) return _endpoint = null;
             var iid = typeof(IAudioEndpointVolume).GUID;
             device.Activate(ref iid, 1 /* CLSCTX_INPROC_SERVER */, IntPtr.Zero, out var volume);
             _endpointTime = DateTime.Now;
             return _endpoint = (IAudioEndpointVolume)volume;
         }
-        catch (COMException)
+        catch (Exception e) when (e is COMException or InvalidCastException)
         {
             return _endpoint = null;
         }
@@ -201,9 +201,6 @@ internal static class SystemStatus
 
     [DllImport("wlanapi.dll")]
     private static extern void WlanFreeMemory(IntPtr memory);
-
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class MMDeviceEnumerator;
 
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IMMDeviceEnumerator

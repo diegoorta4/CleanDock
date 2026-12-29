@@ -1252,6 +1252,27 @@ public partial class MainWindow : Window
                 });
             }
             entries.Add(MenuEntry.Separator());
+
+            // Its own volume, if it has sound open (like a line of Windows' volume mixer).
+            if (AppVolume.Of(item.Windows.Select(AppWindows.ExePathOf).Append(item.Target).OfType<string>()) is { } sound)
+            {
+                var speaker = new System.Windows.Controls.TextBlock
+                {
+                    Text = "\uE767",
+                    FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+                    FontSize = 13,
+                    Foreground = Theme.Brush(Theme.TextColor),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 8, 0),
+                };
+                var slider = new VolumeSlider(sound.Muted ? 0 : sound.Level, 170);
+                slider.ValueChanged += value => AppVolume.Set(sound.ExePath, (float)value);
+                var row = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) };
+                row.Children.Add(speaker);
+                row.Children.Add(slider);
+                entries.Add(new MenuEntry("") { Content = row });
+                entries.Add(MenuEntry.Separator());
+            }
         }
 
         var options = new List<MenuEntry>

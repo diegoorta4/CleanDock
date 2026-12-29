@@ -734,13 +734,37 @@ internal sealed class TopBar : Window
         row.Children.Add(slider);
         row.Children.Add(high);
 
-        ShowMenu(item,
+        List<MenuEntry> entries =
         [
             new("") { Content = title },
             new("") { Content = row },
-            MenuEntry.Separator(),
-            new(Lang.T("Configuración de sonido…", "Sound Settings…"), () => OpenUri("ms-settings:sound")),
-        ]);
+        ];
+
+        // Each app with sound open, with its own slider (like Windows' volume mixer).
+        var apps = AppVolume.List();
+        if (apps.Count > 0)
+        {
+            entries.Add(MenuEntry.Separator());
+            entries.Add(new("")
+            {
+                Content = new TextBlock
+                {
+                    Text = Lang.T("Apps", "Apps"),
+                    Foreground = TextBrush,
+                    Opacity = 0.6,
+                    FontFamily = TextFont,
+                    FontSize = 11.5,
+                    FontWeight = FontWeights.SemiBold,
+                    Margin = new Thickness(0, 0, 0, 2),
+                },
+            });
+            foreach (var app in apps.Take(8)) entries.Add(new("") { Content = AppVolumeRow.Build(app, 216) });
+        }
+
+        entries.Add(MenuEntry.Separator());
+        entries.Add(new(Lang.T("Mezclador de volumen…", "Volume Mixer…"), () => OpenUri("ms-settings:apps-volume")));
+        entries.Add(new(Lang.T("Configuración de sonido…", "Sound Settings…"), () => OpenUri("ms-settings:sound")));
+        ShowMenu(item, entries);
     }
     private void ShowBatteryMenu(Border item)
     {
