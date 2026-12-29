@@ -105,7 +105,7 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 
 **Keywords** (max. 7):
 
-> dock, taskbar replacement, menu bar, app launcher, desktop customization, windows 11 dock, frosted glass
+> dock, taskbar replacement, menu bar, app launcher, desktop customization, desktop dock, frosted glass
 
 **Screenshots** (`listing/screenshots/en`, in this order), with captions:
 
@@ -174,7 +174,7 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 
 **Palabras clave:**
 
-> dock, sustituir barra de tareas, barra de menú, lanzador de apps, personalizar escritorio, dock windows 11, cristal difuminado
+> dock, sustituir barra de tareas, barra de menú, lanzador de apps, personalizar escritorio, dock de escritorio, cristal difuminado
 
 **Capturas** (`listing/screenshots/es`, en este orden), con su texto:
 
@@ -199,12 +199,14 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 >
 > To quit: right-click the edge of the dock (or any icon › Dock) › Quit CleanDock. Everything returns to normal.
 >
-> The app has no account, needs no sign-in and never connects to the internet.
+> The app has no account and needs no sign-in. It only connects to the internet for the optional weather widget (Open-Meteo, the city the user types); this Store version never checks for updates itself.
 
 ## Restricted capabilities
 
 (The Store asks why the package uses them. In English.)
 
-> runFullTrust: CleanDock is a desktop (Win32/WPF) app. It draws a dock and a menu bar over the desktop, lists the open windows to show and switch between them, and reads the volume, battery and Wi-Fi to show them in the menu bar.
+(Each box takes about 500 characters at most: longer text is cut off. The first submission was cut and the request was denied.)
+
+> runFullTrust: CleanDock is a desktop (Win32/WPF) dock and menu bar. It draws always-on-top windows, registers the menu bar as an app bar, lists open windows (EnumWindows, WinEvent hooks) to switch, minimize and preview them (DWM), and hides the Windows taskbar while it runs, giving it back on exit or crash. It also reads volume, battery and Wi-Fi. No data is collected. Support: https://github.com/diegoorta4/CleanDock/issues Web: https://diegoorta4.github.io/CleanDock/
 >
-> unvirtualizedResources: CleanDock keeps its settings in %AppData%\CleanDock\config.json, which the user can open and edit from CleanDock Settings › Advanced (it opens in Notepad), and which the stand-alone version of the app shares. It also changes a Windows setting when the user asks for it ("Hide the Recycle Bin from the desktop" in Settings › Trash, under HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons). With write virtualization, these files and settings would go to a private copy that Notepad and Windows Explorer never see, so the features would not work.
+> unvirtualizedResources: Taskbar safety: while it hides the taskbar, CleanDock saves the user's setting in %AppData%\CleanDock. If it's ended from Task Manager, a watchdog outside the package reads that file to give the taskbar back; virtualized, it can't, and the user loses the taskbar. Also writes 2 HKCU values the user toggles (Personalize dark mode, HideDesktopIcons) that Explorer must see. Support: https://github.com/diegoorta4/CleanDock/issues
