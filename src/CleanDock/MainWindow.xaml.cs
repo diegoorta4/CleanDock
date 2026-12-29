@@ -285,6 +285,7 @@ public partial class MainWindow : Window
         DesktopMenu.Enable(_config.DesktopMenu, _config.HideDesktopOnClick);
         if (!_config.HideDesktopOnClick) DesktopHide.Reveal();
         if (_isMain) DesktopWidgets.Apply(_config);
+        if (_isMain) DesktopLayout.Enable(_config.KeepDesktopIcons);
         DesktopStacks.Apply(_config);
 
         _icons.Clear();

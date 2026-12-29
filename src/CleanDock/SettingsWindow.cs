@@ -521,6 +521,12 @@ internal sealed class SettingsWindow : Window
                         _apply();
                     }), Lang.T("Un clic en un hueco del escritorio oculta los iconos, las agrupaciones y los widgets, y solo queda el fondo. Otro clic los vuelve a mostrar. No se mueve nada.",
                                "A click on an empty spot of the desktop hides its icons, stacks and widgets, leaving just the wallpaper. Another click brings them back. Nothing is moved.")),
+                    Row(Lang.T("Mantener los iconos en su sitio", "Keep icons where you put them"), Toggle(_config.KeepDesktopIcons, on =>
+                    {
+                        _config.KeepDesktopIcons = on;
+                        _apply();
+                    }), Lang.T("Cuando aparece o se oculta la barra de Windows, el Explorador aparta los iconos que no caben y no los devuelve. CleanDock los vuelve a poner donde estaban.",
+                               "When the Windows taskbar shows or hides, File Explorer pushes the icons that don't fit and never puts them back. CleanDock moves them back where they were.")),
                     Row(Lang.T("Menú del escritorio estilo Mac", "Mac-style desktop menu"), Toggle(_config.DesktopMenu, on =>
                     {
                         _config.DesktopMenu = on;

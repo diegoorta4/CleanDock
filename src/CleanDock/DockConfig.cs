@@ -109,6 +109,9 @@ public sealed class DockConfig
     /// <summary>A click on an empty spot of the desktop hides its icons, stacks and widgets; another click shows them.</summary>
     public bool HideDesktopOnClick { get; set; }
 
+    /// <summary>Desktop icons pushed by File Explorer when the work area changes (the taskbar hidden or back) go back where they were.</summary>
+    public bool KeepDesktopIcons { get; set; } = true;
+
     /// <summary>Windows+Shift+3, 4 and 5 take screenshots, like the Mac's Cmd+Shift+3, 4 and 5.</summary>
     public bool ScreenshotKeys { get; set; } = true;
 

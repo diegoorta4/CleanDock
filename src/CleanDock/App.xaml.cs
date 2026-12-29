@@ -97,6 +97,7 @@ public partial class App : Application
     private static void RestoreDesktop()
     {
         Genie.RevealAll();
+        DesktopLayout.Stop(); // what the taskbar pushes from here on isn't the user's layout
         TopBar.Unregister();
         Taskbar.Restore();
         DesktopIcons.Restore();
