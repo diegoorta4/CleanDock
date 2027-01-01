@@ -562,7 +562,7 @@ internal static class Genie
     {
         try
         {
-            var path = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CleanDock", "genie.log");
+            var path = System.IO.Path.Combine(DockConfig.FolderPath, "genie.log");
             if (System.IO.File.Exists(path) && new System.IO.FileInfo(path).Length > 64 * 1024) System.IO.File.Delete(path);
             System.IO.File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {text}{Environment.NewLine}");
         }

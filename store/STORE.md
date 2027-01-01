@@ -22,7 +22,7 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
    - `Package/Properties/PublisherDisplayName` → `PublisherDisplayName`
 2. **Crear el paquete.** Hacen falta las herramientas del SDK de Windows (`makeappx`, `makepri`): el paquete NuGet `Microsoft.Windows.SDK.BuildTools` basta. Después:
    `powershell -ExecutionPolicy Bypass -File store\build-msix.ps1`
-3. **Probarlo antes en el PC** (recomendado): `build-msix.ps1 -Sign` crea `CleanDock_<versión>_x64-test.msix`, firmado con un certificado de prueba (el que se sube a la Store es el otro, sin firmar). Hay que confiar en ese certificado una vez como administrador y luego instalar el .msix (el script dice los comandos). Comprobar: abre, la barra de Windows se oculta y vuelve al salir, «Abrir CleanDock automáticamente» funciona (sale en Configuración de Windows › Aplicaciones › Inicio), la configuración sigue en `%AppData%\CleanDock`, «Ocultar la papelera del escritorio» funciona y las apps abiertas desde el dock no se cierran al cerrar CleanDock. Después, desinstalar la versión de prueba.
+3. **Probarlo antes en el PC** (recomendado): `build-msix.ps1 -Sign` crea `CleanDock_<versión>_x64-test.msix`, firmado con un certificado de prueba (el que se sube a la Store es el otro, sin firmar). Hay que confiar en ese certificado una vez como administrador y luego instalar el .msix (el script dice los comandos). Comprobar: abre, la barra de Windows se oculta y vuelve al salir, «Abrir CleanDock automáticamente» funciona (sale en Configuración de Windows › Aplicaciones › Inicio), la configuración está en la carpeta del paquete (`%LocalAppData%\Packages\diegoorta4.CleanDock_…\LocalState`), la barra vuelve al cerrarlo desde el Administrador de tareas y las apps abiertas desde el dock no se cierran al cerrar CleanDock. Después, desinstalar la versión de prueba.
 4. **Envío** en Partner Center (Crear envío):
    - **Precios y disponibilidad:** gratis, todos los mercados.
    - **Propiedades:** categoría *Utilidades y herramientas* (subcategoría *Personalización*, si la ofrece). Política de privacidad: `https://diegoorta4.github.io/CleanDock/privacy.html`. Sitio web: `https://diegoorta4.github.io/CleanDock/`. Contacto de soporte: `https://github.com/diegoorta4/CleanDock/issues`.
@@ -30,7 +30,7 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
    - **Paquetes:** sube `store/out/CleanDock_1.0.0_x64.msix`. Dispositivos: solo escritorio.
    - **Descripciones de la Store:** una en inglés y otra en español, con los textos de abajo y las capturas de `listing/screenshots/en` y `listing/screenshots/es`. El paquete declara inglés y español, así que la Store pide las dos.
    - **Opciones de envío › Notas para la certificación:** pega el texto de «Notes for certification» de abajo.
-   - **Funcionalidades restringidas:** la Store pregunta por qué se usan `runFullTrust` y `unvirtualizedResources`. Pega el texto de «Restricted capabilities» de abajo.
+   - **Funcionalidades restringidas:** la Store pregunta por qué se usa `runFullTrust`. Pega el texto de «Restricted capabilities» de abajo.
 5. Envía. La certificación suele tardar entre unas horas y tres días laborables.
 
 ## Riesgos que conviene saber
@@ -87,7 +87,7 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 
 **What's new in this version:**
 
-> A Trash in the dock (drop files on it, with a little hop and a crumple sound you can turn off), an option to hide the Recycle Bin from the desktop, and a volume overlay.
+> A volume slider for each app, a quick note and a focus timer in the menu bar, a clipboard history in search, Keep Awake, desktop widgets, screenshots, desktop stacks, and desktop icons that stay where you put them.
 
 **Product features** (one per line):
 
@@ -156,7 +156,7 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 
 **Novedades de esta versión:**
 
-> Una papelera en el dock (suelta archivos encima, con un saltito y un sonido de papel arrugado que se puede quitar), una opción para ocultar la papelera del escritorio y un aviso de volumen.
+> Un control de volumen para cada app, una nota rápida y un temporizador de concentración en la barra de menú, historial del portapapeles en el buscador, mantener despierto, widgets en el escritorio, capturas de pantalla, pilas en el escritorio y los iconos del escritorio siempre en su sitio.
 
 **Características del producto:**
 
@@ -208,5 +208,5 @@ Todo lo necesario para publicar CleanDock en la Store como paquete MSIX. Con MSI
 (Each box takes about 500 characters at most: longer text is cut off. The first submission was cut and the request was denied.)
 
 > runFullTrust: CleanDock is a desktop (Win32/WPF) dock and menu bar. It draws always-on-top windows, registers the menu bar as an app bar, lists open windows (EnumWindows, WinEvent hooks) to switch, minimize and preview them (DWM), and hides the Windows taskbar while it runs, giving it back on exit or crash. It also reads volume, battery and Wi-Fi. No data is collected. Support: https://github.com/diegoorta4/CleanDock/issues Web: https://diegoorta4.github.io/CleanDock/
->
-> unvirtualizedResources: Taskbar safety: while it hides the taskbar, CleanDock saves the user's setting in %AppData%\CleanDock. If it's ended from Task Manager, a watchdog outside the package reads that file to give the taskbar back; virtualized, it can't, and the user loses the taskbar. Also writes 2 HKCU values the user toggles (Personalize dark mode, HideDesktopIcons) that Explorer must see. Support: https://github.com/diegoorta4/CleanDock/issues
+
+`unvirtualizedResources` was denied twice (26/12/2026 and 01/01/2027, 10.6.3) and is no longer in the package (1.14.0): settings and notes live in the package's own data folder (`StorePackage.DataFolder`), which the watchdog reads by its real path; the Store copy doesn't offer "Hide the Recycle Bin from the desktop", and its Dark Mode tile opens Windows' Colors page.

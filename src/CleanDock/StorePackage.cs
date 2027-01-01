@@ -30,6 +30,25 @@ internal static class StorePackage
         }
     }
 
+    /// <summary>
+    /// The package's data folder by its real path (%LocalAppData%\Packages\<family>\LocalState), or null for the plain .exe.
+    /// Files written there are the same inside and outside the package, so the watchdog (Windows PowerShell) finds the notes.
+    /// </summary>
+    public static string? DataFolder { get; } = FindDataFolder();
+
+    private static string? FindDataFolder()
+    {
+        if (!IsPackaged) return null;
+        try
+        {
+            return Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+        }
+        catch (Exception)
+        {
+            return null; // Then %AppData%\CleanDock, as before.
+        }
+    }
+
 #if STORE
     /// <summary>
     /// If the package is removed or updated while the dock is open, Windows ends it without warning, and the watchdog with it:

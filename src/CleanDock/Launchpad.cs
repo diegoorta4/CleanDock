@@ -89,7 +89,7 @@ internal sealed class Launchpad : Window
     {
         try
         {
-            var file = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CleanDock", "launchpad.log");
+            var file = System.IO.Path.Combine(DockConfig.FolderPath, "launchpad.log");
             if (System.IO.File.Exists(file) && new System.IO.FileInfo(file).Length > 64_000) System.IO.File.Delete(file);
             System.IO.File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {what}{Environment.NewLine}");
         }

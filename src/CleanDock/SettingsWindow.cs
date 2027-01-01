@@ -375,6 +375,7 @@ internal sealed class SettingsWindow : Window
                         _config.TrashSound = on;
                         _apply();
                     }), Lang.T("Un papel arrugándose al soltarlos en la papelera.", "Paper crumpling as they land in the Trash.")));
+                if (StorePackage.IsPackaged) break; // A Windows setting in the registry: the Store copy can't change it.
                 yield return Caption(Lang.T("Escritorio", "Desktop"));
                 yield return GroupOf(
                     Row(Lang.T("Ocultar la papelera del escritorio", "Hide the Recycle Bin from the desktop"),

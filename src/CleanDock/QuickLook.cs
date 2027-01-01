@@ -211,7 +211,7 @@ internal static class QuickLook
     {
         try
         {
-            var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CleanDock", "quicklook.log");
+            var file = Path.Combine(DockConfig.FolderPath, "quicklook.log");
             if (File.Exists(file) && new FileInfo(file).Length > 64_000) File.Delete(file);
             File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {what}{Environment.NewLine}");
         }

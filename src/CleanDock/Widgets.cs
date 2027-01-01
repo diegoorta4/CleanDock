@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Runtime.InteropServices;
@@ -195,7 +195,7 @@ internal static class DesktopWidgets
     }
 
     public static string NotesFile(string id) =>
-        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CleanDock", $"notes-{id}.txt");
+        System.IO.Path.Combine(DockConfig.FolderPath, $"notes-{id}.txt");
 }
 
 /// <summary>The window of one widget: a glass card right above the desktop, under every window.</summary>

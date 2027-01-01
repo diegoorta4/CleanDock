@@ -220,7 +220,11 @@ public sealed class DockConfig
     /// <summary>The widgets on the desktop.</summary>
     public List<WidgetInfo> Widgets { get; set; } = [];
 
-    public static string FolderPath =>
+    /// <summary>
+    /// %AppData%\CleanDock; in the Store package, the package's own data folder, by its real path: without
+    /// unvirtualizedResources, %AppData% there is a private copy the watchdog outside the package can't see.
+    /// </summary>
+    public static string FolderPath { get; } = StorePackage.DataFolder ??
         System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CleanDock");
 
     public static string FilePath => System.IO.Path.Combine(FolderPath, "config.json");

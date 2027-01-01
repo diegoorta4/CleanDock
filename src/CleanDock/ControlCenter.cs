@@ -54,6 +54,14 @@ internal static class ControlCenter
         dark.Subtitle = OnOff(dark.On);
         dark.Changed += on =>
         {
+            if (StorePackage.IsPackaged)
+            {
+                // The Store copy can't change Windows' own settings in the registry: Windows' Colors page does it.
+                dark.On = !on;
+                DockMenu.CloseAll();
+                try { Process.Start(new ProcessStartInfo("ms-settings:colors") { UseShellExecute = true }); } catch (Exception) { }
+                return;
+            }
             DarkMode.Set(on);
             dark.Subtitle = OnOff(on);
         };
